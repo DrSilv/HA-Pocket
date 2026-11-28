@@ -97,9 +97,10 @@ jobs:
       # Für das Update in der App: Versionsnummer und Prüfsumme der APK
       - name: version.json schreiben
         run: |
-          SHA=$(sha256sum HA-Pocket.apk | cut -d' ' -f1)
+          SHA=$(sha256sum HA-Pocket.apk | cut -d" " -f1)
+          BUILD=$(( ${{ github.run_number }} + 100 ))   # wie in app/build.gradle.kts
           printf '{"versionCode":%s,"versionName":"0.1.%s","sha256":"%s","commit":"%s"}\n' \
-            "${{ github.run_number }}" "${{ github.run_number }}" "$SHA" "${{ github.sha }}" > version.json
+            "$BUILD" "$BUILD" "$SHA" "${{ github.sha }}" > version.json
           cat version.json
 
       - uses: actions/upload-artifact@v4
@@ -114,6 +115,6 @@ jobs:
         run: |
           gh release delete aktuell --yes --cleanup-tag || true
           gh release create aktuell HA-Pocket.apk version.json \
-            --title "HA-Pocket (Bau ${{ github.run_number }})" \
+            --title "HA-Pocket 0.1.$(( ${{ github.run_number }} + 100 )) (Beta)" \
             --notes "Automatisch gebaut aus ${{ github.ref_name }} @ ${{ github.sha }}" \
             --target "${{ github.sha }}" --prerelease
