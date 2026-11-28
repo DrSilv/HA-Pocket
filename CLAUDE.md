@@ -254,3 +254,14 @@ Offene Fehler aus heute:
   Nutzerwunsch: **ESP32-C6 + Flashen aus der App groß bewerben** (eines der zwei Haupt-Features).
 - **Anmeldefenster (OAuth-Popup):** `MainActivity.openPopup()` – zweites WebView-Fenster mit
   „Schließen“, schließt sich bei `window.close`. Vom Nutzer am Pad bestätigt (0.1.72): Fenster geht zu.
+
+## 28.11.2026 – öffentlich
+- Repo ist **öffentlich** (github.com/DrSilv/HA-Pocket), neu angelegt mit frischem Verlauf. Der alte
+  Verlauf liegt in einem privaten Archiv. **Hier nie private Angaben eintragen** (IPs, WLAN-Namen,
+  Gerätekennungen, Namen) – auch nicht in Commit-Texten.
+- Versionszählung: Bau-Nummer + 100 (`app/build.gradle.kts` und `version.json` im Workflow),
+  erste öffentliche Version 0.1.103. Früher verteilte Versionen gingen bis 0.1.72.
+- App-Update gegen das öffentliche Release bestätigt: App 0.1.72 meldet „Update verfügbar → 0.1.103“.
+  Offen: Installation über den Dialog in der App am Gerät durchspielen.
+- Offen vor der großen Vorstellung: Play-Protect-Warnung, echte Screenshots, Issue-Vorlagen,
+  Social-Preview-Bild, Rückmeldungen von Testern (Aufruf steht im README).

@@ -66,9 +66,9 @@ Paketname `de.drsilv.hapocket` und dem neuen Release-Signierschlüssel registrie
 
 ## Phase 4 – Veröffentlichen
 
-- [ ] Repo öffentlich schalten. README deutsch + englisch, Anleitung und „Bekannte Grenzen“ sind fertig (28.11.);
+- [x] Repo öffentlich geschaltet (28.11.2026, neu angelegt mit frischem Verlauf). README deutsch + englisch, Anleitung und „Bekannte Grenzen“ sind fertig (28.11.);
       offen: echte Screenshots, Texte aus `docs/GITHUB-TEXTE.md` eintragen
-- [ ] GitHub-Release `v0.1.0` (als „Beta“), Anleitung für Obtainium
+- [ ] GitHub-Release mit fester Versionsnummer (bisher nur das laufende Release „aktuell“), Anleitung für Obtainium
 - [ ] Bei IzzyOnDroid einreichen
 - [ ] Vorstellung im Home-Assistant-Forum (Kategorie „Share your Projects“) und auf Reddit
       (r/homeassistant) – ehrlich als Experiment/Beta
