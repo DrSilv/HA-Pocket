@@ -1,0 +1,11 @@
+HA-Pocket
+Copyright 2026 The HA-Pocket authors (https://github.com/DrSilv/HA-Pocket)
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+The firmware in firmware/ is based on MIT-licensed code (see firmware/LICENSE).
+Third-party components shipped with or downloaded by the app are listed in
+THIRD-PARTY-NOTICES.md.
+
+HA-Pocket is an independent community project. It is not affiliated with, endorsed by
+or sponsored by Home Assistant, Nabu Casa or the Open Home Foundation.
+"Home Assistant" is a trademark of its respective owner.

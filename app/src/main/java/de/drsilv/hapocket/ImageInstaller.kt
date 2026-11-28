@@ -1,0 +1,369 @@
+package de.drsilv.hapocket
+
+import android.system.Os
+import com.github.luben.zstd.ZstdInputStream
+import org.apache.commons.compress.archivers.tar.TarArchiveEntry
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
+
+/**
+ * Holt das offizielle Home-Assistant-Image (ghcr.io, arm64) und entpackt es Schicht für Schicht
+ * in einen Ordner. Das ist danach ein komplettes kleines Linux mit Home Assistant drin.
+ *
+ * Fortschritt wird in state.json gemerkt: bricht es ab, geht es bei der nächsten Schicht weiter.
+ */
+class ImageInstaller(private val paths: Paths) {
+
+    companion object {
+        const val REGISTRY = "https://ghcr.io"
+        const val REPO = "home-assistant/home-assistant"
+        const val DEFAULT_TAG = "stable"
+        private const val ACCEPT_INDEX = "application/vnd.oci.image.index.v1+json, " +
+            "application/vnd.docker.distribution.manifest.list.v2+json"
+        private const val ACCEPT_MANIFEST = "application/vnd.oci.image.manifest.v1+json, " +
+            "application/vnd.docker.distribution.manifest.v2+json"
+    }
+
+    @Volatile var cancelled = false
+
+    private var token: String? = null
+
+    fun isInstalled(): Boolean = paths.installedMarker.exists()
+
+    /** Neueste Home-Assistant-Version auf dem Server (nur drei kleine Abfragen, kein Download). */
+    fun latestVersion(tag: String = DEFAULT_TAG): String {
+        token = fetchToken()
+        val index = JSONObject(httpGetString("$REGISTRY/v2/$REPO/manifests/$tag", ACCEPT_INDEX + ", " + ACCEPT_MANIFEST))
+        val manifest = JSONObject(httpGetString("$REGISTRY/v2/$REPO/manifests/${pickArm64(index)}", ACCEPT_MANIFEST))
+        val cfgDigest = manifest.getJSONObject("config").getString("digest")
+        val cfg = JSONObject(httpGetString("$REGISTRY/v2/$REPO/blobs/$cfgDigest", "*/*"))
+        return cfg.optJSONObject("config")?.optJSONObject("Labels")?.optString("org.opencontainers.image.version").orEmpty()
+    }
+
+    fun install(tag: String = DEFAULT_TAG) {
+        paths.rootfs.mkdirs()
+        paths.downloads.mkdirs()
+        val state = loadState()
+
+        AppLog.setStatus("Lade Bauplan von Home Assistant ($tag)…")
+        token = fetchToken()
+        val index = JSONObject(httpGetString("$REGISTRY/v2/$REPO/manifests/$tag", ACCEPT_INDEX + ", " + ACCEPT_MANIFEST))
+        val manifestDigest = pickArm64(index)
+        val manifest = JSONObject(httpGetString("$REGISTRY/v2/$REPO/manifests/$manifestDigest", ACCEPT_MANIFEST))
+
+        // Wenn sich das Image geändert hat (neue HA-Version), von vorn anfangen
+        if (state.optString("manifest") != manifestDigest) {
+            if (state.has("manifest")) {
+                AppLog.i("Neue Image-Version – alter Ordner wird gelöscht")
+                paths.rootfs.deleteRecursively(); paths.rootfs.mkdirs()
+            }
+            state.put("manifest", manifestDigest).put("done", 0)
+            saveState(state)
+        }
+
+        // Umgebungsvariablen (PATH usw.) aus der Image-Konfiguration merken
+        val cfgDigest = manifest.getJSONObject("config").getString("digest")
+        val cfg = JSONObject(httpGetString("$REGISTRY/v2/$REPO/blobs/$cfgDigest", "*/*"))
+        val env = cfg.optJSONObject("config")?.optJSONArray("Env")
+        paths.envFile.writeText(buildString {
+            if (env != null) for (i in 0 until env.length()) {
+                val e = env.getString(i)
+                if (!e.startsWith("S6_")) append(e).append('\n')
+            }
+        })
+        val version = cfg.optJSONObject("config")?.optJSONObject("Labels")
+            ?.optString("org.opencontainers.image.version").orEmpty()
+        if (version.isNotEmpty()) AppLog.i("Home Assistant Version im Image: $version")
+
+        val layers = manifest.getJSONArray("layers")
+        val total = layers.length()
+        var totalMb = 0L
+        for (i in 0 until total) totalMb += layers.getJSONObject(i).getLong("size")
+        AppLog.i("Image hat $total Schichten, zusammen ${totalMb / 1_000_000} MB zum Herunterladen")
+
+        for (i in state.optInt("done", 0) until total) {
+            if (cancelled) throw InterruptedException("abgebrochen")
+            val layer = layers.getJSONObject(i)
+            val digest = layer.getString("digest")
+            val size = layer.getLong("size")
+            val type = layer.getString("mediaType")
+            val blob = File(paths.downloads, digest.replace(':', '_'))
+
+            AppLog.setStatus("Schicht ${i + 1}/$total: herunterladen (${size / 1_000_000} MB)")
+            download("$REGISTRY/v2/$REPO/blobs/$digest", blob, size, digest)
+
+            AppLog.setStatus("Schicht ${i + 1}/$total: entpacken")
+            extractLayer(blob, type)
+            blob.delete()
+
+            state.put("done", i + 1); saveState(state)
+        }
+
+        postInstallFixes()
+        paths.installedMarker.writeText(manifestDigest + "\n" + version + "\n")
+        AppLog.setStatus("Einrichtung fertig")
+    }
+
+    // ---------- Registry ----------
+
+    private fun fetchToken(): String {
+        val txt = URL("$REGISTRY/token?scope=repository:$REPO:pull&service=ghcr.io").readText()
+        return JSONObject(txt).getString("token")
+    }
+
+    private fun pickArm64(index: JSONObject): String {
+        val list = index.optJSONArray("manifests") ?: error("Kein Multi-Arch-Index gefunden")
+        for (i in 0 until list.length()) {
+            val m = list.getJSONObject(i)
+            val p = m.optJSONObject("platform") ?: continue
+            if (p.optString("architecture") == "arm64" && p.optString("os") == "linux") return m.getString("digest")
+        }
+        error("Keine arm64-Version im Image gefunden")
+    }
+
+    /** Öffnet eine Verbindung; Weiterleitungen (zum Speicher-Server) werden ohne Token verfolgt. */
+    private fun open(url: String, accept: String, rangeFrom: Long = 0): HttpURLConnection {
+        var u = url
+        var withAuth = true
+        repeat(6) {
+            val c = (URL(u).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = 30_000
+                readTimeout = 60_000
+                setRequestProperty("Accept", accept)
+                setRequestProperty("User-Agent", "HA-Pocket")
+                if (withAuth) token?.let { setRequestProperty("Authorization", "Bearer $it") }
+                if (rangeFrom > 0) setRequestProperty("Range", "bytes=$rangeFrom-")
+            }
+            val code = c.responseCode
+            if (code in 300..399) {
+                u = URL(URL(u), c.getHeaderField("Location")).toString()
+                withAuth = false
+                c.disconnect()
+            } else if (code >= 400) {
+                val body = try { c.errorStream?.bufferedReader()?.readText()?.take(300) } catch (_: Exception) { null }
+                c.disconnect()
+                error("HTTP $code bei $u ${body.orEmpty()}")
+            } else return c
+        }
+        error("Zu viele Weiterleitungen: $url")
+    }
+
+    private fun httpGetString(url: String, accept: String): String =
+        open(url, accept).let { c -> c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }.also { c.disconnect() } }
+
+    private fun download(url: String, target: File, size: Long, digest: String) {
+        var attempt = 0
+        while (true) {
+            try {
+                val have = if (target.exists()) target.length() else 0L
+                if (have == size && sha256(target) == digest.substringAfter(':')) return
+                if (have >= size) target.delete()
+                val from = if (target.exists()) target.length() else 0L
+                val c = open(url, "*/*", from)
+                val append = from > 0 && c.responseCode == 206
+                FileOutputStream(target, append).use { out ->
+                    c.inputStream.use { input ->
+                        val buf = ByteArray(256 * 1024)
+                        var done = if (append) from else 0L
+                        var lastLog = 0L
+                        while (true) {
+                            if (cancelled) throw InterruptedException("abgebrochen")
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            done += n
+                            if (done - lastLog > 20_000_000) {
+                                lastLog = done
+                                AppLog.i("  … ${done / 1_000_000} / ${size / 1_000_000} MB")
+                            }
+                        }
+                    }
+                }
+                c.disconnect()
+                if (sha256(target) != digest.substringAfter(':')) {
+                    target.delete(); error("Prüfsumme stimmt nicht – Datei beschädigt")
+                }
+                return
+            } catch (e: InterruptedException) {
+                throw e
+            } catch (e: Exception) {
+                attempt++
+                AppLog.e("Download-Problem (Versuch $attempt)", e)
+                if (attempt >= 5) throw e
+                if (e.message?.contains("HTTP 401") == true || e.message?.contains("HTTP 403") == true) token = fetchToken()
+                Thread.sleep(3000L * attempt)
+            }
+        }
+    }
+
+    private fun sha256(f: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        FileInputStream(f).use { s ->
+            val buf = ByteArray(1 shl 20)
+            while (true) { val n = s.read(buf); if (n < 0) break; md.update(buf, 0, n) }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    // ---------- Entpacken ----------
+
+    private fun extractLayer(blob: File, mediaType: String) {
+        val raw: InputStream = BufferedInputStream(FileInputStream(blob), 1 shl 20)
+        val stream = when {
+            mediaType.endsWith("zstd") -> ZstdInputStream(raw)
+            mediaType.endsWith("gzip") || mediaType.endsWith("tar.gzip") -> GZIPInputStream(raw, 1 shl 16)
+            else -> GZIPInputStream(raw, 1 shl 16)
+        }
+        val root = paths.rootfs.canonicalFile
+        var count = 0
+        TarArchiveInputStream(BufferedInputStream(stream, 1 shl 20)).use { tar ->
+            while (true) {
+                if (cancelled) throw InterruptedException("abgebrochen")
+                val entry = tar.nextEntry ?: break
+                try {
+                    handleEntry(root, entry, tar)
+                } catch (e: Exception) {
+                    AppLog.e("Konnte ${entry.name} nicht entpacken", e)
+                }
+                count++
+            }
+        }
+        AppLog.i("  $count Einträge entpackt")
+    }
+
+    private fun safePath(root: File, name: String): File? {
+        val clean = name.trimStart('.', '/').removePrefix("./")
+        if (clean.isEmpty()) return null
+        if (clean.split('/').any { it == ".." }) return null
+        return resolveInRoot(root, clean)
+    }
+
+    /**
+     * Löst Ordner-Verweise (Symlinks) im Pfad so auf, wie es das Linux im Ordner später täte:
+     * Ein absolutes Ziel wie "/run" zählt ab dem Linux-Ordner, nicht ab dem Android-Dateisystem.
+     * Ohne das würde z. B. "var/run/x" (mit var/run -> /run) außerhalb landen und verloren gehen.
+     * Der letzte Pfadteil selbst wird nicht aufgelöst – er ist das, was gerade angelegt wird.
+     */
+    private fun resolveInRoot(root: File, rel: String): File {
+        val parts = rel.split('/').filter { it.isNotEmpty() && it != "." }
+        val todo = ArrayDeque(parts.dropLast(1))
+        var cur = root
+        var hops = 0
+        while (todo.isNotEmpty()) {
+            val p = todo.removeFirst()
+            if (p == "..") {
+                if (cur != root) cur = cur.parentFile ?: root
+                continue
+            }
+            val next = File(cur, p)
+            if (hops < 40 && isSymlink(next)) {
+                hops++
+                val link = try { Os.readlink(next.path) } catch (_: Exception) { null }
+                if (link != null) {
+                    if (link.startsWith("/")) cur = root
+                    link.split('/').filter { it.isNotEmpty() && it != "." }.reversed().forEach { todo.addFirst(it) }
+                    continue
+                }
+            }
+            cur = next
+        }
+        return File(cur, parts.last())
+    }
+
+    private fun handleEntry(root: File, e: TarArchiveEntry, tar: TarArchiveInputStream) {
+        val target = safePath(root, e.name) ?: return
+        val base = target.name
+
+        // Docker-"Whiteouts": Dateien, die eine höhere Schicht löscht
+        if (base == ".wh..wh..opq") {
+            target.parentFile?.listFiles()?.forEach { it.deleteRecursively() }
+            return
+        }
+        if (base.startsWith(".wh.")) {
+            val victim = File(target.parentFile, base.removePrefix(".wh."))
+            deleteAny(victim)
+            return
+        }
+
+        target.parentFile?.let { ensureDir(it) }
+        val mode = e.mode and 0x1ff // nur rwx-Bits
+
+        when {
+            e.isDirectory -> {
+                if (isSymlink(target) || (target.exists() && !target.isDirectory)) deleteAny(target)
+                ensureDir(target)
+                chmod(target, mode or 0x1c0) // Besitzer immer rwx, sonst können spätere Schichten nicht schreiben
+            }
+            e.isSymbolicLink -> {
+                deleteAny(target)
+                Os.symlink(e.linkName, target.path)
+            }
+            e.isLink -> {
+                // Harte Links mag Android nicht immer – dann kopieren
+                val src = safePath(root, e.linkName) ?: return
+                deleteAny(target)
+                try {
+                    Os.link(src.path, target.path)
+                } catch (_: Exception) {
+                    src.copyTo(target, overwrite = true)
+                    chmod(target, (Os.stat(src.path).st_mode and 0x1ff) or 0x180)
+                }
+            }
+            e.isFile -> {
+                if (isLinkOrExists(target) && (target.isDirectory || isSymlink(target))) deleteAny(target)
+                FileOutputStream(target).use { out -> tar.copyTo(out, 1 shl 16) }
+                chmod(target, mode or 0x180)
+            }
+            else -> { /* Geräte, FIFOs: braucht man in proot nicht */ }
+        }
+    }
+
+    private fun ensureDir(d: File) {
+        if (d.isDirectory) return
+        if (isSymlink(d)) return // Ordner-Symlink (z. B. /lib -> usr/lib) – nicht anfassen
+        d.mkdirs()
+    }
+
+    private fun isSymlink(f: File): Boolean = try {
+        android.system.OsConstants.S_ISLNK(Os.lstat(f.path).st_mode)
+    } catch (_: Exception) { false }
+
+    private fun isLinkOrExists(f: File) = f.exists() || isSymlink(f)
+
+    private fun deleteAny(f: File) {
+        if (isSymlink(f)) { f.delete(); return }
+        if (f.isDirectory) f.deleteRecursively() else if (f.exists()) f.delete()
+    }
+
+    private fun chmod(f: File, mode: Int) {
+        try { Os.chmod(f.path, mode) } catch (_: Exception) {}
+    }
+
+    // ---------- Nacharbeiten ----------
+
+    private fun postInstallFixes() {
+        val etc = File(paths.rootfs, "etc").apply { mkdirs() }
+        // Namensauflösung: Android hat kein /etc/resolv.conf, also feste DNS-Server
+        File(etc, "resolv.conf").apply { delete() }.writeText("nameserver 1.1.1.1\nnameserver 8.8.8.8\n")
+        File(etc, "hosts").apply { delete() }.writeText("127.0.0.1 localhost\n::1 localhost ip6-localhost\n")
+        File(paths.rootfs, "tmp").mkdirs()
+        File(paths.rootfs, "config").mkdirs()
+    }
+
+    // ---------- Zustand ----------
+
+    private fun loadState(): JSONObject =
+        try { JSONObject(paths.stateFile.readText()) } catch (_: Exception) { JSONObject() }
+
+    private fun saveState(s: JSONObject) { paths.stateFile.writeText(s.toString()) }
+}

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-label="1: ESP32-C6 per USB-C anstecken. 2: In der App flashen, etwa 12 Sekunden. 3: Abziehen – Zigbee läuft über verschlüsseltes Bluetooth.">
+  <rect width="1200" height="470" rx="28" fill="#18bcf2"/>
+  <defs>
+    <g id="panel">
+      <rect x="8" y="8" width="350" height="390" rx="22" fill="#1f2937"/>
+      <rect width="350" height="390" rx="22" fill="#fffdf7" stroke="#1f2937" stroke-width="4"/>
+    </g>
+    <g id="esp">
+      <rect width="92" height="50" rx="7" fill="#16a34a" stroke="#1f2937" stroke-width="4"/>
+      <rect x="14" y="13" width="28" height="24" rx="3" fill="#1f2937"/>
+      <circle cx="60" cy="16" r="3.5" fill="#fbbf24"/><circle cx="72" cy="16" r="3.5" fill="#fff"/>
+      <path d="M54 34 H80" stroke="#0f7a37" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g font-family="Comic Neue, Segoe Print, Chalkboard SE, system-ui, sans-serif" font-weight="800" fill="#1f2937">
+
+    <!-- 1: anstecken -->
+    <g transform="translate(36 36)">
+      <use href="#panel"/>
+      <g transform="translate(18 16) rotate(-4)"><rect width="52" height="46" rx="12" fill="#fbbf24" stroke="#1f2937" stroke-width="3"/><text x="26" y="33" font-size="28" text-anchor="middle">1</text></g>
+      <ellipse cx="175" cy="300" rx="130" ry="11" fill="#0b8fbf" opacity=".22"/>
+      <!-- Handy -->
+      <g transform="translate(58 62) rotate(-4)">
+        <rect width="116" height="200" rx="18" fill="#1f2937"/>
+        <rect x="10" y="12" width="96" height="176" rx="9" fill="#fff"/>
+        <circle cx="40" cy="80" r="8" fill="#1f2937"/><circle cx="76" cy="80" r="8" fill="#1f2937"/>
+        <circle cx="43" cy="77" r="2.5" fill="#fff"/><circle cx="79" cy="77" r="2.5" fill="#fff"/>
+        <path d="M40 104 Q58 122 76 104" fill="none" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <!-- Kabel -->
+      <path d="M126 268 Q132 312 196 300 Q262 288 258 212" fill="none" stroke="#1f2937" stroke-width="7" stroke-linecap="round"/>
+      <path d="M126 268 Q132 312 196 300 Q262 288 258 212" fill="none" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>
+      <!-- ESP -->
+      <rect x="249" y="196" width="18" height="18" rx="3" fill="#94a3b8" stroke="#1f2937" stroke-width="3"/>
+      <g transform="translate(212 146)"><use href="#esp"/></g>
+      <text x="175" y="358" font-size="32" text-anchor="middle">USB-C</text>
+    </g>
+
+    <!-- 2: flashen -->
+    <g transform="translate(425 36)">
+      <use href="#panel"/>
+      <g transform="translate(18 16) rotate(3)"><rect width="52" height="46" rx="12" fill="#fbbf24" stroke="#1f2937" stroke-width="3"/><text x="26" y="33" font-size="28" text-anchor="middle">2</text></g>
+      <ellipse cx="175" cy="300" rx="130" ry="11" fill="#0b8fbf" opacity=".22"/>
+      <g transform="translate(92 58) rotate(3)">
+        <rect width="124" height="214" rx="18" fill="#1f2937"/>
+        <rect x="10" y="12" width="104" height="190" rx="9" fill="#fff"/>
+        <rect x="24" y="36" width="76" height="40" rx="10" fill="#fbbf24" stroke="#1f2937" stroke-width="3"/>
+        <text x="62" y="64" font-size="24" text-anchor="middle">ESP</text>
+        <rect x="24" y="100" width="76" height="18" rx="9" fill="#e0f6fe" stroke="#1f2937" stroke-width="3"/>
+        <rect x="27" y="103" width="50" height="12" rx="6" fill="#22c55e"/>
+        <path d="M40 150 l14 14 l28 -30" fill="none" stroke="#22c55e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <!-- Blitz -->
+      <path d="M270 60 l-26 46 h22 l-12 40 l40 -56 h-24 l14 -30 Z" fill="#fbbf24" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+      <!-- Stoppuhr -->
+      <g transform="translate(236 190)">
+        <rect x="26" y="-10" width="16" height="12" rx="3" fill="#1f2937"/>
+        <circle cx="34" cy="36" r="34" fill="#fff" stroke="#1f2937" stroke-width="4"/>
+        <text x="34" y="45" font-size="24" text-anchor="middle">12 s</text>
+      </g>
+      <text x="175" y="358" font-size="32" text-anchor="middle">Flash!</text>
+    </g>
+
+    <!-- 3: abziehen, Bluetooth -->
+    <g transform="translate(814 36)">
+      <use href="#panel"/>
+      <g transform="translate(18 16) rotate(-3)"><rect width="52" height="46" rx="12" fill="#fbbf24" stroke="#1f2937" stroke-width="3"/><text x="26" y="33" font-size="28" text-anchor="middle">3</text></g>
+      <ellipse cx="175" cy="300" rx="130" ry="11" fill="#0b8fbf" opacity=".22"/>
+      <g transform="translate(34 84) rotate(-3)">
+        <rect width="104" height="180" rx="16" fill="#1f2937"/>
+        <rect x="9" y="11" width="86" height="158" rx="8" fill="#fff"/>
+        <circle cx="36" cy="72" r="7" fill="#1f2937"/><circle cx="68" cy="72" r="7" fill="#1f2937"/>
+        <path d="M34 92 Q52 114 70 92 Z" fill="#1f2937"/>
+      </g>
+      <!-- Funkstrecke mit Schloss -->
+      <path d="M150 170 H226" stroke="#18bcf2" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 14"/>
+      <g transform="translate(170 138)">
+        <path d="M8 20 V12 a10 10 0 0 1 20 0 V20" fill="none" stroke="#1f2937" stroke-width="5"/>
+        <rect y="18" width="36" height="28" rx="6" fill="#fbbf24" stroke="#1f2937" stroke-width="4"/>
+        <circle cx="18" cy="32" r="4" fill="#1f2937"/>
+      </g>
+      <!-- ESP frei stehend, funkt Zigbee -->
+      <g transform="translate(232 146)"><use href="#esp"/></g>
+      <path d="M262 128 a18 18 0 0 1 28 0 M252 112 a34 34 0 0 1 48 0" fill="none" stroke="#18bcf2" stroke-width="5" stroke-linecap="round"/>
+      <!-- Lampe -->
+      <g transform="translate(262 226)">
+        <path d="M0 22 a22 22 0 1 1 28 21 v9 h-12 v-9 a22 22 0 0 1 -16 -21 Z" fill="#fde68a" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+        <rect x="14" y="52" width="16" height="10" rx="3" fill="#1f2937"/>
+      </g>
+      <text x="175" y="358" font-size="30" text-anchor="middle">Bluetooth → Zigbee</text>
+    </g>
+  </g>
+</svg>

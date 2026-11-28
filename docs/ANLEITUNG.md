@@ -1,0 +1,162 @@
+<p align="center"><img src="img/banner.svg" alt="HA-Pocket" width="100%"></p>
+
+# Anleitung
+
+[English version](GUIDE.en.md) · [Zurück zur Übersicht](../README.md)
+
+Von der Installation bis zum ersten Zigbee-Gerät. Plane für alles zusammen etwa **20 Minuten** ein.
+
+**Inhalt:** [1. Installieren](#1-installieren) · [2. Erster Start](#2-erster-start) ·
+[3. Gerät wach halten](#3-gerät-wach-halten) · [4. Home Assistant einrichten](#4-home-assistant-einrichten) ·
+[5. Zigbee mit dem ESP32-C6](#5-zigbee-mit-dem-esp32-c6) · [6. Backups](#6-backups) ·
+[7. Wandpanel](#7-wandpanel) · [8. Updates](#8-updates) · [9. Wenn etwas hakt](#9-wenn-etwas-hakt)
+
+---
+
+## Was du brauchst
+
+- Handy oder Tablet mit **Android 8 oder neuer**, 64-Bit, ab **3 GB Arbeitsspeicher**
+- etwa **3 GB freien Speicher** und WLAN
+- für Zigbee: ein **ESP32-C6-Board mit USB-C**, ein passendes Kabel und ein USB-Netzteil
+
+## 1. Installieren
+
+1. Auf dem Gerät **[HA-Pocket.apk](../../../releases/tag/aktuell)** herunterladen und antippen.
+2. Android fragt, ob dein Browser Apps installieren darf → **erlauben**.
+3. **Installieren** antippen.
+
+> **Warnung von Play Protect?** HA-Pocket ist nicht im Play Store. Google kennt die App deshalb
+> nicht und warnt manchmal oder blockiert zunächst. Über „Weitere Details“ →
+> „Trotzdem installieren“ geht es weiter. Der Quelltext der App liegt offen in diesem Repository.
+
+## 2. Erster Start
+
+1. App öffnen. Der Willkommens-Bildschirm zeigt die wichtigsten Schritte – du findest ihn später
+   jederzeit über **„Hilfe“** wieder.
+2. **„Start“ 3 Sekunden gedrückt halten.** (Start und Stopp brauchen absichtlich einen langen
+   Druck, damit nichts aus Versehen passiert.)
+3. Die App lädt jetzt Home Assistant (etwa 660 MB) und richtet es ein. Das dauert **4–6 Minuten**;
+   im Protokoll siehst du den Fortschritt. Bricht der Download ab, macht die App beim nächsten
+   Start dort weiter.
+4. Sobald oben **„Home Assistant läuft“** steht, auf **„Oberfläche“** tippen.
+
+## 3. Gerät wach halten
+
+Android schickt Apps gern schlafen. Für einen Server ist das Gift – diese Einstellungen sind
+deshalb wichtig:
+
+- **Akku:** Knopf **„Akku“** in der App → „Nicht optimieren“ bzw. „Keine Beschränkungen“.
+- **Benachrichtigung** von HA-Pocket erlauben – sie hält den Dienst am Leben.
+- **Autostart** erlauben, falls dein Hersteller das anbietet (Xiaomi, Huawei, Oppo …). Der
+  Willkommens-Bildschirm hat dafür auf Xiaomi-Geräten einen eigenen Knopf.
+- Das Gerät am besten **dauerhaft am Ladegerät** lassen.
+
+<details>
+<summary><b>Xiaomi / Redmi / POCO (HyperOS, MIUI)</b></summary>
+
+1. Einstellungen → Apps → HA-Pocket → **Autostart** einschalten.
+2. Dort unter **„Akkuverbrauch“ / „Ein/Aus“** → **„Keine Beschränkungen“**.
+
+Ohne diese zwei Schalter beendet das System die App nach einiger Zeit.
+</details>
+
+## 4. Home Assistant einrichten
+
+1. In der Oberfläche führt dich Home Assistant durch die Einrichtung. **Lege das Benutzerkonto
+   gleich an** – Home Assistant ist im ganzen WLAN erreichbar, solange noch kein Konto existiert,
+   könnte es jeder im Netz anlegen.
+2. **Erweiterung hinzufügen:** Einstellungen → Geräte & Dienste. Oben steht
+   **„Entdeckt: HA-Pocket“** → **Hinzufügen**. Danach gibt es das Gerät „HA-Pocket“ mit Akku,
+   Updates, Zigbee-Verbindung und mehr.
+3. **Von anderen Geräten:** Im Browser `http://<IP-des-Geräts>:8123` öffnen. Die Adresse steht
+   auf der dritten Seite der Hilfe.
+
+## 5. Zigbee mit dem ESP32-C6
+
+<p align="center"><img src="img/esp32-flash.svg" alt="Anstecken, flashen, abziehen" width="100%"></p>
+
+### Flashen (einmalig, etwa 1 Minute)
+
+1. Den **ESP32-C6 per USB-C** an das Handy oder Tablet stecken. Android fragt, ob HA-Pocket auf
+   das USB-Gerät zugreifen darf → **erlauben**.
+2. In der App auf **„ESP“** tippen → **„Flashen“**.
+3. Nach etwa **12 Sekunden** steht im Protokoll, dass der Flash geprüft und erfolgreich ist.
+4. ESP **abziehen** und an ein beliebiges **USB-Netzteil** stecken. Stell ihn dorthin, wo deine
+   Zigbee-Geräte gut erreichbar sind – er muss nur in Bluetooth-Reichweite des Handys bleiben.
+
+Das war es. Die App richtet Zigbee2MQTT und den MQTT-Server jetzt selbst ein (beim ersten Mal
+1–2 Minuten) und verbindet sich per Bluetooth mit dem ESP. Im Protokoll erscheint
+„ESP über Bluetooth verbunden – angemeldet und verschlüsselt“.
+
+> **Gut zu wissen**
+> - Beim Flashen bekommt der ESP einen **geheimen Schlüssel**, der nur zu dieser Installation
+>   passt. Ziehst du auf ein anderes Handy um oder installierst die App neu, musst du den ESP
+>   einfach **noch einmal flashen**.
+> - Manche Handys geben am USB-Anschluss keinen Strom ab (kein „OTG“). Dann erkennt die App den
+>   ESP nicht – zum Flashen ein anderes Gerät nehmen oder einen USB-Hub mit eigener Stromversorgung.
+> - Bricht der Flash ab: ESP ab- und wieder anstecken, noch einmal versuchen.
+
+### In Home Assistant verbinden
+
+1. Einstellungen → Geräte & Dienste → **Integration hinzufügen** → **MQTT**.
+2. Server **`127.0.0.1`**, Port **`1883`**, Benutzer und Passwort leer lassen.
+
+### Geräte anlernen
+
+1. In der App auf **„Zigbee“** tippen – das öffnet die Oberfläche von Zigbee2MQTT.
+2. Oben **„Anlernen erlauben“ (Permit join)** einschalten.
+3. Dein Zigbee-Gerät in den Anlern-Modus bringen (meist: Knopf 5 Sekunden halten, bis es blinkt).
+4. Das Gerät erscheint in Zigbee2MQTT und kurz darauf automatisch in Home Assistant.
+
+### Wenn Zigbee träge reagiert: Kanal prüfen
+
+WLAN und Zigbee funken im selben Bereich. Sendet dein WLAN auf **Kanal 1**, stört es den
+Zigbee-Standardkanal 11 – Schalten dauert dann Sekunden statt Zehntelsekunden. Abhilfe: in
+Zigbee2MQTT unter Einstellungen → Erweitert den **Zigbee-Kanal auf 25** stellen. Achtung: Danach
+müssen alle Zigbee-Geräte neu angelernt werden. Am besten gleich am Anfang erledigen.
+
+## 6. Backups
+
+Ein Handy kann herunterfallen oder kaputtgehen. Richte deshalb ein Backup **außerhalb des Geräts** ein:
+
+1. In Home Assistant: Einstellungen → System → **Backups** → automatische Backups einschalten.
+2. Als Speicherort empfehlen wir **OneDrive**: Integration „OneDrive“ hinzufügen, anmelden, fertig.
+3. Den **Verschlüsselungs-Schlüssel** für die Backups, den Home Assistant anzeigt, sicher aufbewahren.
+
+Nach einem Umzug auf ein neues Gerät: HA-Pocket installieren, Backup in Home Assistant
+wiederherstellen, ESP neu flashen.
+
+## 7. Wandpanel
+
+Hängt das Tablet an der Wand, tippe auf **„Panel“**: Home Assistant füllt dann den ganzen
+Bildschirm, ohne Leisten. Der runde Knopf **unten rechts** beendet den Modus.
+
+Beim ersten Mal fragt die App nach der Freigabe „Geräteadministrator“. Sie wird nur gebraucht,
+damit Home Assistant den **Bildschirm ausschalten** kann (zum Beispiel nachts oder wenn niemand
+im Raum ist). Einschalten und Helligkeit gehen auch ohne. In Home Assistant findest du dafür beim
+Gerät „HA-Pocket“ das Licht **„Bildschirm“** und den Schalter **„Bildschirm bleibt an“**.
+
+## 8. Updates
+
+- **Home Assistant:** Beim Gerät „HA-Pocket“ gibt es den Update-Eintrag **„Home Assistant“**.
+  „Installieren“ antippen – die App lädt die neue Version und startet neu. Das dauert einige
+  Minuten; Einstellungen, Geräte und Verlauf bleiben erhalten. Zigbee2MQTT und Mosquitto werden
+  dabei mit aktualisiert.
+- **HA-Pocket selbst:** Die App meldet eine neue Version beim Öffnen und als Update-Eintrag
+  **„HA-Pocket App“** in Home Assistant. Android verlangt zum Installieren immer einen Tipp am Gerät.
+- **Erweiterungen aus dem Marketplace** aktualisierst du wie gewohnt in Home Assistant.
+
+## 9. Wenn etwas hakt
+
+| Problem | Das hilft |
+|---|---|
+| „Oberfläche“ ist grau | Home Assistant startet noch. Der Knopf wird frei, sobald es bereit ist. |
+| App läuft nach einiger Zeit nicht mehr | Akku-Einstellung und Autostart prüfen (Schritt 3). |
+| ESP wird am USB nicht erkannt | Anderes Kabel (manche laden nur), USB-Zugriff erlauben, Handy ohne OTG? |
+| „ESP über Bluetooth verbunden“ erscheint nicht | Bluetooth eingeschaltet? Erlaubnis „Geräte in der Nähe“ erteilt? ESP hat Strom? |
+| Zigbee reagiert langsam | Kanal prüfen (siehe oben), ESP näher an die Geräte stellen. |
+| Zigbee hängt | In Home Assistant beim Gerät „HA-Pocket“ den Knopf **„Zigbee2MQTT neu starten“** drücken. |
+| Im Protokoll steht `Permission denied … /proc/net` | Harmlos – Android erlaubt das ohne Root nicht. |
+
+**Fehler melden:** Bitte ein [Issue](../../../issues) aufmachen und Gerät, Android-Version und die
+letzten Zeilen aus dem Protokoll der App dazuschreiben (Knopf „Protokoll“, Text lässt sich markieren).

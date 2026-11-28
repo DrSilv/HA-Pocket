@@ -1,0 +1,35 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up HA-Pocket",
+        "description": "Connects Home Assistant to the HA-Pocket app on this device: updates, battery and Zigbee link."
+      }
+    },
+    "abort": {
+      "already_configured": "HA-Pocket is already set up.",
+      "single_instance_allowed": "HA-Pocket is already set up."
+    }
+  },
+  "entity": {
+    "update": { "core_update": { "name": "Home Assistant" }, "app_update": { "name": "HA-Pocket App" } },
+    "sensor": {
+      "battery_level": { "name": "Battery" },
+      "battery_temperature": { "name": "Battery temperature" },
+      "written_today": { "name": "Written today" },
+      "written_per_day": { "name": "Written per day" },
+      "written_total": { "name": "Written in total" },
+      "storage_free": { "name": "Free storage" }
+    },
+    "binary_sensor": {
+      "charging": { "name": "Charging" },
+      "esp_connected": { "name": "Zigbee radio" }
+    },
+    "light": { "screen": { "name": "Screen" } },
+    "switch": { "screen_keep_on": { "name": "Keep screen on" } },
+    "button": {
+      "check_update": { "name": "Check for updates" },
+      "restart_zigbee": { "name": "Restart Zigbee2MQTT" }
+    }
+  }
+}

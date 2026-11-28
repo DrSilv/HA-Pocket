@@ -1,0 +1,274 @@
+package de.drsilv.hapocket
+
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
+import android.os.BatteryManager
+import org.json.JSONObject
+import java.io.File
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.security.SecureRandom
+
+/**
+ * Brücke zwischen Home Assistant und der App.
+ *
+ * Die App bietet auf 127.0.0.1:[PORT] eine kleine Schnittstelle an (nur vom Handy selbst erreichbar,
+ * zusätzlich mit Zugriffs-Token). Die mitgelieferte Home-Assistant-Erweiterung "hapocket" fragt
+ * dort den Zustand ab und löst Aktionen aus (Update, Zigbee2MQTT neu starten).
+ *
+ *   GET  /status        Zustand als JSON
+ *   POST /update        Home Assistant auf die neueste Version bringen
+ *   POST /zigbee/restart
+ */
+class LocalApi(
+    private val ctx: Context,
+    private val paths: Paths,
+    private val onUpdate: () -> Unit,
+    private val onRestartZigbee: () -> Unit,
+    private val updateRunning: () -> Boolean,
+) {
+    companion object {
+        const val PORT = 8765
+        const val TOKEN_FILE = ".hapocket_token"   // liegt in /config, die Erweiterung liest es dort
+        private const val CHECK_EVERY_MS = 6 * 60 * 60 * 1000L
+    }
+
+    private var server: ServerSocket? = null
+    @Volatile private var stopping = false
+    @Volatile private var latestVersion: String? = null
+    @Volatile private var lastCheck = 0L
+    private var nsdListener: NsdManager.RegistrationListener? = null
+
+    val token: String by lazy {
+        val f = File(paths.config, TOKEN_FILE)
+        paths.config.mkdirs()
+        val old = try { f.readText().trim() } catch (_: Exception) { "" }
+        if (old.length >= 32) old else {
+            val b = ByteArray(24).also { SecureRandom().nextBytes(it) }
+            b.joinToString("") { "%02x".format(it) }.also { f.writeText(it + "\n") }
+        }
+    }
+
+    fun start() {
+        token // anlegen, bevor Home Assistant startet
+        Thread({ serve() }, "local-api").start()
+        Thread({ checkLoop() }, "update-check").apply { isDaemon = true }.start()
+        Thread({
+            while (!stopping) {
+                try { WriteMeter.sample(ctx) } catch (_: Exception) {}
+                try { Thread.sleep(60_000) } catch (_: InterruptedException) { return@Thread }
+            }
+        }, "write-meter").apply { isDaemon = true }.start()
+        announce()
+    }
+
+    fun stop() {
+        stopping = true
+        try { server?.close() } catch (_: Exception) {}
+        try { nsdListener?.let { ctx.getSystemService(NsdManager::class.java).unregisterService(it) } } catch (_: Exception) {}
+    }
+
+    /** Im Netz ankündigen, damit Home Assistant die Erweiterung als "Entdeckt" anbietet. */
+    private fun announce() {
+        try {
+            val info = NsdServiceInfo().apply {
+                serviceName = "HA-Pocket"
+                serviceType = "_hapocket._tcp"
+                port = PORT
+            }
+            val l = object : NsdManager.RegistrationListener {
+                override fun onServiceRegistered(i: NsdServiceInfo) { AppLog.i("Erweiterung: im Netz angekündigt (${i.serviceName})") }
+                override fun onRegistrationFailed(i: NsdServiceInfo, code: Int) { AppLog.i("Erweiterung: Ankündigung im Netz fehlgeschlagen (Code $code)") }
+                override fun onServiceUnregistered(i: NsdServiceInfo) {}
+                override fun onUnregistrationFailed(i: NsdServiceInfo, code: Int) {}
+            }
+            nsdListener = l
+            ctx.getSystemService(NsdManager::class.java).registerService(info, NsdManager.PROTOCOL_DNS_SD, l)
+        } catch (e: Exception) {
+            AppLog.e("Erweiterung: Ankündigung im Netz nicht möglich", e)
+        }
+    }
+
+    // ---------------------------------------------------------------- Update-Prüfung
+
+    private fun installedVersion(): String =
+        try { paths.installedMarker.readLines().getOrNull(1)?.trim().orEmpty() } catch (_: Exception) { "" }
+
+    /** Fragt alle paar Stunden beim Server nach der neuesten Home-Assistant-Version (kleine Abfrage). */
+    private fun checkLoop() {
+        Thread.sleep(60_000)
+        while (!stopping) {
+            checkNow()
+            try { Thread.sleep(CHECK_EVERY_MS) } catch (_: InterruptedException) { return }
+        }
+    }
+
+    fun checkNow() {
+        try {
+            val v = ImageInstaller(paths).latestVersion()
+            if (v.isNotEmpty()) {
+                if (v != latestVersion && v != installedVersion()) AppLog.i("Update verfügbar: Home Assistant ${installedVersion()} → $v")
+                latestVersion = v
+            }
+            lastCheck = System.currentTimeMillis()
+        } catch (e: Exception) {
+            AppLog.i("Update-Prüfung nicht möglich (${e.message})")
+        }
+        // App selbst: neue Version → Benachrichtigung „Update bereit“
+        val known = AppUpdater.latestCode
+        if (AppUpdater.check(ctx) && AppUpdater.latestCode != known) AppUpdater.notifyAvailable(ctx)
+        AppUpdater.lastError?.let { AppLog.i("App-Update: $it") }
+    }
+
+    // ---------------------------------------------------------------- Zustand
+
+    private fun status(): JSONObject {
+        val bat = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = bat?.let {
+            val l = it.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val s = it.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            if (l >= 0 && s > 0) l * 100 / s else null
+        }
+        val plugged = (bat?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+        val temp = bat?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)?.takeIf { it != Int.MIN_VALUE }
+        val installed = installedVersion()
+        return JSONObject()
+            .put("app_version", try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { "?" })
+            .put("ha_installed", installed)
+            .put("ha_latest", latestVersion ?: installed)
+            .put("update_running", updateRunning())
+            .put("app_installed", AppUpdater.installedName(ctx))
+            .put("app_latest", if (AppUpdater.latestCode > 0) AppUpdater.latestName else AppUpdater.installedName(ctx))
+            .put("app_update_running", AppUpdater.busy)
+            .put("app_update_error", AppUpdater.lastError ?: JSONObject.NULL)
+            .put("written_today_mb", Math.round(WriteMeter.todayMb(ctx) * 10) / 10.0)
+            .put("written_total_mb", Math.round(WriteMeter.totalMb(ctx)))
+            .put("written_per_day_mb", WriteMeter.perDayMb(ctx)?.let { Math.round(it).toDouble() } ?: JSONObject.NULL)
+            .put("storage_free_gb", Math.round(WriteMeter.freeGb(ctx) * 10) / 10.0)
+            .put("storage_total_gb", Math.round(WriteMeter.totalGb(ctx) * 10) / 10.0)
+            .put("battery_level", level ?: JSONObject.NULL)
+            .put("battery_temperature", temp?.let { it / 10.0 } ?: JSONObject.NULL)
+            .put("charging", plugged)
+            .put("zigbee_enabled", Zigbee.enabled(paths))
+            .put("zigbee_bluetooth", EspBridge.bleMac(ctx) != null)
+            .put("esp_connected", BleLink.connected)
+            .put("screen_on", Screen.isOn(ctx))
+            .put("screen_brightness", Screen.brightness(ctx).let { if (it > 0) it else JSONObject.NULL })
+            .put("screen_keep_on", Screen.keepOn(ctx))
+            .put("screen_can_turn_off", Screen.canTurnOff(ctx))
+            .put("panel_mode", Screen.panelMode(ctx))
+    }
+
+    // ---------------------------------------------------------------- kleiner HTTP-Server
+
+    private fun serve() {
+        val s = try {
+            ServerSocket(PORT, 8, InetAddress.getByName("127.0.0.1"))
+        } catch (e: Exception) {
+            AppLog.e("Erweiterung: Port $PORT ist belegt", e); return
+        }
+        server = s
+        while (!stopping) {
+            val c = try { s.accept() } catch (_: Exception) { break }
+            Thread({ try { handle(c) } catch (_: Exception) {} finally { try { c.close() } catch (_: Exception) {} } }, "local-api-conn").start()
+        }
+    }
+
+    private fun handle(c: Socket) {
+        c.soTimeout = 5000
+        val r = c.getInputStream().bufferedReader()
+        val first = r.readLine() ?: return
+        val parts = first.split(' ')
+        if (parts.size < 2) return
+        var auth = ""
+        var len = 0
+        while (true) {
+            val line = r.readLine() ?: break
+            if (line.isEmpty()) break
+            val k = line.substringBefore(':').trim().lowercase()
+            val v = line.substringAfter(':', "").trim()
+            if (k == "authorization") auth = v
+            if (k == "content-length") len = v.toIntOrNull() ?: 0
+        }
+        if (len in 1..65536) { val buf = CharArray(len); var got = 0; while (got < len) { val n = r.read(buf, got, len - got); if (n < 0) break; got += n } }
+
+        val method = parts[0]
+        val path = parts[1].substringBefore('?')
+        val query = parts[1].substringAfter('?', "").split('&').filter { '=' in it }
+            .associate { it.substringBefore('=') to it.substringAfter('=') }
+        fun reply(code: Int, body: JSONObject) {
+            val bytes = body.toString().toByteArray(Charsets.UTF_8)
+            val text = when (code) { 200 -> "OK"; 401 -> "Unauthorized"; 404 -> "Not Found"; 409 -> "Conflict"; else -> "Error" }
+            c.getOutputStream().apply {
+                write("HTTP/1.1 $code $text\r\nContent-Type: application/json\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
+                write(bytes); flush()
+            }
+        }
+        if (auth != "Bearer $token") { reply(401, JSONObject().put("error", "unauthorized")); return }
+        when {
+            method == "GET" && path == "/status" -> reply(200, status())
+            method == "POST" && path == "/update" -> {
+                AppLog.i("Erweiterung: Update von Home Assistant angefordert")
+                reply(200, JSONObject().put("ok", true))
+                Thread({ onUpdate() }, "ha-update-req").start()
+            }
+            method == "POST" && path == "/app/update" -> {
+                AppLog.i("Erweiterung: App-Update von Home Assistant angefordert")
+                if (!AppUpdater.check(ctx)) { reply(409, JSONObject().put("error", AppUpdater.lastError ?: "no_update")); return }
+                reply(200, JSONObject().put("ok", true))
+                AppUpdater.downloadAndInstall(ctx)
+            }
+            method == "POST" && path == "/check" -> { checkNow(); reply(200, status()) }
+            method == "POST" && path == "/zigbee/restart" -> {
+                AppLog.i("Erweiterung: Neustart von Zigbee2MQTT angefordert")
+                reply(200, JSONObject().put("ok", true))
+                Thread({ onRestartZigbee() }, "z2m-restart-req").start()
+            }
+            // Bildschirm: /screen?on=1&brightness=0-255  bzw. /screen?on=0
+            method == "POST" && path == "/screen" -> {
+                query["brightness"]?.toIntOrNull()?.let { Screen.setBrightness(ctx, it) }
+                when (query["on"]) {
+                    "1" -> Screen.turnOn(ctx)
+                    "0" -> if (!Screen.turnOff(ctx)) { reply(409, JSONObject().put("error", "screen_admin_missing")); return }
+                }
+                reply(200, status())
+            }
+            method == "POST" && path == "/screen/keep_on" -> {
+                Screen.setKeepOn(ctx, query["value"] == "1")
+                reply(200, status())
+            }
+            else -> reply(404, JSONObject().put("error", "not found"))
+        }
+    }
+}
+
+/** Legt die Home-Assistant-Erweiterung aus der App nach /config/custom_components/hapocket. */
+object IntegrationInstaller {
+    private const val ASSET_DIR = "hapocket"
+
+    fun install(ctx: Context, paths: Paths) {
+        try {
+            val target = File(paths.config, "custom_components/hapocket")
+            var n = 0
+            fun copy(asset: String, dst: File) {
+                val children = ctx.assets.list(asset) ?: emptyArray()
+                if (children.isEmpty()) {
+                    dst.parentFile?.mkdirs()
+                    val data = ctx.assets.open(asset).use { it.readBytes() }
+                    if (!dst.exists() || !dst.readBytes().contentEquals(data)) { dst.writeBytes(data); n++ }
+                } else {
+                    dst.mkdirs()
+                    for (ch in children) copy("$asset/$ch", File(dst, ch))
+                }
+            }
+            copy(ASSET_DIR, target)
+            if (n > 0) AppLog.i("Erweiterung: $n Datei(en) nach /config/custom_components/hapocket gelegt")
+        } catch (e: Exception) {
+            AppLog.e("Erweiterung konnte nicht angelegt werden", e)
+        }
+    }
+}

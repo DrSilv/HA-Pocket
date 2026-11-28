@@ -1,0 +1,256 @@
+# HA-Pocket – technische Notizen für die Entwicklung (mit Claude)
+
+## Projekt
+Home Assistant (der Server, nicht die Companion-App) als eigene Android-App.
+Siehe README.md für den Aufbau. Kurz:
+- App bringt Termux-proot mit (`scripts/fetch-proot.sh` → `app/src/main/jniLibs/arm64-v8a/lib*.so`).
+- Beim ersten Start lädt `ImageInstaller.kt` das offizielle HA-Image (ghcr.io, arm64, zstd-Schichten,
+  ca. 660 MB) und entpackt es nach `files/rootfs`.
+- `HaService.kt` startet per proot `python3 -m homeassistant --config /config` als Vordergrund-Dienst
+  (Wake-/WLAN-/Multicast-Lock, Akku-Ausnahme, Autostart, Neustart bei Absturz).
+- Oberfläche: WebView auf http://127.0.0.1:8123.
+- `targetSdk 28` ist Absicht (proot braucht Ausführen aus dem App-Speicher).
+
+## Bauen
+- GitHub Actions baut bei jedem Push und legt die APK in Release **„aktuell“** (`HA-Pocket.apk`).
+- Lokal: `./scripts/fetch-proot.sh` (braucht patchelf, dpkg-deb), dann `gradle assembleDebug`
+  (Gradle 8.14, JDK 17+, Android SDK 35). Signiert im CI mit dem Schlüssel aus den GitHub-Secrets, lokal mit dem Debug-Schlüssel.
+
+## Testgerät
+- Motorola **moto g05**, Android 15, arm64. WLAN-Debugging ist aktiviert.
+- Laptop: **Surface Laptop 7 (Windows on ARM)**. Arbeitsordner:
+  der Ordner über dem Repo (dort liegen `platform-tools\adb.exe` von Google,
+  `HA-Pocket.apk` und zwei Hilfs-.bat-Dateien aus dem ersten Versuch).
+
+## Stand (25.11.2026)
+- **Läuft auf dem moto g05**: Einrichtung (22 Schichten, 659 MB) ca. 6 Min., HA 2026.11.3 startet,
+  Onboarding unter http://<Handy-IP>:8123 erreichbar. Python braucht ca. 390 MB RAM.
+- Gekoppelt: `adb pair` lief mit dem Kopplungs-Port; der „protocol fault“ kam, weil 38497 der
+  *Verbinden*-Port war. Nach dem Koppeln verbindet adb per mDNS automatisch.
+- Harmlos im Log: `/proc/net/psched` und `aiodhcpwatcher` „Permission denied“ (ohne Root normal).
+- Behoben: falsche Reparaturmeldung `docker_host_network` – HA prüft `/proc/sys/net/ipv4/ip_forward`,
+  jetzt als Ersatzdatei in `Proot.kt`. Auf dem Gerät bestätigt.
+- Auf dem Gerät bestätigt: Autostart beim Öffnen der App, sauberes Stoppen (SIGTERM an Python,
+  5–8 s), Status „Home Assistant läuft“ (HTTP-Abfrage), Aufräumen übrig gebliebener HA-Instanzen.
+- **Offen:** „Neu starten“ aus der HA-Oberfläche (Exit-Code 100) und Backups sind ungetestet.
+  Die psched-Ersatzdatei wirkt nicht (`/proc/net` ist ein Symlink auf `/proc/self/net`).
+- Lokal: Git ist installiert, Repo liegt in `Claude HA Pocket\repo`. adb-Verbinden-Port wechselt
+  nach jedem Neustart des WLAN-Debuggings; `adb mdns services` zeigt den aktuellen.
+- Vom moto entfernt (nur Nutzer 0, rückholbar): Liste in `logs\entfernte-apps.txt` im Arbeitsordner.
+- Achtung: Andere Claude-Sitzungen pushen parallel (ROADMAP.md, VEROEFFENTLICHEN.md) – vor dem
+  Push `git pull --rebase`.
+
+## Stand Abend 25.11.2026
+- **ZTE Blade A7 (Android 8.1, Kernel 3.18, 3 GB):** HA läuft. Nötig war `PROOT_NO_SECCOMP=1`
+  (setzt `Proot.hostEnv()` automatisch bei Kernel < 4.8). Kein WLAN-Kopplungscode unter Android 8:
+  einmal per Kabel `adb tcpip 5555`, dann `adb connect IP:5555` (bis zum Neustart des Handys).
+  Das ZTE versorgt am USB keinen ESP (OTG ungeklärt, Gerät war danach aus).
+- **ESP-Flasher (`EspFlasher.kt`, Knopf „ESP“):** am moto g05 mit echtem ESP32-C6 getestet,
+  Factory-Image tostmann/esp-coordinator v1.5.80 ab 0x0, ca. 12 s, MD5-Prüfung bestanden.
+- **Zigbee (`Zigbee.kt`, `EspBridge.kt`):** am moto getestet. `apk add mosquitto zigbee2mqtt`
+  (Alpine 3.24: Z2M 2.11.0, Node 24), Konfiguration unter `/config/mosquitto` und
+  `/config/zigbee2mqtt`. Brücke USB-CDC ↔ `tcp://127.0.0.1:6638`, Z2M mit `adapter: zboss` erkennt
+  den Koordinator. Z2M-Oberfläche auf Port 8080, Mosquitto nur auf 127.0.0.1:1883.
+  Eingeschaltet über `files/zigbee-enabled` (setzt der Flasher nach Erfolg).
+- **Offen bei Zigbee:** noch kein Zigbee-Gerät angelernt; MQTT-Integration in HA muss der Nutzer
+  in der Oberfläche hinzufügen (Broker 127.0.0.1:1883); USB-Zugriff nach Handy-Neustart ungetestet;
+  Z2M-Oberfläche hat kein Passwort; Z2M schreibt sehr viel ins Protokoll (log_level senken).
+- Prozesse, die per `adb shell run-as` gestartet wurden, kann die App nicht beenden – nach
+  Handtests selbst aufräumen.
+- Bau-Status/APK per GitHub-API holen (Token aus `git credential fill`), CI braucht ca. 4 Min.
+
+## Bluetooth-Stand (25.11.2026, spät)
+- **Funkstrecke steht:** Eigene Firmware in `firmware/` (Kopie von tostmann/esp-coordinator +
+  `main/ble_link.cpp`, NimBLE, Nordic UART Service, Koexistenz an). CI baut sie mit
+  `espressif/idf:release-v5.5` und legt `zigbee-c6-factory.bin` als Asset in die App.
+- App: `BleLink.kt` verbindet direkt mit Grund-MAC + 2 (am moto bestätigt), `EspBridge` nutzt
+  Bluetooth, sobald `files/zigbee-ble.txt` existiert (`files/zigbee-usb` erzwingt USB).
+- Am moto g05 getestet: Verbindung (MTU 247), Z2M startet über Bluetooth, Koordinator erkannt.
+- **Schlüssel + Verschlüsselung stehen** (am moto bestätigt): 32-Byte-Schlüssel in
+  `files/zigbee-key.bin`, beim Flashen nach `hap_key` (0x200000) geschrieben; Anmeldung per
+  HMAC-SHA256, Daten AES-256-GCM. Protokoll: Kopf von `firmware/main/ble_link.cpp`.
+  Ohne Schlüssel schaltet die Firmware Bluetooth nicht ein.
+- Einmal brach der Flash mit „Keine Antwort auf Befehl 0x02“ ab (FLASH_BEGIN); nach Ab- und
+  Anstecken lief er durch. Ursache offen – bei Wiederholung dort suchen.
+- **26.11. behoben – „Zigbee hängt“:** Ab der 2. Bluetooth-Sitzung nach einem ESP-Start schlug das
+  Entschlüsseln still fehl (`mbedtls_gcm_setkey` auf alten Kontext). Jetzt `gcm_free/init` je
+  Sitzung. Am moto getestet: Z2M-Neustart (SIGTERM und SIGKILL) bei laufendem C6 → startet.
+- Neustart-Befehl über Bluetooth (Typ 0x05 „RST“) funktioniert; die App schickt ihn nur nach
+  einem gescheiterten Z2M-Start (Mittelweg, mit dem Nutzer abgestimmt). Danach wartet sie, bis
+  der C6 wieder erreichbar ist (typisch 1–2 s).
+- Diagnose: Bei jeder Verbindung steht im Protokoll „ESP-Start Nr. X, Grund: …, läuft seit … s“
+  (Startzähler im RTC-Speicher, setzt sich bei Stromausfall auf 1).
+- Bei Neuinstallation der App vorher auch `files/logs` sichern – das Protokoll vom Hänger am
+  25.11. ging so verloren.
+- **Offen:** Zigbee-Gerät anlernen, Dauertest der geteilten Funkzeit, C6 an eigener Stromquelle
+  statt am Handy.
+- Android 12+: `BLUETOOTH_CONNECT` ist auch bei targetSdk 28 eine Laufzeit-Erlaubnis.
+- Z2M merkt einen Abriss zum ESP nicht selbst → `Zigbee.restartZ2m()`.
+
+## Als Nächstes: Pocket-Zigbee (siehe ROADMAP.md, Punkt 1 + 2)
+Punkt 2 (Flasher) und der USB-Weg von Punkt 1 stehen. Offen ist die Bluetooth-Firmware samt Schlüssel.
+- Nutzer hat drei **ESP32-C6** (bestellt/angekommen) und will den **ersten gleich vom moto g05 aus
+  flashen** – per USB-C, ohne Knöpfe, mit Flasher in der App.
+- Grundsatz: **Bluetooth statt WLAN** zwischen C6 und Handy (kein Router als Ausfallgrund).
+- Beim Flashen geheimen Schlüssel mitschreiben → C6 verbindet sich danach automatisch per BLE
+  nur mit diesem Gerät.
+- **Nie eFuses brennen** (Secure Boot, Flash-Verschlüsselung).
+
+## Nächste Schritte
+1. adb mit dem Handy koppeln und verbinden (`adb pair IP:PORT CODE`, dann `adb connect IP:PORT` –
+   der Verbinden-Port ist ein anderer als der Kopplungs-Port).
+2. `adb install -r HA-Pocket.apk` (oder neueste aus Release „aktuell“), App starten.
+3. Live mitlesen: `adb logcat -s HAPocket` und
+   `adb shell run-as de.drsilv.hapocket cat files/logs/hapocket.log`.
+4. In die Linux-Umgebung: `adb shell run-as de.drsilv.hapocket files/bin/ha-shell` (existiert erst
+   nach der Einrichtung).
+5. Fehler beheben, committen, pushen → neue APK → erneut testen.
+
+## Erwartete Stolpersteine
+- Entpacken der Schichten (Symlinks, harte Links, Whiteouts) in `ImageInstaller.kt`.
+- proot unter Android 15 (Loader-Pfad, `/proc`-Sperren, seccomp).
+- HA-Netzwerkfunktionen (`/proc/net` gesperrt, ifaddr/psutil).
+- Speicherplatz: ca. 3 GB frei nötig.
+
+## Stand 26.11. abends – Funk-/Laufzeit-Messungen (hier morgen weitermachen)
+Aufbau: moto g05, C6 per USB-C am moto nur für Strom, Daten per Bluetooth. Zwei Geräte:
+USB-Schalter `0x…d787`, Präsenzmelder `0x…8921` (Tuya ZY-M100-S_2,
+~1 Meldung/s). Test: 20× Schalten mit 1 s Pause, Bestätigung über MQTT (Skript stress.py im
+Scratchpad, nicht im Repo).
+
+| BLE-Intervall | bestätigt | Antwort Mittel | Bemerkung |
+|---|---|---|---|
+| 30–50 ms, nur Schalter (25.11.) | 50/50 | ~0,1 s | ohne Präsenzmelder |
+| 30–50 ms, mit Melder, Schalter weit weg (LQI 35) | 14/20 | 3,0 s | |
+| 30–50 ms, mit Melder, nah (LQI 100–140) | 11/20 | 2,3 s | Entfernung war nicht die Ursache |
+| 100–150 ms + Koex-Vorrang Zigbee | – | – | **kein BLE-Verbindungsaufbau mehr** → Vorrang entfernt |
+| 100–150 ms | 11/20 | 4,2 s | schlechter → Verdacht: BLE-Laufzeit (Z2M arbeitet Schritt für Schritt) |
+| **7,5–15 ms** | ? | ? | **gebaut (c9aa19f), App auf dem moto, C6 noch NICHT geflasht** |
+
+Nächster Schritt: C6 flashen („ESP“ → „Flashen“), Test wiederholen. Schneller → BLE-Strecke ist
+der Engpass (Ansatz: mehrere Pakete je Termin, Puffer). Langsamer → geteiltes Funkteil.
+Achtung: App fordert gerade CONNECTION_PRIORITY_HIGH an, Firmware auf dem C6 ist noch die mit
+100–150 ms.
+
+Offene Fehler aus heute:
+- **USB-Betrieb antwortet mit der BLE-Firmware nicht** (`files/zigbee-usb`): Z2M bekommt keine
+  einzige Antwort. Mit Original-Firmware lief USB. Ursache unbekannt (zweitrangig laut Nutzer).
+- Falsches „ESP wurde abgezogen“ im USB-Betrieb → Neustart-Schleife: behoben (0471244), ungetestet.
+
+## 27.11. – Ursache des trägen Schaltens: WLAN auf dem Zigbee-Kanal
+- **Befund:** Zigbee lief auf Kanal 11 (2405 MHz). Am Standort mit Netz A
+  senden mindestens zehn WLANs auf Kanal 1 (2401–2423 MHz), eines mit −45 dBm. Am 25.11. (anderes
+  Netz) lief derselbe Schalter mit ~100 ms.
+- **Abhilfe:** `advanced.channel: 25` in Zigbee2MQTT. Danach, nur Schalter: 20/20 und 50/50
+  bestätigt, 90 % unter 150–210 ms (vorher 7–14 von 20, Mittel 2–3 s). Mit Präsenzmelder
+  (60 Meldungen/min) genauso: 20/20 und 50/50, 90 % unter 300 ms, keine Abrisse, keine
+  Sendeaufträge ohne Rückmeldung. Offen: einzelne Ausreißer von 6–7 s (2 von 20, 2 von 50).
+- Kanalwechsel = Netz wird neu angelegt, **alle Geräte neu anlernen** (Sicherung: `*.kanal11`).
+  Erster Start danach scheiterte (NCP_RESET options=2, Antwort kam über BLE nicht in 10 s), zweiter
+  ging. Direkt danach meldete Z2M kurz Kanal 255/PAN 65535, nach Neustart Kanal 25.
+- **Sackgassen (nicht wiederholen):** Entfernung, Umweg über den Melder, Netzteil des Schalters,
+  BLE-Intervall, BLE-Schreibdauer der App. Die Messreihe „je länger das BLE-Intervall, desto
+  schlechter“ war Zufall bei gestörtem Kanal.
+- **Trotzdem richtig und geblieben:** APS-ACK nur auf Wunsch des Hosts (ein nicht quittierendes
+  Gerät blockierte sonst alle), GCM-Kontext je Sitzung, RST/STA-Steuerbefehle, Messung im C6
+  („Zigbee-Messung“ alle 30 s im Protokoll), Koexistenz txrx MIDDLE / txrx_at HIGH,
+  BLE-Takt per `files/ble-prio` (Standard balanced = 40 ms).
+- **Lehre:** erst messen, dann drehen. Bei Funkproblemen zuerst `cmd wifi list-scan-results`
+  am Handy und den Zigbee-Kanal prüfen.
+
+## 27.11. – HA-Pocket-Erweiterung (erste Stufe steht)
+- App: `LocalApi.kt` (127.0.0.1:8765, Token in `/config/.hapocket_token`), `IntegrationInstaller`
+  legt `assets/hapocket/` bei jedem Start nach `/config/custom_components/hapocket`.
+- **Entdeckung per mDNS funktioniert** am moto g05: App kündigt `_hapocket._tcp` an (NsdManager),
+  HA im proot sieht es, Kachel „Entdeckt“ erscheint, Eintrag hat `source: zeroconf`.
+- Am Gerät bestätigt: 7 Einträge (Update „Home Assistant“, Akku, Akku-Temperatur, Lädt,
+  Zigbee-Funkstick, Knöpfe „Nach Updates suchen“ / „Zigbee2MQTT neu starten“), Schnittstelle
+  lehnt ohne Token ab.
+- Update-Ablauf mit gleicher Version durchgespielt (36 s, /config und Zigbee-Geräte bleiben).
+- **Ungetestet:** Update mit wirklich neuer Version (Download + apk neu), weil gerade
+  keine neuere HA-Version vorliegt; Knopf „Zigbee2MQTT neu starten“.
+- Offen aus dem Zettel: Backup vor dem Update, Speicherort außerhalb des Handys, Knopf „Backup jetzt“.
+
+## 27.11. – Backups
+- HA-eigenes Backup läuft in HA-Pocket (Einstellungen → System → Backups), verschlüsselt,
+  ~2,6 MB, liegt in `/config/backups`.
+- **Empfehlung für Nutzer: OneDrive als Cloud-Speicherort.** HA bringt die Zugangsdaten mit, nur
+  anmelden und erlauben – am moto bestätigt. Google Drive verlangt eigene OAuth-Zugangsdaten aus
+  der Google Cloud Console → für normale Nutzer zu umständlich (Nutzer-Urteil), nicht empfehlen.
+- **Fehler:** Anmelde-Fenster (OAuth-Popup) in der App-Ansicht (WebView) lässt sich nicht
+  schließen. Umgehung: HA im Browser öffnen (`http://<IP>:8123`). Fix: WebView muss
+  `onCreateWindow`/`onCloseWindow` behandeln oder Anmeldungen an den Browser abgeben.
+- Bluetooth-Schlüssel (`files/zigbee-key.bin`) ist nicht im HA-Backup → nach Umzug C6 neu flashen,
+  oder Schlüssel künftig mit sichern.
+
+## 27.11. – Redmi Pad 2 (Android 16, HyperOS 3, MT8781, 4 GB RAM)
+- Läuft: Einrichtung 3,5 min, HA nach 33 s oben, Python ~240 MB. App 0.1.47 (targetSdk 28)
+  wird von Android 16 noch installiert.
+- **Xiaomi-Hürden** (für die Anleitung):
+  1. adb-Installation: Entwickleroptionen → „Über USB installieren“ (Xiaomi-Konto nötig), sonst
+     `INSTALL_FAILED_USER_RESTRICTED`.
+  2. Autostart: `am start -n com.miui.securitycenter/com.miui.permcenter.autostart.AutoStartManagementActivity`
+     → HA-Pocket einschalten.
+  3. Akku: `am start -n com.miui.securitycenter/com.miui.appmanager.ApplicationsDetailsActivity --es package_name de.drsilv.hapocket`
+     → „Ein/Aus“ → „Keine Beschränkungen“. (`com.miui.powerkeeper/.ui.HiddenAppsConfigActivity`
+     gibt es unter HyperOS 3 nicht mehr.)
+- Die App könnte die beiden Xiaomi-Seiten selbst öffnen (Knopf „Akku“ erweitern), wenn
+  `Build.MANUFACTURER == Xiaomi`.
+- adb: `adb-<Kennung>._adb-tls-connect._tcp`.
+
+## 27.11. abends – Logo, Willkommensbildschirm, Pad im Dauerbetrieb
+- **Logo:** Entwurf „M“ (Tablet schräg an der Wand, HA-Blau #18BCF2), `design/logo.svg`; Entwürfe
+  der Runden 1–5 in `design/`. App-Symbol adaptiv + einfarbig, Statusleisten-Symbol eigen.
+  HA-Erweiterung: CI rendert `brand/icon.png` (256) und `icon@2x.png` (512) mit rsvg-convert
+  (lokale Brand-Bilder gehen ab HA 2026.3). Auf dem Pad liegen die Dateien; ob HA sie anzeigt,
+  hat der Nutzer noch nicht bestätigt.
+- **Willkommensbildschirm:** `assets/onboarding/index.html` + `OnboardingActivity` (JS-Brücke
+  `Pocket`): drei Comic-Seiten, DE/EN, „Nicht mehr anzeigen“, Knopf „Hilfe“. Vom Nutzer auf dem
+  Pad abgenommen („sexy“).
+- **Xiaomi:** „Über USB installieren“ schaltet sich wieder aus → adb install scheitert mit
+  USER_RESTRICTED. Umgehung: APK nach `/sdcard/Download` schieben, Medien-Scan auslösen,
+  Installer per `am start -a VIEW -d content://media/external/file/<id>` öffnen.
+- **Pad, Display aus, 30 min auf Akku:** HA 15/15 erreichbar, Tiefschlaf (Doze IDLE), Akku 71→71 %.
+  Anlernen eines Zigbee-Geräts im Tiefschlaf klappt. Pad-Zigbee auf Kanal 25, USB-Schalter jetzt
+  im Pad-Netz (fehlt im moto-Netz). Nachttest am Netzteil steht aus.
+- **Nächste Schritte (vom Nutzer gewünscht, „alles machen“):** Wandpanel (Vollbild ohne
+  Statusleiste mit Eckknopf, Display an/aus + Helligkeit aus HA), Erweiterung (WLAN/Speicher/
+  Laufzeit-Sensoren, „Backup jetzt“, Reparatur-Hinweise), Kamera-Bewegung als Versuch,
+  Akku-Schutz-Vorlage, Anmelde-Popups in der App-Ansicht.
+
+## 27.11. spät – App-Update, Panel, Sensor
+- **App-Selbstupdate** (`AppUpdater.kt`): CI legt `version.json` (Nummer, SHA-256) ins Release
+  „aktuell“; App prüft Prüfsumme + Signatur, Installation per PackageInstaller (Antippen nötig).
+  HA-Eintrag „HA-Pocket App“ (`POST /app/update`). Solange das Repo privat ist: „Update-Server
+  nicht erreichbar“ – am Pad bestätigt.
+- **Play Protect** blockiert die Installation seit 0.1.57 als „schädliche App“ (ließ sich trotzdem
+  installieren). Verdacht: neue Erlaubnis REQUEST_INSTALL_PACKAGES + targetSdk 28 + nachgeladene
+  Programme. Vor Veröffentlichung klären (Testbau ohne Erlaubnis, Einspruch, Entwickler-Anmeldung).
+- **Panel:** Knopf zum Verlassen rechts unten. HA-Seitenleiste/Kopfzeile per eingeschleustem CSS
+  weg (`PANEL_JS` in MainActivity). HA 2026.11: Startseite ist `ha-panel-home` → `hui-root`;
+  Seitenleiste `.sidebar-shell`, Platz über `.app-content{padding-inline-start}` im ha-drawer.
+  Diagnose: `adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>`, dann CDP.
+- **HOBEIAN ZG-204ZV** (Batterie-Präsenzmelder): 3 Meldungen/min (Tuya ZY-M100: 60) – unkritisch.
+- ESP 5 m entfernt hinter Ziegelmauer: Bluetooth stabil, keine Abrisse.
+- **Nachttest Pad am Netzteil (27.11. 23:50 – 28.11. 07:28) bestanden:** keine Neustarts, keine
+  Lücke in den 30-s-Zigbee-Messungen, kein BLE-Abriss, 0 verworfene Pakete, Paketlaufzeit max 179 ms.
+  Akku 64→80 % (lädt bei Xiaomi offenbar nur bis 80 %, gut für Dauerbetrieb), Temperatur 19–25 °C.
+  Einziger Fehler: stündlich `dhcp`/aiodiscover „Socket not connected“ (netlink ohne Root, harmlos).
+- **Schreibzähler** (`WriteMeter.kt`, 28.11.): summiert jede Minute `write_bytes` aus `/proc/<pid>/io`
+  aller App-Prozesse, HA-Sensoren „Heute geschrieben“, „Geschrieben pro Tag“ (ab 6 h), „Insgesamt
+  geschrieben“, „Freier Speicher“ (Diagnose). Am Pad bestätigt (0.1.62). Grobwert aus der Nacht:
+  ~70 MB in 8 h. Nach einem vollen Tag auswerten.
+- **Neustart aus der HA-Oberfläche** (Exit-Code 100) am Pad bestätigt: HA nach ~20 s wieder oben.
+- **HACS gibt es nicht mehr extra:** HA 2026.11 hat den „Marketplace“ eingebaut (Seite
+  `/marketplace`, ~7500 Repositorys, ohne GitHub-Anmeldung), läuft in HA-Pocket. Ein von Hand
+  gelegtes `custom_components/hacs` löscht HA beim Start absichtlich (`marketplace/migration.py`)
+  und übernimmt dessen Einstellungen – kein Fehler von uns. Nutzern also nicht HACS empfehlen.
+- **Marketplace am Pad getestet (Alarmo 1.10.20):** Installieren → sofort eingerichtet, ohne
+  Neustart; übersteht danach den Neustart aus der Oberfläche. Zustimmung zu den Risiken setzt der
+  Nutzer einmalig selbst.
+- **GitHub-Auftritt (28.11.):** `README.md` (deutsch) + `README.en.md`, Anleitung `docs/ANLEITUNG.md` /
+  `docs/GUIDE.en.md`, `docs/ENTWICKLUNG.md`, Texte für About/Topics/Release/Forum in
+  `docs/GITHUB-TEXTE.md`. Bilder im Comic-Stil der Hilfe-Seiten in `docs/img/` (SVG, von Hand).
+  Nutzerwunsch: **ESP32-C6 + Flashen aus der App groß bewerben** (eines der zwei Haupt-Features).
+- **Anmeldefenster (OAuth-Popup):** `MainActivity.openPopup()` – zweites WebView-Fenster mit
+  „Schließen“, schließt sich bei `window.close`. Vom Nutzer am Pad bestätigt (0.1.72): Fenster geht zu.

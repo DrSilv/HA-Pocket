@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="HA-Pocket: Home Assistant, Zigbee, ESP32-C6, Android">
+  <rect width="1200" height="400" rx="28" fill="#18bcf2"/>
+  <rect x="50" y="50" width="1120" height="320" rx="22" fill="#1f2937"/>
+  <rect x="40" y="40" width="1120" height="320" rx="22" fill="#fffdf7" stroke="#1f2937" stroke-width="4"/>
+  <ellipse cx="250" cy="322" rx="170" ry="14" fill="#0b8fbf" opacity=".25"/>
+
+  <!-- Maskottchen -->
+  <g transform="translate(96 96) scale(1.4) rotate(-6)">
+    <rect width="150" height="104" rx="16" fill="#1f2937"/>
+    <rect x="10" y="10" width="130" height="84" rx="8" fill="#fff"/>
+    <circle cx="52" cy="42" r="8" fill="#1f2937"/><circle cx="98" cy="42" r="8" fill="#1f2937"/>
+    <circle cx="55" cy="39" r="2.5" fill="#fff"/><circle cx="101" cy="39" r="2.5" fill="#fff"/>
+    <path d="M50 62 Q75 86 100 62 Z" fill="#1f2937"/>
+    <circle cx="36" cy="60" r="7" fill="#fca5a5" opacity=".7"/><circle cx="114" cy="60" r="7" fill="#fca5a5" opacity=".7"/>
+    <path d="M150 58 Q176 52 190 30" fill="none" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/>
+    <path d="M110 104 L104 140 M56 104 L50 140" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <!-- ESP32-C6 mit Funk -->
+  <g transform="translate(352 150) rotate(-12)">
+    <path d="M30 -14 a16 16 0 0 1 20 0 M22 -28 a32 32 0 0 1 36 0" fill="none" stroke="#18bcf2" stroke-width="5" stroke-linecap="round"/>
+    <rect width="78" height="42" rx="6" fill="#16a34a" stroke="#1f2937" stroke-width="4"/>
+    <rect x="78" y="12" width="15" height="18" rx="3" fill="#94a3b8" stroke="#1f2937" stroke-width="3"/>
+    <rect x="14" y="11" width="24" height="20" rx="3" fill="#1f2937"/>
+    <circle cx="54" cy="14" r="3" fill="#fbbf24"/><circle cx="64" cy="14" r="3" fill="#fff"/>
+  </g>
+  <path d="M1094 78 l7 -17 l7 17 l17 7 l-17 7 l-7 17 l-7 -17 l-17 -7 Z" fill="#fbbf24" stroke="#1f2937" stroke-width="3"/>
+
+  <text x="486" y="186" font-family="Comic Neue, Segoe Print, Chalkboard SE, system-ui, sans-serif" font-weight="800" font-size="92" fill="#1f2937">HA-Pocket</text>
+
+  <g font-family="Comic Neue, Segoe Print, Chalkboard SE, system-ui, sans-serif" font-weight="800" font-size="22" fill="#1f2937" text-anchor="middle">
+    <g transform="translate(486 232) rotate(-2)"><rect width="206" height="44" rx="12" fill="#fbbf24" stroke="#1f2937" stroke-width="3"/><text x="103" y="30">Home Assistant</text></g>
+    <g transform="translate(706 230) rotate(1.5)"><rect width="110" height="44" rx="12" fill="#fff" stroke="#1f2937" stroke-width="3"/><text x="55" y="30">Zigbee</text></g>
+    <g transform="translate(830 232) rotate(-1.5)"><rect width="136" height="44" rx="12" fill="#16a34a" stroke="#1f2937" stroke-width="3"/><text x="68" y="30" fill="#fff">ESP32-C6</text></g>
+    <g transform="translate(980 230) rotate(2)"><rect width="122" height="44" rx="12" fill="#e0f6fe" stroke="#1f2937" stroke-width="3"/><text x="61" y="30">Android</text></g>
+  </g>
+</svg>

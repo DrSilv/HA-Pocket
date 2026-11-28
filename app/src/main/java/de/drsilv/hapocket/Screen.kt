@@ -1,0 +1,72 @@
+package de.drsilv.hapocket
+
+import android.app.admin.DeviceAdminReceiver
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import java.lang.ref.WeakReference
+
+/**
+ * Bildschirm für den Wandpanel-Betrieb, steuerbar aus Home Assistant:
+ * an (aufwecken), aus (sperren – braucht die Geräteadministrator-Freigabe), Helligkeit, "bleibt an".
+ * Helligkeit und "bleibt an" wirken, solange HA-Pocket im Vordergrund ist (Panel-Modus).
+ */
+object Screen {
+    private const val PREFS = "hapocket"
+    private val main = Handler(Looper.getMainLooper())
+    private var activityRef: WeakReference<MainActivity>? = null
+
+    fun attach(a: MainActivity) { activityRef = WeakReference(a) }
+    fun detach(a: MainActivity) { if (activityRef?.get() === a) activityRef = null }
+    private val activity get() = activityRef?.get()
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** Helligkeit 1–255, oder -1 = wie vom System eingestellt. */
+    fun brightness(ctx: Context): Int = prefs(ctx).getInt("screen_brightness", -1)
+    fun keepOn(ctx: Context): Boolean = prefs(ctx).getBoolean("screen_keep_on", false)
+    fun panelMode(ctx: Context): Boolean = prefs(ctx).getBoolean("panel_mode", false)
+    fun setPanelMode(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("panel_mode", on).apply()
+
+    fun isOn(ctx: Context): Boolean = ctx.getSystemService(PowerManager::class.java).isInteractive
+
+    fun admin(ctx: Context) = ComponentName(ctx, ScreenAdmin::class.java)
+    fun canTurnOff(ctx: Context): Boolean =
+        ctx.getSystemService(DevicePolicyManager::class.java).isAdminActive(admin(ctx))
+
+    @Suppress("DEPRECATION")
+    fun turnOn(ctx: Context) {
+        val pm = ctx.getSystemService(PowerManager::class.java)
+        val wl = pm.newWakeLock(
+            PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE,
+            "HAPocket::screen",
+        )
+        wl.acquire(3000)
+        main.post { activity?.applyScreenSettings() }
+    }
+
+    fun turnOff(ctx: Context): Boolean {
+        if (!canTurnOff(ctx)) {
+            AppLog.i("Bildschirm: Ausschalten nicht erlaubt – in HA-Pocket „Panel“ öffnen und die Freigabe erteilen")
+            return false
+        }
+        ctx.getSystemService(DevicePolicyManager::class.java).lockNow()
+        return true
+    }
+
+    fun setBrightness(ctx: Context, value: Int) {
+        prefs(ctx).edit().putInt("screen_brightness", value.coerceIn(1, 255)).apply()
+        main.post { activity?.applyScreenSettings() }
+    }
+
+    fun setKeepOn(ctx: Context, on: Boolean) {
+        prefs(ctx).edit().putBoolean("screen_keep_on", on).apply()
+        main.post { activity?.applyScreenSettings() }
+    }
+}
+
+/** Geräteadministrator nur für "Bildschirm sperren" (force-lock) – sonst keine Rechte. */
+class ScreenAdmin : DeviceAdminReceiver()

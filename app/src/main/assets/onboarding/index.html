@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HA-Pocket</title>
+<style>
+  :root {
+    --blue:#18bcf2; --blue-d:#0b8fbf; --ink:#1f2937; --paper:#fffdf7; --yellow:#fbbf24; --muted:#475569;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--blue); font-family: "Comic Neue", "Segoe Print", "Chalkboard SE", system-ui, sans-serif; color:var(--ink); -webkit-tap-highlight-color:transparent; }
+  .app { height:100%; display:flex; flex-direction:column; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .track { flex:1; display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; }
+  .track::-webkit-scrollbar { display:none; }
+  .slide { flex:0 0 100%; scroll-snap-align:start; display:flex; align-items:center; justify-content:center; padding:18px; }
+  .panel { width:100%; max-width:1100px; height:100%; max-height:760px; background:var(--paper); border:4px solid var(--ink); border-radius:22px; box-shadow:8px 8px 0 var(--ink); display:flex; gap:22px; padding:22px; }
+  .art { flex:1 1 50%; display:flex; align-items:center; justify-content:center; min-height:0; }
+  .art svg { width:100%; height:100%; max-height:420px; }
+  .text { flex:1 1 50%; display:flex; flex-direction:column; justify-content:center; min-height:0; overflow:auto; }
+  h1 { font-size:clamp(22px, 3.2vw, 34px); margin:0 0 10px; line-height:1.15; }
+  .step { align-self:flex-start; display:inline-block; background:var(--yellow); border:3px solid var(--ink); border-radius:12px; padding:2px 10px; font-weight:800; font-size:14px; margin-bottom:10px; transform:rotate(-2deg); }
+  ol, ul { margin:6px 0 0; padding-left:22px; font-size:clamp(15px, 1.9vw, 19px); line-height:1.45; }
+  li { margin:4px 0; }
+  code { background:#e0f6fe; border:2px solid var(--ink); border-radius:6px; padding:0 5px; font-family:ui-monospace, monospace; font-size:.92em; }
+  .hint { margin-top:12px; font-size:14px; color:var(--muted); }
+  .btn { display:inline-block; margin:10px 8px 0 0; padding:10px 14px; border:3px solid var(--ink); border-radius:12px; background:#fff; font:inherit; font-weight:800; font-size:15px; box-shadow:3px 3px 0 var(--ink); cursor:pointer; }
+  .btn.primary { background:var(--yellow); }
+  .btn:active { transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+  footer { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 20px 16px; color:#fff; }
+  .dots { display:flex; gap:8px; }
+  .dot { width:12px; height:12px; border-radius:50%; border:2px solid #fff; background:transparent; }
+  .dot.on { background:#fff; }
+  label.hide { display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; }
+  label.hide input { width:22px; height:22px; accent-color:var(--yellow); }
+  .nav { display:flex; gap:8px; }
+  .nav .btn { margin:0; }
+  /* Hochkant (Handy): Bild über Text */
+  @media (orientation: portrait) {
+    .panel { flex-direction:column; gap:10px; padding:16px; max-height:none; }
+    .art { flex:0 0 38%; }
+    .text { flex:1 1 auto; justify-content:flex-start; }
+    footer { flex-wrap:wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="track" id="track">
+
+    <!-- 1: Erweiterung -->
+    <section class="slide">
+      <div class="panel">
+        <div class="art">
+          <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+            <!-- Boden -->
+            <ellipse cx="200" cy="272" rx="150" ry="14" fill="#0b8fbf" opacity=".25"/>
+            <!-- Maskottchen: Tablet -->
+            <g transform="translate(60 70) rotate(-6)">
+              <rect x="0" y="0" width="150" height="104" rx="16" fill="#1f2937" stroke="#1f2937" stroke-width="4"/>
+              <rect x="10" y="10" width="130" height="84" rx="8" fill="#ffffff"/>
+              <circle cx="52" cy="42" r="8" fill="#1f2937"/><circle cx="98" cy="42" r="8" fill="#1f2937"/>
+              <circle cx="55" cy="39" r="2.5" fill="#fff"/><circle cx="101" cy="39" r="2.5" fill="#fff"/>
+              <path d="M54 64 Q75 82 96 64" fill="none" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="38" cy="60" r="7" fill="#fca5a5" opacity=".7"/><circle cx="112" cy="60" r="7" fill="#fca5a5" opacity=".7"/>
+              <!-- Arm mit Puzzleteil -->
+              <path d="M150 58 Q178 50 192 34" fill="none" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/>
+              <path d="M110 104 L102 140 M60 104 L54 140" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/>
+            </g>
+            <!-- Puzzleteil -->
+            <g transform="translate(236 40) rotate(10)">
+              <path d="M0 0 H30 a12 12 0 1 1 24 0 H84 V30 a12 12 0 1 0 0 24 V84 H0 Z" fill="#fbbf24" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+              <text x="40" y="58" text-anchor="middle" font-family="system-ui" font-weight="800" font-size="20" fill="#1f2937">+</text>
+            </g>
+            <!-- Sprechblase -->
+            <g>
+              <path d="M228 168 H372 Q384 168 384 180 V232 Q384 244 372 244 H268 L246 262 L250 244 H228 Q216 244 216 232 V180 Q216 168 228 168 Z" fill="#fff" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+              <text x="300" y="200" text-anchor="middle" font-family="Comic Neue, Segoe Print, system-ui" font-weight="800" font-size="17" fill="#1f2937" id="bubble1a">Entdeckt!</text>
+              <text x="300" y="224" text-anchor="middle" font-family="Comic Neue, Segoe Print, system-ui" font-size="14" fill="#1f2937" id="bubble1b">Ein Klick – fertig.</text>
+            </g>
+            <!-- Funkeln -->
+            <path d="M330 70 l6 -14 l6 14 l14 6 l-14 6 l-6 14 l-6 -14 l-14 -6 Z" fill="#fff" stroke="#1f2937" stroke-width="3"/>
+          </svg>
+        </div>
+        <div class="text">
+          <span class="step" data-i18n="s1step">Schritt 1</span>
+          <h1 data-i18n="s1title">Erweiterung in Home Assistant hinzufügen</h1>
+          <ol>
+            <li data-i18n-html="s1a">In Home Assistant <b>Einstellungen → Geräte &amp; Dienste</b> öffnen.</li>
+            <li data-i18n-html="s1b">Oben steht <b>„Entdeckt: HA-Pocket“</b> – auf <b>Hinzufügen</b> tippen.</li>
+            <li data-i18n="s1c">Fertig: Akku, Updates und Zigbee-Stick erscheinen als Gerät „HA-Pocket“.</li>
+          </ol>
+          <p class="hint" data-i18n-html="s1hint">Nutzt du Zigbee? Dann zusätzlich die Integration <b>MQTT</b> hinzufügen: Server <code>127.0.0.1</code>, Port <code>1883</code>, ohne Benutzer.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2: Einstellungen am Gerät -->
+    <section class="slide">
+      <div class="panel">
+        <div class="art">
+          <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="200" cy="272" rx="150" ry="14" fill="#0b8fbf" opacity=".25"/>
+            <!-- Schlafmonster -->
+            <g transform="translate(250 70)">
+              <path d="M10 130 Q0 40 60 30 Q120 20 120 120 Q100 112 90 130 Q75 112 60 130 Q45 112 30 130 Q20 115 10 130 Z" fill="#a78bfa" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M40 70 q8 -8 16 0" fill="none" stroke="#1f2937" stroke-width="4" stroke-linecap="round"/>
+              <path d="M74 66 q8 -8 16 0" fill="none" stroke="#1f2937" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="66" cy="94" rx="10" ry="6" fill="#1f2937"/>
+              <text x="104" y="22" font-family="Comic Neue, Segoe Print, system-ui" font-weight="800" font-size="22" fill="#fff" stroke="#1f2937" stroke-width="1">Zzz</text>
+            </g>
+            <!-- Maskottchen mit Stoppschild -->
+            <g transform="translate(40 80) rotate(4)">
+              <rect x="0" y="0" width="140" height="98" rx="16" fill="#1f2937"/>
+              <rect x="10" y="10" width="120" height="78" rx="8" fill="#fff"/>
+              <path d="M40 34 l14 6 M98 34 l-14 6" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="50" cy="46" r="7" fill="#1f2937"/><circle cx="90" cy="46" r="7" fill="#1f2937"/>
+              <path d="M54 70 H86" stroke="#1f2937" stroke-width="5" stroke-linecap="round"/>
+              <path d="M140 50 Q170 40 180 20" fill="none" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/>
+              <path d="M100 98 L96 132 M42 98 L38 132" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/>
+            </g>
+            <g transform="translate(196 18)">
+              <rect x="-4" y="40" width="8" height="40" fill="#1f2937"/>
+              <path d="M-26 0 H26 L44 18 V44 L26 62 H-26 L-44 44 V18 Z" fill="#ef4444" stroke="#1f2937" stroke-width="4" stroke-linejoin="round" transform="scale(.8) translate(0 -6)"/>
+              <text x="0" y="28" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="15" fill="#fff" id="stopText">STOPP</text>
+            </g>
+            <!-- Batterie -->
+            <g transform="translate(70 214)">
+              <rect x="0" y="0" width="60" height="30" rx="6" fill="#fff" stroke="#1f2937" stroke-width="4"/>
+              <rect x="60" y="9" width="7" height="12" rx="2" fill="#1f2937"/>
+              <rect x="6" y="6" width="40" height="18" rx="3" fill="#22c55e"/>
+              <path d="M26 6 l-6 10 h8 l-6 10" fill="none" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>
+            </g>
+          </svg>
+        </div>
+        <div class="text">
+          <span class="step" data-i18n="s2step">Schritt 2</span>
+          <h1 data-i18n="s2title">Lass dein Gerät nicht einschlafen</h1>
+          <ol>
+            <li data-i18n-html="s2a"><b>Akku:</b> für HA-Pocket „Keine Beschränkungen“ bzw. „Nicht optimieren“ wählen.</li>
+            <li data-i18n-html="s2b"><b>Autostart</b> erlauben (Xiaomi, Huawei, Oppo …), damit die App nach einem Neustart wieder läuft.</li>
+            <li data-i18n-html="s2c"><b>Benachrichtigung</b> erlauben – sie hält Home Assistant am Leben.</li>
+            <li data-i18n-html="s2d">Gerät am besten dauerhaft ans <b>Ladegerät</b>.</li>
+          </ol>
+          <div>
+            <button class="btn primary" onclick="Pocket.openBattery()" data-i18n="s2btnBattery">Akku-Einstellung öffnen</button>
+            <button class="btn" id="btnAutostart" onclick="Pocket.openAutostart()" data-i18n="s2btnAutostart">Autostart öffnen</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3: Der Rest -->
+    <section class="slide">
+      <div class="panel">
+        <div class="art">
+          <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="200" cy="272" rx="150" ry="14" fill="#0b8fbf" opacity=".25"/>
+            <!-- Wolke (Backup) -->
+            <g transform="translate(250 30)">
+              <path d="M30 70 Q0 70 4 46 Q8 26 30 30 Q38 6 64 10 Q90 12 92 36 Q118 36 116 58 Q114 74 92 72 Z" fill="#fff" stroke="#1f2937" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M60 64 V40 M50 50 L60 40 L70 50" fill="none" stroke="#18bcf2" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <!-- Maskottchen -->
+            <g transform="translate(110 90) rotate(-3)">
+              <rect x="0" y="0" width="150" height="104" rx="16" fill="#1f2937"/>
+              <rect x="10" y="10" width="130" height="84" rx="8" fill="#fff"/>
+              <circle cx="52" cy="44" r="8" fill="#1f2937"/><circle cx="98" cy="44" r="8" fill="#1f2937"/>
+              <circle cx="55" cy="41" r="2.5" fill="#fff"/><circle cx="101" cy="41" r="2.5" fill="#fff"/>
+              <path d="M50 64 Q75 86 100 64 Z" fill="#1f2937"/>
+              <path d="M0 60 Q-28 64 -40 84" fill="none" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/>
+              <path d="M150 50 Q174 40 186 18" fill="none" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/>
+              <path d="M110 104 L106 138 M50 104 L46 138" stroke="#1f2937" stroke-width="6" stroke-linecap="round"/>
+            </g>
+            <!-- ESP-Stick mit Funk -->
+            <g transform="translate(40 168) rotate(-14)">
+              <rect x="0" y="0" width="56" height="30" rx="5" fill="#16a34a" stroke="#1f2937" stroke-width="4"/>
+              <rect x="56" y="8" width="12" height="14" rx="2" fill="#94a3b8" stroke="#1f2937" stroke-width="3"/>
+              <rect x="10" y="8" width="16" height="14" rx="2" fill="#1f2937"/>
+              <path d="M28 -10 a14 14 0 0 1 16 0 M22 -20 a26 26 0 0 1 28 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <!-- WLAN-Adresse -->
+            <g transform="translate(276 200)">
+              <rect x="0" y="0" width="112" height="44" rx="10" fill="#fbbf24" stroke="#1f2937" stroke-width="4"/>
+              <text x="56" y="28" text-anchor="middle" font-family="ui-monospace, monospace" font-weight="800" font-size="15" fill="#1f2937">:8123</text>
+            </g>
+          </svg>
+        </div>
+        <div class="text">
+          <span class="step" data-i18n="s3step">Schritt 3</span>
+          <h1 data-i18n="s3title">Und sonst?</h1>
+          <ul>
+            <li data-i18n-html="s3a"><b>Von anderen Geräten:</b> Home Assistant erreichst du im WLAN unter <code id="addr">http://&lt;IP&gt;:8123</code>.</li>
+            <li data-i18n-html="s3b"><b>Zigbee:</b> ESP32-C6 per USB-C anstecken, oben auf <b>„ESP“</b> tippen, flashen, abziehen – er funkt dann per Bluetooth.</li>
+            <li data-i18n-html="s3c"><b>Backup:</b> In Home Assistant unter <b>System → Backups</b> einrichten. Als Cloud-Ziel empfehlen wir <b>OneDrive</b> (nur anmelden).</li>
+            <li data-i18n-html="s3d"><b>Störungen?</b> Steht dein WLAN auf Kanal 1, lohnt Zigbee-Kanal 25.</li>
+          </ul>
+          <p class="hint" data-i18n="s3hint">Diese Hilfe findest du jederzeit wieder über den Knopf „Hilfe“.</p>
+          <p class="hint"><a href="#" onclick="Pocket.openAbout();return false" style="color:inherit;text-decoration:underline" data-i18n="about">Über HA-Pocket &amp; Lizenzen</a></p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    <div class="dots" id="dots"><span class="dot on"></span><span class="dot"></span><span class="dot"></span></div>
+    <label class="hide"><input type="checkbox" id="hide"> <span data-i18n="hide">Nicht mehr anzeigen</span></label>
+    <div class="nav">
+      <button class="btn" id="back" onclick="go(-1)" data-i18n="back">Zurück</button>
+      <button class="btn primary" id="next" onclick="go(1)" data-i18n="next">Weiter</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+  // Fallback, wenn die Seite ohne App (z. B. im Browser) geöffnet wird
+  if (!window.Pocket) window.Pocket = {
+    close: function (h) { alert('close(' + h + ')'); },
+    openBattery: function () { alert('Akku-Einstellung'); },
+    openAutostart: function () { alert('Autostart'); },
+    openAbout: function () { alert('Über'); },
+    address: function () { return 'http://192.168.1.50:8123'; },
+    hasAutostart: function () { return true; },
+    language: function () { return navigator.language || 'de'; },
+    hidden: function () { return false; }
+  };
+
+  const T = {
+    en: {
+      s1step:'Step 1', s1title:'Add the integration in Home Assistant',
+      s1a:'In Home Assistant open <b>Settings → Devices &amp; services</b>.',
+      s1b:'At the top you will see <b>“Discovered: HA-Pocket”</b> – tap <b>Add</b>.',
+      s1c:'Done: battery, updates and the Zigbee stick appear as device “HA-Pocket”.',
+      s1hint:'Using Zigbee? Also add the <b>MQTT</b> integration: server <code>127.0.0.1</code>, port <code>1883</code>, no user.',
+      s2step:'Step 2', s2title:'Don’t let your device fall asleep',
+      s2a:'<b>Battery:</b> set HA-Pocket to “No restrictions” / “Don’t optimise”.',
+      s2b:'Allow <b>autostart</b> (Xiaomi, Huawei, Oppo …) so the app comes back after a reboot.',
+      s2c:'Allow the <b>notification</b> – it keeps Home Assistant alive.',
+      s2d:'Best keep the device on its <b>charger</b>.',
+      s2btnBattery:'Open battery setting', s2btnAutostart:'Open autostart',
+      s3step:'Step 3', s3title:'Anything else?',
+      s3a:'<b>From other devices:</b> reach Home Assistant on your Wi-Fi at <code id="addr">http://&lt;IP&gt;:8123</code>.',
+      s3b:'<b>Zigbee:</b> plug an ESP32-C6 into USB-C, tap <b>“ESP”</b>, flash, unplug – it then talks via Bluetooth.',
+      s3c:'<b>Backup:</b> set it up in Home Assistant under <b>System → Backups</b>. As cloud target we recommend <b>OneDrive</b> (just sign in).',
+      s3d:'<b>Interference?</b> If your Wi-Fi uses channel 1, Zigbee channel 25 helps.',
+      s3hint:'You can open this help again anytime with the “Help” button.',
+      about:'About HA-Pocket & licenses',
+      hide:'Don’t show again', back:'Back', next:'Next', done:'Let’s go!',
+      bubble1a:'Discovered!', bubble1b:'One tap – done.', stop:'STOP'
+    }
+  };
+  const lang = (Pocket.language() || 'de').toLowerCase().startsWith('de') ? 'de' : 'en';
+  const DE = {}; // Deutsch steht direkt im HTML
+  function tr(k, el) { return lang === 'de' ? null : (T.en[k] || null); }
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => { const v = tr(el.dataset.i18n); if (v) { DE[el.dataset.i18n] = el.textContent; el.textContent = v; } else DE[el.dataset.i18n] = el.textContent; });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { const v = tr(el.dataset.i18nHtml); if (v) el.innerHTML = v; });
+  if (lang !== 'de') {
+    document.getElementById('bubble1a').textContent = T.en.bubble1a;
+    document.getElementById('bubble1b').textContent = T.en.bubble1b;
+    document.getElementById('stopText').textContent = T.en.stop;
+  }
+  const addr = document.getElementById('addr'); if (addr) addr.textContent = Pocket.address();
+  if (!Pocket.hasAutostart()) document.getElementById('btnAutostart').style.display = 'none';
+  document.getElementById('hide').checked = Pocket.hidden();
+
+  const track = document.getElementById('track');
+  const dots = [...document.querySelectorAll('.dot')];
+  const pages = dots.length;
+  function page() { return Math.round(track.scrollLeft / track.clientWidth); }
+  function update() {
+    const p = page();
+    dots.forEach((d, i) => d.classList.toggle('on', i === p));
+    document.getElementById('back').style.visibility = p === 0 ? 'hidden' : 'visible';
+    const next = document.getElementById('next');
+    next.textContent = p === pages - 1 ? (lang === 'de' ? 'Los geht’s!' : T.en.done) : (lang === 'de' ? DE.next : T.en.next);
+  }
+  function go(d) {
+    const p = page();
+    if (d > 0 && p === pages - 1) { Pocket.close(document.getElementById('hide').checked); return; }
+    track.scrollTo({ left: (p + d) * track.clientWidth, behavior: 'smooth' });
+  }
+  track.addEventListener('scroll', () => requestAnimationFrame(update));
+  window.addEventListener('resize', () => { track.scrollLeft = page() * track.clientWidth; update(); });
+  update();
+</script>
+</body>
+</html>

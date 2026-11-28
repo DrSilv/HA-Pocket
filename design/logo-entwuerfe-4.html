@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>HA-Pocket – Logo-Entwürfe, Runde 4 (Tablet an der Wand)</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#f1f5f9; color:var(--ink); }
+  header { padding:28px 32px 8px; }
+  h1 { margin:0 0 6px; font-size:22px; }
+  p.lead { margin:0; color:var(--muted); max-width:900px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; padding:24px 32px 40px; }
+  .card { background:#fff; border-radius:16px; padding:22px; box-shadow:0 1px 3px rgba(15,23,42,.08); }
+  .card h2 { margin:0 0 4px; font-size:17px; }
+  .card p { margin:0 0 16px; color:var(--muted); font-size:14px; line-height:1.45; }
+  .warn { color:#b45309; }
+  .big { display:flex; justify-content:center; align-items:center; height:190px; border-radius:12px; background:#f8fafc; }
+  .sizes { display:flex; gap:14px; align-items:flex-end; margin-top:14px; }
+  .sizes .dark { background:#111827; border-radius:10px; padding:8px; display:flex; gap:10px; align-items:flex-end; }
+  .label { font-size:12px; color:var(--muted); margin-top:10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HA-Pocket – Runde 4: Tablet an der Wand</h1>
+  <p class="lead">Ein Tablet quer an der Wand, mit kleiner Halterung und Schatten. Alles im Home-Assistant-Blau (#18BCF2). Unterschiedlich ist nur, was auf dem Bildschirm zu sehen ist.</p>
+</header>
+
+<div class="grid">
+
+<section class="card">
+  <h2>H · Kacheln</h2>
+  <p>Auf dem Bildschirm vier Kacheln wie in einer Übersicht, eine davon „an“ (gelb). Erkennt jeder als Smart-Home-Panel.</p>
+  <div class="big">
+    <svg id="lH" width="150" height="150" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="120" height="120" rx="28" fill="#18bcf2"/>
+      <rect x="22" y="36" width="88" height="62" rx="9" fill="#0b6f93" opacity=".35"/>
+      <rect x="18" y="32" width="88" height="62" rx="9" fill="#ffffff"/>
+      <rect x="25" y="39" width="74" height="48" rx="4" fill="#e8f8fe"/>
+      <rect x="30" y="44" width="30" height="17" rx="3" fill="#18bcf2"/>
+      <rect x="64" y="44" width="30" height="17" rx="3" fill="#fbbf24"/>
+      <rect x="30" y="65" width="30" height="17" rx="3" fill="#18bcf2"/>
+      <rect x="64" y="65" width="30" height="17" rx="3" fill="#18bcf2"/>
+      <rect x="54" y="94" width="16" height="5" rx="2" fill="#ffffff" opacity=".85"/>
+    </svg>
+  </div>
+  <div class="sizes">
+    <svg width="48" height="48" viewBox="0 0 128 128"><use href="#lH"/></svg>
+    <svg width="24" height="24" viewBox="0 0 128 128"><use href="#lH"/></svg>
+    <div class="dark"><svg width="48" height="48" viewBox="0 0 128 128"><use href="#lH"/></svg><svg width="24" height="24" viewBox="0 0 128 128"><use href="#lH"/></svg></div>
+  </div>
+  <div class="label">Meine Empfehlung: eindeutig, kein fremdes Zeichen.</div>
+</section>
+
+<section class="card">
+  <h2>I · Thermostat-Ring</h2>
+  <p>Auf dem Bildschirm ein großer Regler-Ring mit Punkt – wie die Thermostat-Anzeige, die man aus Smart-Home-Oberflächen kennt. Ruhig, elegant.</p>
+  <div class="big">
+    <svg id="lI" width="150" height="150" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="120" height="120" rx="28" fill="#18bcf2"/>
+      <rect x="22" y="36" width="88" height="62" rx="9" fill="#0b6f93" opacity=".35"/>
+      <rect x="18" y="32" width="88" height="62" rx="9" fill="#ffffff"/>
+      <path d="M45 76 A19 19 0 1 1 79 76" fill="none" stroke="#d6f2fc" stroke-width="7" stroke-linecap="round"/>
+      <path d="M45 76 A19 19 0 0 1 74 47" fill="none" stroke="#18bcf2" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="74" cy="47" r="5" fill="#fbbf24"/>
+      <rect x="54" y="94" width="16" height="5" rx="2" fill="#ffffff" opacity=".85"/>
+    </svg>
+  </div>
+  <div class="sizes">
+    <svg width="48" height="48" viewBox="0 0 128 128"><use href="#lI"/></svg>
+    <svg width="24" height="24" viewBox="0 0 128 128"><use href="#lI"/></svg>
+    <div class="dark"><svg width="48" height="48" viewBox="0 0 128 128"><use href="#lI"/></svg><svg width="24" height="24" viewBox="0 0 128 128"><use href="#lI"/></svg></div>
+  </div>
+  <div class="label">Wirkt hochwertig, in 24 px etwas zarter.</div>
+</section>
+
+<section class="card">
+  <h2>J · „HA“ auf dem Bildschirm</h2>
+  <p class="warn">Die Buchstaben „HA“ auf dem Tablet. Sieht gut aus, aber so wirkt es wie eine App von Home Assistant selbst – für eine Veröffentlichung riskant (Markenrecht, Verwechslung).</p>
+  <div class="big">
+    <svg id="lJ" width="150" height="150" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="120" height="120" rx="28" fill="#18bcf2"/>
+      <rect x="22" y="36" width="88" height="62" rx="9" fill="#0b6f93" opacity=".35"/>
+      <rect x="18" y="32" width="88" height="62" rx="9" fill="#ffffff"/>
+      <text x="62" y="74" text-anchor="middle" font-family="system-ui, Segoe UI, Arial, sans-serif" font-size="30" font-weight="800" fill="#18bcf2" letter-spacing="1">HA</text>
+      <rect x="54" y="94" width="16" height="5" rx="2" fill="#ffffff" opacity=".85"/>
+    </svg>
+  </div>
+  <div class="sizes">
+    <svg width="48" height="48" viewBox="0 0 128 128"><use href="#lJ"/></svg>
+    <svg width="24" height="24" viewBox="0 0 128 128"><use href="#lJ"/></svg>
+    <div class="dark"><svg width="48" height="48" viewBox="0 0 128 128"><use href="#lJ"/></svg><svg width="24" height="24" viewBox="0 0 128 128"><use href="#lJ"/></svg></div>
+  </div>
+  <div class="label">Nur für den privaten Gebrauch unbedenklich.</div>
+</section>
+
+</div>
+</body>
+</html>

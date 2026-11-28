@@ -1,0 +1,181 @@
+package de.drsilv.hapocket
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+
+/**
+ * Update der App selbst (nicht von Home Assistant).
+ *
+ * Quelle: GitHub-Release "aktuell" mit HA-Pocket.apk und version.json (Nummer + SHA-256).
+ * Vor dem Installieren wird geprüft: Prüfsumme stimmt UND die neue APK ist mit demselben Schlüssel
+ * signiert wie die installierte App. Android verlangt bei Apps außerhalb eines Stores immer eine
+ * Bestätigung am Gerät – die App öffnet dafür den System-Dialog (oder eine Benachrichtigung).
+ *
+ * Solange das Repository privat ist, ist die Quelle nicht erreichbar ([lastError]).
+ */
+object AppUpdater {
+    private const val BASE = "https://github.com/DrSilv/HA-Pocket/releases/download/aktuell"
+    private const val CHANNEL = "update"
+    private const val NOTIF_ID = 7
+    private const val ACTION_RESULT = "de.drsilv.hapocket.UPDATE_RESULT"
+
+    @Volatile var latestCode: Long = 0; private set
+    @Volatile var latestName: String = ""; private set
+    @Volatile var lastError: String? = null; private set
+    @Volatile var busy = false; private set
+    private var latestSha = ""
+
+    fun installedCode(ctx: Context): Long {
+        val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+        @Suppress("DEPRECATION")
+        return if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
+    }
+
+    fun installedName(ctx: Context): String =
+        try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "?" } catch (_: Exception) { "?" }
+
+    fun updateAvailable(ctx: Context) = latestCode > installedCode(ctx)
+
+    /** Kleine Abfrage: gibt es eine neuere Version? (blockiert – nicht im UI-Thread aufrufen) */
+    fun check(ctx: Context): Boolean {
+        return try {
+            val j = JSONObject(httpGet("$BASE/version.json").toString(Charsets.UTF_8))
+            latestCode = j.getLong("versionCode")
+            latestName = j.optString("versionName", "0.1.$latestCode")
+            latestSha = j.getString("sha256").lowercase()
+            lastError = null
+            if (updateAvailable(ctx)) AppLog.i("App-Update verfügbar: ${installedName(ctx)} → $latestName")
+            updateAvailable(ctx)
+        } catch (e: Exception) {
+            lastError = if (e is IOException && e.message?.contains("404") == true)
+                "Update-Server nicht erreichbar (Repository privat?)" else "Update-Prüfung fehlgeschlagen: ${e.message}"
+            false
+        }
+    }
+
+    /** Lädt, prüft und übergibt an den Android-Installer. Läuft im Hintergrund. */
+    fun downloadAndInstall(ctx: Context) {
+        if (busy) return
+        busy = true
+        Thread({
+            try {
+                if (!check(ctx)) { AppLog.i(lastError ?: "App ist aktuell"); return@Thread }
+                if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
+                    AppLog.i("Update: bitte „Unbekannte Apps installieren“ für HA-Pocket erlauben")
+                    notify(ctx, "Update: Erlaubnis nötig", "Tippen und „Unbekannte Apps installieren“ für HA-Pocket erlauben.",
+                        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}")))
+                    return@Thread
+                }
+                AppLog.i("Update: lade HA-Pocket $latestName …")
+                val f = File(ctx.cacheDir, "update.apk")
+                f.writeBytes(httpGet("$BASE/HA-Pocket.apk"))
+                val sha = MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
+                if (sha != latestSha) throw IOException("Prüfsumme stimmt nicht – Update verworfen")
+                if (!sameSigner(ctx, f)) throw IOException("Signatur passt nicht zur installierten App – Update verworfen")
+                AppLog.i("Update: geprüft, übergebe an Android")
+                install(ctx, f)
+            } catch (e: Exception) {
+                AppLog.e("Update fehlgeschlagen", e)
+            } finally {
+                busy = false
+            }
+        }, "app-update").start()
+    }
+
+    private fun httpGet(url: String): ByteArray {
+        var u = url
+        repeat(5) {
+            val c = (URL(u).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false; connectTimeout = 15000; readTimeout = 60000
+                setRequestProperty("User-Agent", "HA-Pocket")
+            }
+            val code = c.responseCode
+            if (code in 300..399) { u = URL(URL(u), c.getHeaderField("Location")).toString(); c.disconnect(); return@repeat }
+            if (code != 200) { c.disconnect(); throw IOException("HTTP $code") }
+            return c.inputStream.use { it.readBytes() }.also { c.disconnect() }
+        }
+        throw IOException("Zu viele Weiterleitungen")
+    }
+
+    @Suppress("DEPRECATION")
+    private fun sameSigner(ctx: Context, apk: File): Boolean {
+        val pm = ctx.packageManager
+        fun sigs(info: android.content.pm.PackageInfo?): Set<String> {
+            if (info == null) return emptySet()
+            val list = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners?.toList() ?: emptyList()
+            else info.signatures?.toList() ?: emptyList()
+            return list.map { MessageDigest.getInstance("SHA-256").digest(it.toByteArray()).joinToString("") { b -> "%02x".format(b) } }.toSet()
+        }
+        val flag = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val mine = sigs(pm.getPackageInfo(ctx.packageName, flag))
+        val theirs = sigs(pm.getPackageArchiveInfo(apk.path, flag))
+        val pkgOk = pm.getPackageArchiveInfo(apk.path, 0)?.packageName == ctx.packageName
+        return pkgOk && mine.isNotEmpty() && mine == theirs
+    }
+
+    private fun install(ctx: Context, apk: File) {
+        val pi = ctx.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        params.setAppPackageName(ctx.packageName)
+        val id = pi.createSession(params)
+        pi.openSession(id).use { s ->
+            s.openWrite("HA-Pocket.apk", 0, apk.length()).use { out -> apk.inputStream().use { it.copyTo(out) }; s.fsync(out) }
+            val flags = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+            val pending = PendingIntent.getBroadcast(ctx, id, Intent(ACTION_RESULT).setPackage(ctx.packageName), flags)
+            ctx.applicationContext.registerReceiver(ResultReceiver(), IntentFilter(ACTION_RESULT))
+            s.commit(pending.intentSender)
+        }
+    }
+
+    /** Android meldet "Bestätigung nötig" → Dialog öffnen, sonst Benachrichtigung zum Antippen. */
+    private class ResultReceiver : BroadcastReceiver() {
+        override fun onReceive(ctx: Context, intent: Intent) {
+            when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+                PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                    @Suppress("DEPRECATION")
+                    val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
+                    confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    try { ctx.startActivity(confirm) } catch (_: Exception) {}
+                    // Falls Android den Dialog aus dem Hintergrund nicht zeigt: Benachrichtigung als Weg dorthin
+                    notify(ctx, "HA-Pocket-Update bereit", "Tippen, um die neue Version zu installieren.", confirm)
+                }
+                PackageInstaller.STATUS_SUCCESS -> AppLog.i("Update installiert")
+                else -> AppLog.i("Update nicht installiert: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+            }
+        }
+    }
+
+    /** Hinweis „neue App-Version“ – Antippen öffnet die App, dort kommt der Update-Dialog. */
+    fun notifyAvailable(ctx: Context) {
+        val i = Intent(ctx, MainActivity::class.java).putExtra("app_update", true)
+        notify(ctx, "HA-Pocket $latestName ist da", "Tippen zum Aktualisieren.", i)
+    }
+
+    private fun notify(ctx: Context, title: String, text: String, target: Intent) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, "App-Updates", NotificationManager.IMPORTANCE_HIGH))
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
+        val pi = PendingIntent.getActivity(ctx, NOTIF_ID, target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
+        nm.notify(NOTIF_ID, Notification.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_hapocket)
+            .setContentTitle(title).setContentText(text)
+            .setContentIntent(pi).setAutoCancel(true).build())
+    }
+}

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>HA-Pocket – Logo-Entwürfe, Runde 3 (HA-Blau)</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --ha:#18bcf2; --ha2:#0b8fbf; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#f1f5f9; color:var(--ink); }
+  header { padding:28px 32px 8px; }
+  h1 { margin:0 0 6px; font-size:22px; }
+  p.lead { margin:0; color:var(--muted); max-width:900px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px; padding:24px 32px 40px; }
+  .card { background:#fff; border-radius:16px; padding:22px; box-shadow:0 1px 3px rgba(15,23,42,.08); }
+  .card h2 { margin:0 0 4px; font-size:17px; }
+  .card p { margin:0 0 16px; color:var(--muted); font-size:14px; line-height:1.45; }
+  .warn { color:#b45309; }
+  .big { display:flex; justify-content:center; align-items:center; height:190px; border-radius:12px; background:#f8fafc; }
+  .sizes { display:flex; gap:14px; align-items:flex-end; margin-top:14px; }
+  .sizes .dark { background:#111827; border-radius:10px; padding:8px; display:flex; gap:10px; align-items:flex-end; }
+  .label { font-size:12px; color:var(--muted); margin-top:10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HA-Pocket – Runde 3 im Home-Assistant-Blau</h1>
+  <p class="lead">Alle mit dem Blau von Home Assistant (#18BCF2). Zum Vergleich ist D dabei – mit Hausform wirkt es im HA-Blau schnell „offiziell“. Die anderen sind dadurch klar als eigene Marke erkennbar.</p>
+</header>
+
+<div class="grid">
+
+<section class="card">
+  <h2>F · Server in der Tasche</h2>
+  <p>Server-Einschübe in einer Tasche, Weiß auf HA-Blau. Erzählt, was die App macht, und ist eindeutig kein HA-Logo.</p>
+  <div class="big">
+    <svg id="lF" width="150" height="150" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="120" height="120" rx="28" fill="#18bcf2"/>
+      <rect x="38" y="22" width="52" height="14" rx="5" fill="#ffffff"/>
+      <rect x="38" y="40" width="52" height="14" rx="5" fill="#d9f4fd"/>
+      <circle cx="80" cy="29" r="3" fill="#18bcf2"/><circle cx="80" cy="47" r="3" fill="#18bcf2"/>
+      <path d="M28 58 H100 V80 C100 96 84 106 64 106 C44 106 28 96 28 80 Z" fill="#ffffff"/>
+      <path d="M34 64 H94 V79 C94 92 81 100 64 100 C47 100 34 92 34 79 Z" fill="none" stroke="#18bcf2" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="sizes">
+    <svg width="48" height="48" viewBox="0 0 128 128"><use href="#lF"/></svg>
+    <svg width="24" height="24" viewBox="0 0 128 128"><use href="#lF"/></svg>
+    <div class="dark"><svg width="48" height="48" viewBox="0 0 128 128"><use href="#lF"/></svg><svg width="24" height="24" viewBox="0 0 128 128"><use href="#lF"/></svg></div>
+  </div>
+  <div class="label">Meine Empfehlung im HA-Blau.</div>
+</section>
+
+<section class="card">
+  <h2>A · Tasche mit Funk</h2>
+  <p>Die Tasche aus Runde 1, jetzt Weiß auf HA-Blau, Funkbögen im Blau. Freundlich, „Funk in der Tasche“.</p>
+  <div class="big">
+    <svg id="lA" width="150" height="150" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="120" height="120" rx="28" fill="#18bcf2"/>
+      <path d="M30 34 H98 V74 C98 94 82 106 64 106 C46 106 30 94 30 74 Z" fill="#ffffff"/>
+      <path d="M36 40 H92 V73 C92 89 79 99 64 99 C49 99 36 89 36 73 Z" fill="none" stroke="#9fe3f9" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>
+      <circle cx="64" cy="80" r="5.5" fill="#0b8fbf"/>
+      <path d="M53 69 a15 15 0 0 1 22 0" fill="none" stroke="#0b8fbf" stroke-width="6" stroke-linecap="round"/>
+      <path d="M45 61 a26 26 0 0 1 38 0" fill="none" stroke="#0b8fbf" stroke-width="6" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="sizes">
+    <svg width="48" height="48" viewBox="0 0 128 128"><use href="#lA"/></svg>
+    <svg width="24" height="24" viewBox="0 0 128 128"><use href="#lA"/></svg>
+    <div class="dark"><svg width="48" height="48" viewBox="0 0 128 128"><use href="#lA"/></svg><svg width="24" height="24" viewBox="0 0 128 128"><use href="#lA"/></svg></div>
+  </div>
+  <div class="label">Sehr gut lesbar, auch in 24 px.</div>
+</section>
+
+<section class="card">
+  <h2>G · „p“ mit Funkring</h2>
+  <p>Das „p“ aus Runde 2, Weiß auf HA-Blau. Am reduziertesten, wirkt wie eine eigene Marke aus der HA-Familie.</p>
+  <div class="big">
+    <svg id="lG" width="150" height="150" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="120" height="120" rx="28" fill="#18bcf2"/>
+      <path d="M44 40 V108" fill="none" stroke="#ffffff" stroke-width="13" stroke-linecap="round"/>
+      <circle cx="68" cy="60" r="22" fill="none" stroke="#ffffff" stroke-width="13"/>
+      <circle cx="68" cy="60" r="6" fill="#ffffff"/>
+      <path d="M96 28 a40 40 0 0 1 12 18" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <div class="sizes">
+    <svg width="48" height="48" viewBox="0 0 128 128"><use href="#lG"/></svg>
+    <svg width="24" height="24" viewBox="0 0 128 128"><use href="#lG"/></svg>
+    <div class="dark"><svg width="48" height="48" viewBox="0 0 128 128"><use href="#lG"/></svg><svg width="24" height="24" viewBox="0 0 128 128"><use href="#lG"/></svg></div>
+  </div>
+  <div class="label">Maximal einfach.</div>
+</section>
+
+<section class="card">
+  <h2>D · Dach-Tasche (zum Vergleich)</h2>
+  <p class="warn">Mit Hausform im HA-Blau sieht es dem Original zu ähnlich – für eine Veröffentlichung würde ich davon abraten.</p>
+  <div class="big">
+    <svg id="lD" width="150" height="150" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="120" height="120" rx="28" fill="#18bcf2"/>
+      <path d="M30 52 L64 28 L98 52 V78 C98 96 83 106 64 106 C45 106 30 96 30 78 Z" fill="#ffffff"/>
+      <path d="M38 57 L64 39 L90 57 V77 C90 91 78 98 64 98 C50 98 38 91 38 77 Z" fill="none" stroke="#9fe3f9" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>
+      <circle cx="64" cy="72" r="9" fill="#18bcf2"/>
+    </svg>
+  </div>
+  <div class="sizes">
+    <svg width="48" height="48" viewBox="0 0 128 128"><use href="#lD"/></svg>
+    <svg width="24" height="24" viewBox="0 0 128 128"><use href="#lD"/></svg>
+    <div class="dark"><svg width="48" height="48" viewBox="0 0 128 128"><use href="#lD"/></svg><svg width="24" height="24" viewBox="0 0 128 128"><use href="#lD"/></svg></div>
+  </div>
+  <div class="label">Nur zum Vergleich.</div>
+</section>
+
+</div>
+</body>
+</html>

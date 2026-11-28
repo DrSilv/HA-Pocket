@@ -1,0 +1,17 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+# proot-Binaries werden vom Skript geholt (scripts/fetch-proot.sh)
+app/src/main/jniLibs/
+# Firmware-Image wird im Bau erzeugt und der App beigelegt
+app/src/main/assets/zigbee-c6-factory.bin
+app/src/main/assets/hapocket/brand/
+# Lizenzhinweise werden vom Skript in die App kopiert (scripts/fetch-proot.sh)
+app/src/main/assets/licenses/
+# Signierschlüssel gehören nie ins Repo
+*.keystore
+*.jks
+*.p12
