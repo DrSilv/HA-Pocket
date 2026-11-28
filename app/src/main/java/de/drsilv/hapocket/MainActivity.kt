@@ -153,6 +153,31 @@ class MainActivity : Activity() {
         if (intent?.getBooleanExtra("app_update", false) == true) offerAppUpdate(fromNotification = true)
     }
 
+    private var appUpdatePending = false
+
+    /**
+     * Update laden und installieren. Fehlt die Android-Erlaubnis „Unbekannte Apps installieren“, erst
+     * deren Seite öffnen – nach der Rückkehr geht es in [onResume] von selbst weiter.
+     */
+    private fun startAppUpdate() {
+        if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            appUpdatePending = true
+            android.widget.Toast.makeText(this, "Bitte „Unbekannte Apps installieren“ für HA-Pocket erlauben – danach geht es von selbst weiter.", android.widget.Toast.LENGTH_LONG).show()
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            } catch (e: Exception) { AppLog.e("Einstellung konnte nicht geöffnet werden", e) }
+            return
+        }
+        appUpdatePending = false
+        showWeb(false) // Protokoll zeigen, dort steht der Fortschritt
+        AppUpdater.downloadAndInstall(applicationContext)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (appUpdatePending && (android.os.Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls())) startAppUpdate()
+    }
+
     /** Neue App-Version? Kurz nachfragen (im Hintergrund prüfen, Dialog nur wenn wirklich neuer). */
     private fun offerAppUpdate(fromNotification: Boolean) {
         val app = applicationContext
@@ -168,7 +193,7 @@ class MainActivity : Activity() {
                     .setTitle("Neue Version von HA-Pocket")
                     .setMessage("Installiert: ${AppUpdater.installedName(app)}\nNeu: ${AppUpdater.latestName}\n\n" +
                         "Home Assistant und deine Einstellungen bleiben erhalten. Android fragt gleich noch einmal nach.")
-                    .setPositiveButton("Aktualisieren") { _, _ -> AppUpdater.downloadAndInstall(app) }
+                    .setPositiveButton("Aktualisieren") { _, _ -> startAppUpdate() }
                     .setNegativeButton("Später", null)
                     .show()
             }
