@@ -17,6 +17,72 @@ Router halten.
 
 ---
 
+## Aufgabenliste (Stand 29.11.2026)
+
+Alles, was nach heutigem Stand **machbar** ist. 🟢 = gut machbar, 🟡 = machbar, aber aufwendig oder
+mit offenen Fragen. Nicht machbar (ohne Root): siehe Ende der Liste.
+
+### A. „Pocket-Erweiterungen“ statt Add-ons
+
+Add-ons sind Docker-Container – die gibt es auf Android ohne Root nicht. Viele sind aber nur ein
+Programm, das wir direkt im Linux starten können (so laufen Zigbee2MQTT und Mosquitto schon).
+
+- [ ] 🟢 **Grundgerüst:** Liste in der App mit Installieren / Start / Stopp / Update / Protokoll, je
+      Erweiterung ein Schalter und ein Update-Eintrag in HA, Arbeitsspeicher-Anzeige
+- [ ] 🟢 **Terminal & SSH:** dropbear auf Port 2222, Anmeldung per Schlüssel
+- [ ] 🟢 **ESPHome Device Builder:** Oberfläche (Port 6052) und OTA-Update; Kompilieren auf dem Handy
+      testen (dauert, braucht RAM); Flashen per USB über die App wie beim C6
+- [ ] 🟢 **Node-RED**
+- [ ] 🟢 **Datei-Editor / VS Code** (code-server, braucht etwas RAM)
+- [ ] 🟡 **Matter Server:** python-matter-server direkt starten. Offene Frage: Erreicht das Handy
+      Thread-Geräte über vorhandene Border-Router (Apple TV/HomePod, Nest Hub)? Hängt an IPv6-Routen
+      unter Android – zuerst testen
+- [ ] 🟡 **Dashboard-Bilder für E-Paper** (TRMNL, Kindle): statt Chromium die Android-WebView der App
+      Bildschirmfotos rendern lassen
+- [ ] 🟢 **Fernzugriff:** Anleitung für Home Assistant Cloud und die Tailscale-App neben HA-Pocket;
+      optional Cloudflare-Tunnel (cloudflared) als Erweiterung
+- [ ] 🟡 MariaDB / InfluxDB / Grafana (schwer für ein Handy, nur für große Geräte)
+
+### B. Funk und Hardware
+
+- [ ] 🟢 **USB-Zigbee-Sticks per OTG** (Home Assistant Connect ZBT-1/SkyConnect, Sonoff ZBDongle-E/-P):
+      Brücke für CP210x/CH34x-Chips. Vorteil: bestehende Zigbee-Netze lassen sich mit Koordinator-
+      Backup übernehmen, ohne alle Geräte neu anzulernen
+- [ ] 🟡 **ESP32-C6 als Bluetooth-Proxy** (BLE-Sensoren für HA) neben Zigbee, siehe Punkt 3
+- [ ] 🟡 **Zweiter C6 als Thread-Funk** (OpenThread-Border-Router), wenn Matter Server läuft
+- [ ] 🟢 Zigbee-Kanal schon beim Einrichten vorschlagen (WLAN-Kanäle prüfen)
+- [ ] 🟡 Einzelne Ausreißer von 6–7 s beim Schalten untersuchen; USB-Betrieb mit BLE-Firmware
+
+### C. Umzug eines bestehenden Home Assistant
+
+- [ ] 🟢 **Umzugs-Assistent:** HA-Backup von Green/Pi einspielen, vorher prüfen, ob Speicher und RAM
+      reichen (große Installationen brauchen > 1 GB RAM allein für HA – Tablet mit 6–8 GB empfehlen)
+- [ ] 🟢 Liste „Diese Add-ons hattest du – das ist der Ersatz in HA-Pocket“
+- [ ] 🟡 Zigbee2MQTT-Netz übernehmen (geht nur mit gleichem Funkchip-Typ, siehe B)
+
+### D. App und Betrieb
+
+- [ ] 🟢 HA-Updates: nur geänderte Schichten laden statt jedes Mal ~660 MB
+- [ ] 🟢 Weniger Schreiben: Recorder `commit_interval` anbieten, harmlose Meldungen (DHCP,
+      `/proc/net/psched`) ausblenden, Protokoll nicht doppelt schreiben
+- [ ] 🟢 Knopf „Backup jetzt“ und Backup vor jedem Update; Reparatur-Hinweise in HA (kein Backup
+      außer Haus, WLAN auf dem Zigbee-Kanal, Akku-Optimierung aktiv, ESP getrennt)
+- [ ] 🟢 Akku-Schutz-Vorlage (siehe Punkt 4) und Anleitungen je Hersteller (Samsung, Huawei, …)
+- [ ] 🟡 Bildschirm per Kamera-Bewegung wecken (Wandpanel)
+- [ ] 🟢 App-Knöpfe auf Englisch (Protokoll bleibt je nach Gerätesprache)
+- [ ] 🟢 Echte Screenshots für die GitHub-Seite (mit leerer Installation)
+- [ ] 🟢 Feste Versionen mit Änderungsliste, Anleitung für Obtainium, IzzyOnDroid einreichen
+- [ ] 🟡 proot aus dem Quelltext bauen (für F-Droid)
+- [ ] 🟡 Play-Protect-Scan bei jedem Update: Entwickler-Registrierung bei Google prüfen
+
+### Nicht machbar ohne Root
+
+Supervisor und Docker-Add-ons · Dienste auf Ports unter 1024 (AdGuard/Pi-hole als DNS, Samba,
+Webserver auf 80/443) · Frigate · Festplatten-SMART · Bluetooth-Funk des Handys direkt für HA ·
+stilles App-Update ohne Antippen (bräuchte targetSdk ≥ 29)
+
+---
+
 ## Nach dem Code-Durchgang vom 25.11.2026 (Reihenfolge mit dem Nutzer abgestimmt)
 
 **Erledigt:** Android-Backup aus (Schlüssel), Zigbee2MQTT-Oberfläche nur am Handy + Knopf „Zigbee“,
