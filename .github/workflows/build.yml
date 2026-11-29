@@ -3,6 +3,14 @@ name: APK bauen
 on:
   push:
     branches: ["**"]
+    # Nur bei Änderungen an der App bauen – reine Texte und Bilder lösen keinen Bau aus
+    # (sonst bekäme jeder Tester bei jeder Notiz ein „Update“ angeboten)
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "design/logo-entwuerfe*.html"
+      - "LICENSE"
+      - "NOTICE"
   workflow_dispatch:
 
 permissions:
@@ -103,13 +111,11 @@ jobs:
             "$BUILD" "$BUILD" "$SHA" "${{ github.sha }}" > version.json
           cat version.json
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: HA-Pocket
-          path: HA-Pocket.apk
-
-      # Immer dieselbe Download-Adresse: Release "aktuell" wird bei jedem Bau ersetzt
+      # Immer dieselbe Download-Adresse: Release "aktuell" wird bei jedem Bau ersetzt.
+      # Nur vom Hauptzweig – Versuche auf anderen Zweigen gehen nicht an die Nutzer.
+      # (Keine zusätzliche Ablage als Bau-Datei: die APK liegt im Release.)
       - name: Release "aktuell" aktualisieren
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

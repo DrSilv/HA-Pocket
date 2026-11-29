@@ -265,3 +265,8 @@ Offene Fehler aus heute:
   Offen: Installation über den Dialog in der App am Gerät durchspielen.
 - Offen vor der großen Vorstellung: Play-Protect-Warnung, echte Screenshots, Issue-Vorlagen,
   Social-Preview-Bild, Rückmeldungen von Testern (Aufruf steht im README).
+- **GitHub-Speicher (29.11.):** Bau-Dateien (Artefakte) privater Repos zählen gegen 500 MB freien
+  Speicher, stundenweise abgerechnet – das hat das Guthaben aufgebraucht. Deshalb: keine
+  `upload-artifact`-Ablage mehr (APK liegt im Release), Aufbewahrung in den Repo-Einstellungen auf
+  3 Tage. Gebaut wird nur noch bei Code-Änderungen (`paths-ignore` für Texte/Bilder), das Release
+  „aktuell“ nur vom Zweig `main`.
