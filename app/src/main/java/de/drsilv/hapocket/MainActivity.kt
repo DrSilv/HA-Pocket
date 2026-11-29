@@ -29,6 +29,7 @@ class MainActivity : Activity() {
     private lateinit var logScroll: ScrollView
     private lateinit var web: WebView
     private lateinit var toggle: Button
+    private lateinit var diagBtn: Button
     private var showingWeb = false
 
     private val logListener: (String) -> Unit = { line ->
@@ -61,7 +62,7 @@ class MainActivity : Activity() {
             setOnClickListener { onClick() }
             bar.addView(this, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
-        holdToTrigger(btn("Start") {}, "Start") { HaService.start(this) }
+        holdToTrigger(btn("Start") {}, "Start") { startWithCheck() }
         holdToTrigger(btn("Stopp") {}, "Stopp") { HaService.stop(this) }
         toggle = btn("Oberfläche") { showWeb(!showingWeb) }
         btn("Akku") { askBatteryExemption(force = true) }
@@ -117,6 +118,25 @@ class MainActivity : Activity() {
             visibility = View.GONE
         }
         content.addView(waitView, FrameLayout.LayoutParams(-1, -1))
+        // Über dem Protokoll: Diagnose für einen Fehlerbericht teilen
+        diagBtn = Button(this).apply {
+            text = "Diagnose teilen"; isAllCaps = false; textSize = 13f; alpha = 0.9f
+            setOnClickListener {
+                android.app.AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Diagnose teilen")
+                    .setMessage("Erstellt eine Textdatei mit Geräte-Infos und dem Protokoll – für einen Fehlerbericht auf GitHub. " +
+                        "IP- und MAC-Adressen, Zigbee-Kennungen und E-Mail-Adressen werden unkenntlich gemacht; " +
+                        "bitte trotzdem kurz drüberschauen.\n\nDer Text liegt danach auch in der Zwischenablage. Verschickt wird nichts von selbst.")
+                    .setPositiveButton("Erstellen") { _, _ ->
+                        try { Diagnose.share(this@MainActivity) } catch (e: Exception) { AppLog.e("Diagnose fehlgeschlagen", e) }
+                    }
+                    .setNegativeButton("Abbrechen", null)
+                    .show()
+            }
+        }
+        content.addView(diagBtn, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply {
+            setMargins(0, (6 * dp).toInt(), (14 * dp).toInt(), 0)
+        })
         // Knopf rechts unten: Panel (Vollbild) verlassen. Dunkler Kreis mit Symbol, auf jedem Hintergrund sichtbar.
         panelExit = android.widget.ImageView(this).apply {
             setImageResource(R.drawable.ic_panel_exit)
@@ -140,7 +160,8 @@ class MainActivity : Activity() {
 
         WebView.setWebContentsDebuggingEnabled(true) // erlaubt Diagnose per Chrome/adb
         // Beim Öffnen direkt starten (z. B. nach Update oder "Beenden erzwingen"), außer der Nutzer hat gestoppt
-        if (!HaService.running && AppLog.status != "Gestoppt") HaService.start(this)
+        // Vor der ersten Einrichtung: Speicher, RAM und WLAN prüfen und ggf. erst nachfragen
+        if (!HaService.running && AppLog.status != "Gestoppt") startWithCheck()
         // Willkommensbildschirm erklärt Akku & Autostart selbst; ohne ihn direkt nach der Akku-Ausnahme fragen
         if (savedInstanceState == null && OnboardingActivity.shouldShow(this)) OnboardingActivity.start(this)
         else askBatteryExemption(force = false)
@@ -151,6 +172,25 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         if (intent?.getBooleanExtra("app_update", false) == true) offerAppUpdate(fromNotification = true)
+    }
+
+    /**
+     * Starten – beim ersten Mal (Home Assistant noch nicht eingerichtet) vorher prüfen, ob das Gerät
+     * passt. Gibt es Bedenken, erklärt ein Dialog sie; „Trotzdem einrichten“ startet dennoch.
+     */
+    private fun startWithCheck() {
+        val paths = Paths(this)
+        if (paths.installedMarker.exists() || paths.stateFile.exists()) { HaService.start(this); return }
+        val problems = Requirements.problems(this, paths)
+        if (problems.isEmpty()) { HaService.start(this); return }
+        AppLog.i("Vor der Einrichtung: " + problems.joinToString(" | "))
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Bevor es losgeht")
+            .setMessage(problems.joinToString("\n\n") { "• $it" })
+            .setPositiveButton("Trotzdem einrichten") { _, _ -> HaService.start(this) }
+            .setNegativeButton("Abbrechen") { _, _ -> AppLog.setStatus("Bereit – Einrichtung noch nicht gestartet") }
+            .setCancelable(false)
+            .show()
     }
 
     private var appUpdatePending = false
@@ -359,6 +399,7 @@ class MainActivity : Activity() {
         showingWeb = on
         web.visibility = if (on) View.VISIBLE else View.GONE
         logScroll.visibility = if (on) View.GONE else View.VISIBLE
+        diagBtn.visibility = if (on) View.GONE else View.VISIBLE
         toggle.text = if (on) "Protokoll" else "Oberfläche"
         if (on) {
             // Home Assistant noch nicht da: Warte-Hinweis statt Fehlerseite; [haCheck] lädt nach

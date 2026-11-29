@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Anleitung / Guide
+    url: https://github.com/DrSilv/HA-Pocket/blob/main/docs/ANLEITUNG.md
+    about: Schritt für Schritt von der Installation bis Zigbee – Step-by-step guide (English version linked inside)

@@ -75,6 +75,13 @@
             android:name=".HaService"
             android:exported="false" />
 
+        <!-- „Diagnose teilen“: gibt nur die gerade erstellte Diagnose-Datei frei -->
+        <provider
+            android:name=".DiagnoseProvider"
+            android:authorities="de.drsilv.hapocket.diagnose"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true">

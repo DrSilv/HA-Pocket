@@ -223,7 +223,8 @@ Offene Fehler aus heute:
   „aktuell“; App prüft Prüfsumme + Signatur, Installation per PackageInstaller (Antippen nötig).
   HA-Eintrag „HA-Pocket App“ (`POST /app/update`). Solange das Repo privat ist: „Update-Server
   nicht erreichbar“ – am Pad bestätigt.
-- **Play Protect** blockiert die Installation seit 0.1.57 als „schädliche App“ (ließ sich trotzdem
+- **Play Protect** will bei jeder Installation/jedem Update einmal scannen (29.11., Nutzer); früher einmal
+  „schädliche App“ gemeldet (ließ sich trotzdem
   installieren). Verdacht: neue Erlaubnis REQUEST_INSTALL_PACKAGES + targetSdk 28 + nachgeladene
   Programme. Vor Veröffentlichung klären (Testbau ohne Erlaubnis, Einspruch, Entwickler-Anmeldung).
 - **Panel:** Knopf zum Verlassen rechts unten. HA-Seitenleiste/Kopfzeile per eingeschleustem CSS

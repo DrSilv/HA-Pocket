@@ -110,6 +110,7 @@ class HaService : Service() {
             throw e
         } catch (e: Throwable) {
             AppLog.e("Update fehlgeschlagen – beim nächsten Start wird es fortgesetzt", e)
+            AppLog.setStatus("Update unterbrochen: " + Requirements.explain(e))
         } finally {
             updating = false
             api?.checkNow()
@@ -192,7 +193,7 @@ class HaService : Service() {
             AppLog.i("Abgebrochen")
         } catch (e: Throwable) {
             AppLog.e("Fehler im Ablauf", e)
-            AppLog.setStatus("Fehler: ${e.message}")
+            AppLog.setStatus(Requirements.explain(e))
         } finally {
             if (stopping && AppLog.status != "Gestoppt") AppLog.setStatus("Gestoppt")
             running = false

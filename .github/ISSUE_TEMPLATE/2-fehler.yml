@@ -1,0 +1,45 @@
+name: "🐞 Fehler melden / Bug report"
+description: "Etwas funktioniert nicht wie erwartet. / Something does not work as expected."
+title: "Fehler: "
+labels: ["fehler"]
+body:
+  - type: input
+    id: geraet
+    attributes:
+      label: "Gerät und Android-Version / Device and Android version"
+      placeholder: "z. B. Pixel 7, Android 15"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "HA-Pocket-Version"
+      description: "Hilfe → „Über HA-Pocket & Lizenzen“"
+      placeholder: "z. B. 0.1.106"
+    validations:
+      required: true
+  - type: textarea
+    id: was
+    attributes:
+      label: "Was ist passiert? / What happened?"
+    validations:
+      required: true
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: "Was hast du erwartet? / What did you expect?"
+  - type: textarea
+    id: schritte
+    attributes:
+      label: "Wie kommt man dahin? / Steps to reproduce"
+      placeholder: |
+        1. …
+        2. …
+  - type: textarea
+    id: diagnose
+    attributes:
+      label: "Diagnose / Log"
+      description: |
+        In der App über dem Protokoll: Knopf „Diagnose teilen“, dann hier einfügen (liegt in der Zwischenablage). Private Adressen werden unkenntlich gemacht – bitte trotzdem kurz drüberschauen.
+        In the app, above the log: button “Diagnose teilen”, then paste it here (it is on your clipboard). Private addresses are masked – please still have a quick look.
+      render: text

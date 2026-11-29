@@ -21,9 +21,10 @@ The app's buttons are currently labelled in German; this guide uses the German l
 2. Android asks whether your browser may install apps → **allow**.
 3. Tap **Install**.
 
-> **Play Protect warning?** HA-Pocket is not on the Play Store, so Google does not know the app
-> and sometimes warns or blocks at first. Continue via “More details” → “Install anyway”.
-> The app's source code is open in this repository.
+> **Play Protect wants to scan the app?** That is normal: HA-Pocket is not on the Play Store, so
+> Google does not know it yet and checks it during installation – once for every update, too.
+> Just tap **“Scan app”** and wait a moment; the installation then continues. If Play Protect
+> blocks instead: “More details” → “Install anyway”. The app's source code is open in this repository.
 
 ## 2. First start
 
@@ -144,6 +145,7 @@ In Home Assistant, the device “HA-Pocket” offers the light **“Screen”** 
 | No “ESP über Bluetooth verbunden” in the log | Bluetooth on? “Nearby devices” permission granted? ESP powered? |
 | Zigbee reacts slowly | Check the channel (see above), move the ESP closer to the devices. |
 | Zigbee is stuck | In Home Assistant, press **“Restart Zigbee2MQTT”** on the device “HA-Pocket”. |
+| I want to report a bug | In the app, tap **“Diagnose teilen”** above the log and paste the text into a [bug report](../../../issues/new/choose). |
 | Log shows `Permission denied … /proc/net` | Harmless – Android does not allow this without root. |
 
 **Reporting bugs:** please open an [issue](../../../issues) with device, Android version and the

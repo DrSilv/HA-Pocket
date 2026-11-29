@@ -1,0 +1,14 @@
+name: "💡 Idee / Feature request"
+description: "Ein Vorschlag, was HA-Pocket noch können sollte. / A suggestion for HA-Pocket."
+labels: ["idee"]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: "Deine Idee / Your idea"
+    validations:
+      required: true
+  - type: textarea
+    id: wozu
+    attributes:
+      label: "Wofür brauchst du das? / What would you use it for?"

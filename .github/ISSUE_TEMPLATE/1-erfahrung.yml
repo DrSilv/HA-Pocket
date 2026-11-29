@@ -1,0 +1,57 @@
+name: "🙋 Erfahrungsbericht / Test report"
+description: "Läuft es bei dir? Erzähl uns von deinem Gerät – auch wenn alles klappt. / Does it work for you? Tell us – even if everything just worked."
+title: "Bericht: <Gerät>, Android <Version>"
+labels: ["erfahrungsbericht"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke fürs Ausprobieren! Jede Rückmeldung von einem weiteren Gerät hilft enorm.
+        Thanks for trying HA-Pocket! Every report from another device helps a lot. English is fine.
+  - type: input
+    id: geraet
+    attributes:
+      label: "Gerät / Device"
+      placeholder: "z. B. Samsung Galaxy Tab A8"
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: "Android-Version"
+      placeholder: "z. B. 14"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "HA-Pocket-Version"
+      description: "In der App: Hilfe → „Über HA-Pocket & Lizenzen“ / In the app: Hilfe → About"
+      placeholder: "z. B. 0.1.106"
+  - type: checkboxes
+    id: was
+    attributes:
+      label: "Was hat geklappt? / What worked?"
+      options:
+        - label: "Einrichtung (Home Assistant läuft) / Setup (Home Assistant runs)"
+        - label: "Läuft über Nacht mit Bildschirm aus / Runs overnight with the screen off"
+        - label: "Erweiterung „HA-Pocket“ in Home Assistant entdeckt / Integration discovered"
+        - label: "ESP32-C6 geflasht / ESP32-C6 flashed"
+        - label: "Zigbee über Bluetooth läuft / Zigbee over Bluetooth works"
+        - label: "Wandpanel-Modus / Wall panel mode"
+        - label: "Update (App oder Home Assistant) / Update (app or Home Assistant)"
+  - type: textarea
+    id: bericht
+    attributes:
+      label: "Was ist dir aufgefallen? / What did you notice?"
+      description: "Was lief gut, was nicht, was war umständlich? / What went well, what didn't, what was awkward?"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnose
+    attributes:
+      label: "Diagnose (optional)"
+      description: |
+        In der App über dem Protokoll: Knopf „Diagnose teilen“ (ab 0.1.107) – der Text liegt danach in der Zwischenablage. Private Adressen werden dabei unkenntlich gemacht – bitte trotzdem kurz drüberschauen.
+        In the app, above the log: button “Diagnose teilen” – the text is then on your clipboard. Private addresses are masked – please still have a quick look.
+      render: text

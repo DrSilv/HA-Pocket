@@ -25,9 +25,11 @@ Von der Installation bis zum ersten Zigbee-Gerät. Plane für alles zusammen etw
 2. Android fragt, ob dein Browser Apps installieren darf → **erlauben**.
 3. **Installieren** antippen.
 
-> **Warnung von Play Protect?** HA-Pocket ist nicht im Play Store. Google kennt die App deshalb
-> nicht und warnt manchmal oder blockiert zunächst. Über „Weitere Details“ →
-> „Trotzdem installieren“ geht es weiter. Der Quelltext der App liegt offen in diesem Repository.
+> **Play Protect möchte die App scannen?** Das ist normal: HA-Pocket ist nicht im Play Store,
+> deshalb kennt Google die App noch nicht und prüft sie beim Installieren – auch bei jedem Update
+> einmal. Einfach **„App scannen“** antippen und kurz warten, danach geht die Installation weiter.
+> Sollte Play Protect stattdessen blockieren: „Weitere Details“ → „Trotzdem installieren“.
+> Der Quelltext der App liegt offen in diesem Repository.
 
 ## 2. Erster Start
 
@@ -156,6 +158,7 @@ Gerät „HA-Pocket“ das Licht **„Bildschirm“** und den Schalter **„Bild
 | „ESP über Bluetooth verbunden“ erscheint nicht | Bluetooth eingeschaltet? Erlaubnis „Geräte in der Nähe“ erteilt? ESP hat Strom? |
 | Zigbee reagiert langsam | Kanal prüfen (siehe oben), ESP näher an die Geräte stellen. |
 | Zigbee hängt | In Home Assistant beim Gerät „HA-Pocket“ den Knopf **„Zigbee2MQTT neu starten“** drücken. |
+| Ich will einen Fehler melden | In der App über dem Protokoll **„Diagnose teilen“** antippen und den Text in den [Fehlerbericht](../../../issues/new/choose) einfügen. |
 | Im Protokoll steht `Permission denied … /proc/net` | Harmlos – Android erlaubt das ohne Root nicht. |
 
 **Fehler melden:** Bitte ein [Issue](../../../issues) aufmachen und Gerät, Android-Version und die
