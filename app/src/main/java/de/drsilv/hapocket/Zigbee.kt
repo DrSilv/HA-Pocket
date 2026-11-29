@@ -147,6 +147,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
     /** Startet ein Programm im Linux immer wieder neu, bis gestoppt wird. */
     private fun loop(name: String, pauseSec: Long, inner: List<String>, afterFailure: () -> Unit = {}) {
         var failed = false
+        var failsInRow = 0
         while (!stopping) {
             // Nur nach einem gescheiterten Start: ein frischer ESP läuft ungestört (Mittelweg, 26.11.)
             if (failed) {
@@ -154,14 +155,23 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
             }
             if (stopping) break
             AppLog.i("Zigbee: starte $name")
+            val started = System.currentTimeMillis()
             val code = run(name, inner)
             if (stopping) break
             // Code 0 = gewollt beendet (z. B. Neustart nach dem Flashen) – kein Fehlschlag
             failed = code != 0
-            val pause = if (skipPause) 2L else pauseSec
+            // Lief es eine Weile, war es kein Startfehler → wieder von vorn zählen
+            failsInRow = if (!failed || System.currentTimeMillis() - started > 120_000) 0 else failsInRow + 1
+            // Scheitert der Start immer wieder (z. B. ESP ohne Strom), länger warten: 30 s, 1, 2, 4 … höchstens 5 min
+            val backoff = (pauseSec shl minOf(failsInRow - 1, 4).coerceAtLeast(0)).coerceAtMost(300)
+            val pause = if (skipPause) 2L else if (failsInRow > 1) backoff else pauseSec
             skipPause = false
-            AppLog.i("Zigbee: $name beendet (Code $code), Neustart in ${pause}s")
-            Thread.sleep(pause * 1000)
+            AppLog.i("Zigbee: $name beendet (Code $code), Neustart in ${pause}s" +
+                if (failsInRow >= 3) " – der ESP antwortet nicht (Strom? Reichweite?)" else "")
+            // In Sekundenschritten warten, damit „Zigbee2MQTT neu starten“ (skipPause) sofort wirkt
+            var waited = 0L
+            while (waited < pause && !stopping && !skipPause) { Thread.sleep(1000); waited++ }
+            if (skipPause) failsInRow = 0
         }
     }
 

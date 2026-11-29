@@ -20,7 +20,8 @@ class DiagnoseRedactTest {
     }
 
     @Test fun laesst_technisches_stehen() {
-        val text = "Firmware 1.5.0.80, Stack 3.15.0.0, http://127.0.0.1:8123, HA 2026.11.3"
+        val text = "Firmware 1.5.0.80, Stack 3.15.0.0, http://127.0.0.1:8123, HA 2026.11.3, " +
+            "/node_modules/.pnpm/zigbee-herdsman@10.1.0/node_modules"
         assertEquals(text, Diagnose.redact(text))
     }
 }

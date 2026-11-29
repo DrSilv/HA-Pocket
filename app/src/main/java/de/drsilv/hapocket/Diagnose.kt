@@ -78,7 +78,8 @@ object Diagnose {
     private val IPV6 = Regex("""\b(?:[0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}\b""")
     private val MAC = Regex("""\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b""")
     private val IEEE = Regex("""\b0x([0-9a-fA-F]{12})([0-9a-fA-F]{4})\b""")
-    private val MAIL = Regex("""[\w.+-]+@[\w-]+\.[\w.-]+""")
+    // Endung aus Buchstaben nötig – sonst würden Paketangaben wie "herdsman@10.1.0" geschwärzt
+    private val MAIL = Regex("""[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}\b""")
 
     /** Private Angaben unkenntlich machen; die letzten Stellen einer Zigbee-Kennung bleiben zum Zuordnen. */
     fun redact(s: String): String = s
