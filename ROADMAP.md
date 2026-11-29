@@ -59,6 +59,10 @@ Programm, das wir direkt im Linux starten können (so laufen Zigbee2MQTT und Mos
       reichen (große Installationen brauchen > 1 GB RAM allein für HA – Tablet mit 6–8 GB empfehlen)
 - [ ] 🟢 Liste „Diese Add-ons hattest du – das ist der Ersatz in HA-Pocket“
 - [ ] 🟡 Zigbee2MQTT-Netz übernehmen (geht nur mit gleichem Funkchip-Typ, siehe B)
+- [ ] 🟢 **ZHA-Nutzer:** ZHA (HA 2026.11, zha 2.4.3) kennt nur ezsp, znp, deconz, ziggurat, zigate, xbee –
+      **nicht ZBOSS** (ESP32-C6). Umstieg auf Zigbee2MQTT mit Hilfe: Automationen mit `zha_event` und
+      Geräte-Verweisen automatisch auflisten und umschreiben; alternativ ein Netzwerk-Koordinator
+      (ZNP/EZSP über TCP), dann bleibt ZHA samt Netz
 
 ### D. App und Betrieb
 
