@@ -40,6 +40,10 @@ class Proot(private val p: Paths) {
         env["LANG"] = env["LANG"] ?: "C.UTF-8"
         env["TZ"] = TimeZone.getDefault().id
         env["TMPDIR"] = "/tmp"
+        // Pakete, die HA für Zusatz-Integrationen nachlädt, als echte Kopien ablegen: uv legt sonst
+        // harte Links auf seinen Zwischenordner an, proot (--link2symlink) macht daraus Verknüpfungen,
+        // und nach dem Aufräumen des Zwischenordners sind sie tot (gefunden beim Leffi-Umzug 02.12.).
+        env["UV_LINK_MODE"] = "copy"
         return env.map { "${it.key}=${it.value}" }
     }
 
