@@ -271,3 +271,12 @@ Offene Fehler aus heute:
   `upload-artifact`-Ablage mehr (APK liegt im Release), Aufbewahrung in den Repo-Einstellungen auf
   3 Tage. Gebaut wird nur noch bei Code-Änderungen (`paths-ignore` für Texte/Bilder), das Release
   „aktuell“ nur vom Zweig `main`.
+
+## 02.12.2026 – App-Update auf Android 10, Zigbee-Kanal
+- **App-Update scheiterte auf Android 10** mit „Signatur passt nicht“: `getPackageArchiveInfo` liest
+  vor Android 13 bei reinen v2/v3-signierten APKs keine Signatur aus. Jetzt: unlesbar → Android
+  prüft beim Installieren (0.1.112). Geräte mit älterer Version brauchen einmal ein Update von Hand.
+- version.json wird mit wechselnder Zahl + no-cache abgeholt (GitHub lieferte minutenlang die alte).
+- Neue Zigbee-Netze starten auf Kanal 25 (0.1.110). Nach der Netzbildung scheitert der 1. Z2M-Start,
+  danach meldet Z2M kurz Kanal 255 – nach einem weiteren Neustart stimmt es.
+- `UV_LINK_MODE=copy` (0.1.109): uv legte sonst harte Links an, die unter proot zu toten Links wurden.
