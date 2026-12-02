@@ -131,7 +131,16 @@ object AppUpdater {
         val mine = sigs(pm.getPackageInfo(ctx.packageName, flag))
         val theirs = sigs(pm.getPackageArchiveInfo(apk.path, flag))
         val pkgOk = pm.getPackageArchiveInfo(apk.path, 0)?.packageName == ctx.packageName
-        return pkgOk && mine.isNotEmpty() && mine == theirs
+        if (!pkgOk || mine.isEmpty()) return false
+        // Android vor 13 liest bei einer heruntergeladenen APK, die nur nach Schema v2/v3 signiert ist,
+        // keine Signatur aus (am Lenovo mit Android 10 gesehen, 02.12.). Dann bleibt die Prüfung bei
+        // Android selbst: Es installiert ein Update nur mit demselben Schlüssel. Die SHA-256 aus
+        // version.json ist zu diesem Zeitpunkt schon geprüft.
+        if (theirs.isEmpty()) {
+            AppLog.i("Update: Signatur der neuen APK hier nicht lesbar – Android prüft sie beim Installieren")
+            return true
+        }
+        return mine == theirs
     }
 
     private fun install(ctx: Context, apk: File) {
