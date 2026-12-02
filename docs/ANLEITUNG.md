@@ -158,6 +158,7 @@ Gerät „HA-Pocket“ das Licht **„Bildschirm“** und den Schalter **„Bild
 | ESP wird am USB nicht erkannt | Anderes Kabel (manche laden nur), USB-Zugriff erlauben, Handy ohne OTG? |
 | „ESP über Bluetooth verbunden“ erscheint nicht | Bluetooth eingeschaltet? Erlaubnis „Geräte in der Nähe“ erteilt? ESP hat Strom? |
 | Zigbee reagiert langsam | Kanal prüfen (siehe oben), ESP näher an die Geräte stellen. |
+| App-Update meldet „Signatur passt nicht zur installierten App“ | Betrifft Android 12 und älter mit einer Version vor 0.1.112. Einmal die neue APK von Hand installieren (wie in Schritt 1, [Download](../../../releases/tag/aktuell)) – Einstellungen und Home Assistant bleiben erhalten. Danach klappen Updates wieder aus der App. |
 | Zigbee hängt | In Home Assistant beim Gerät „HA-Pocket“ den Knopf **„Zigbee2MQTT neu starten“** drücken. |
 | Ich will einen Fehler melden | In der App über dem Protokoll **„Diagnose teilen“** antippen und den Text in den [Fehlerbericht](../../../issues/new/choose) einfügen. |
 | Im Protokoll steht `Permission denied … /proc/net` | Harmlos – Android erlaubt das ohne Root nicht. |

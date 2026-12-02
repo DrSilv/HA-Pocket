@@ -145,6 +145,7 @@ In Home Assistant, the device “HA-Pocket” offers the light **“Screen”** 
 | ESP not detected on USB | Try another cable (some only charge), allow USB access, phone without OTG? |
 | No “ESP über Bluetooth verbunden” in the log | Bluetooth on? “Nearby devices” permission granted? ESP powered? |
 | Zigbee reacts slowly | Check the channel (see above), move the ESP closer to the devices. |
+| App update says “Signatur passt nicht zur installierten App” (signature mismatch) | Affects Android 12 and older with a version before 0.1.112. Install the new APK by hand once (as in step 1, [download](../../../releases/tag/aktuell)) – settings and Home Assistant are kept. After that, updates from the app work again. |
 | Zigbee is stuck | In Home Assistant, press **“Restart Zigbee2MQTT”** on the device “HA-Pocket”. |
 | I want to report a bug | In the app, tap **“Diagnose teilen”** above the log and paste the text into a [bug report](../../../issues/new/choose). |
 | Log shows `Permission denied … /proc/net` | Harmless – Android does not allow this without root. |
