@@ -138,7 +138,10 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                     "mqtt:\n  base_topic: zigbee2mqtt\n  server: mqtt://127.0.0.1:1883\n" +
                     "serial:\n  port: tcp://127.0.0.1:${EspBridge.PORT}\n  adapter: zboss\n" +
                     "frontend:\n  enabled: true\n  port: $FRONTEND_PORT\n" +
-                    "advanced:\n  log_output:\n    - console\n" +
+                    // Kanal 25 statt Standard 11: 11 liegt auf WLAN-Kanal 1, dort war Schalten am
+                    // 27.11. träge (2–3 s, Aussetzer); auf 25 stört kaum ein WLAN. Gilt nur für neue
+                    // Netze – ein Wechsel später heißt alle Geräte neu anlernen.
+                    "advanced:\n  channel: 25\n  log_output:\n    - console\n" +
                     "  network_key: GENERATE\n  pan_id: GENERATE\n  ext_pan_id: GENERATE\n"
             )
         }

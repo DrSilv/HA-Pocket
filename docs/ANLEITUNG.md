@@ -113,9 +113,10 @@ Das war es. Die App richtet Zigbee2MQTT und den MQTT-Server jetzt selbst ein (be
 ### Wenn Zigbee träge reagiert: Kanal prüfen
 
 WLAN und Zigbee funken im selben Bereich. Sendet dein WLAN auf **Kanal 1**, stört es den
-Zigbee-Standardkanal 11 – Schalten dauert dann Sekunden statt Zehntelsekunden. Abhilfe: in
-Zigbee2MQTT unter Einstellungen → Erweitert den **Zigbee-Kanal auf 25** stellen. Achtung: Danach
-müssen alle Zigbee-Geräte neu angelernt werden. Am besten gleich am Anfang erledigen.
+Zigbee-Standardkanal 11 – Schalten dauert dann Sekunden statt Zehntelsekunden. Ab Version 0.1.110
+richtet HA-Pocket neue Zigbee-Netze deshalb gleich auf **Kanal 25** ein. Wer Zigbee mit einer
+älteren Version eingerichtet hat, stellt den Kanal in Zigbee2MQTT unter Einstellungen → Erweitert
+auf 25. Achtung: Danach müssen alle Zigbee-Geräte neu angelernt werden.
 
 ## 6. Backups
 

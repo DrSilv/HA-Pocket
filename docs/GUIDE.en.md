@@ -101,9 +101,10 @@ first time) and connects to the ESP over Bluetooth.
 ### If Zigbee feels sluggish: check the channel
 
 Wi-Fi and Zigbee share the same band. If your Wi-Fi uses **channel 1**, it interferes with the
-default Zigbee channel 11 – switching then takes seconds instead of tenths of a second. Fix: set
-the **Zigbee channel to 25** in Zigbee2MQTT (Settings → Advanced). Note that all Zigbee devices
-must be paired again afterwards, so do this early.
+default Zigbee channel 11 – switching then takes seconds instead of tenths of a second. From
+version 0.1.110 on, HA-Pocket therefore sets up new Zigbee networks on **channel 25**. If you set
+up Zigbee with an older version, change the channel to 25 in Zigbee2MQTT (Settings → Advanced).
+Note that all Zigbee devices must be paired again afterwards.
 
 ## 6. Backups
 
