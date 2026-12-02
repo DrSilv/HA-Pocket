@@ -56,7 +56,10 @@ object AppUpdater {
     /** Kleine Abfrage: gibt es eine neuere Version? (blockiert – nicht im UI-Thread aufrufen) */
     fun check(ctx: Context): Boolean {
         return try {
-            val j = JSONObject(httpGet("$BASE/version.json").toString(Charsets.UTF_8))
+            // Wechselnde Zahl + no-cache: GitHub gibt version.json nach einem neuen Bau sonst noch
+            // einige Minuten in der alten Fassung aus (02.12. am Lenovo gesehen).
+            val j = JSONObject(httpGet("$BASE/version.json?t=${System.currentTimeMillis()}", noCache = true)
+                .toString(Charsets.UTF_8))
             latestCode = j.getLong("versionCode")
             latestName = j.optString("versionName", "0.1.$latestCode")
             latestSha = j.getString("sha256").lowercase()
@@ -99,12 +102,13 @@ object AppUpdater {
         }, "app-update").start()
     }
 
-    private fun httpGet(url: String): ByteArray {
+    private fun httpGet(url: String, noCache: Boolean = false): ByteArray {
         var u = url
         repeat(5) {
             val c = (URL(u).openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false; connectTimeout = 15000; readTimeout = 60000
                 setRequestProperty("User-Agent", "HA-Pocket")
+                if (noCache) { useCaches = false; setRequestProperty("Cache-Control", "no-cache") }
             }
             val code = c.responseCode
             if (code in 300..399) { u = URL(URL(u), c.getHeaderField("Location")).toString(); c.disconnect(); return@repeat }
