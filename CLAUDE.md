@@ -289,5 +289,5 @@ Offene Fehler aus heute:
   (WLAN kommt später / neue Adresse) und startet Mosquitto dann neu. Wildcard 0.0.0.0 geht nicht
   neben 127.0.0.1 auf demselben Port; `per_listener_settings` ist in Mosquitto 2.1 veraltet.
   Auf Android 10 getestet: lokal anonym ok, WLAN-Adresse nur mit Passwort.
-- **App-Update 0.1.112 → 0.1.113 auf Android 10 lief ohne Antippen durch** (über `POST /app/update`),
-  HA startete danach von selbst. Auf neueren Android-Versionen bleibt die Bestätigung nötig.
+- App-Update 0.1.112 → 0.1.113 → 0.1.114 auf Android 10 bestätigt (angestoßen über `POST /app/update`,
+  Nutzer tippt „Installieren“), HA startete danach von selbst. Antippen bleibt überall nötig.
