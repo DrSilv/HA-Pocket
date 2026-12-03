@@ -47,6 +47,8 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
         private fun lanMarker(p: Paths) = File(p.files, "mqtt-lan")
         private fun lanConf(p: Paths) = File(p.config, "mosquitto/hapocket-lan.conf")
         private fun passwd(p: Paths) = File(p.config, "mosquitto/passwd")
+        /** Mosquitto verlangt, dass nur der Besitzer die Passwortdatei lesen darf. */
+        private fun lockPasswd(p: Paths) { try { android.system.Os.chmod(passwd(p).path, 0x180) } catch (_: Exception) {} }
         fun mqttLan(p: Paths) = lanMarker(p).exists()
 
         /** Adressen, unter denen das Gerät im WLAN/LAN erreichbar ist (kein Mobilfunk, kein VPN). */
@@ -71,6 +73,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
             if (!mqttLan(p)) return f.exists() && f.delete()
             f.parentFile?.mkdirs()
             if (!passwd(p).exists()) passwd(p).writeText("")
+            lockPasswd(p)
             val ips = lanAddresses()
             val text = "# Von HA-Pocket geschrieben (MQTT im Netzwerk) – wird bei jeder Änderung ersetzt.\n" +
                 "persistence true\npersistence_location /config/mosquitto/\n" +
@@ -108,6 +111,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                 val pr = pb.start()
                 val out = pr.inputStream.bufferedReader().readText().trim()
                 if (pr.waitFor() != 0) "Fehlgeschlagen: ${out.lines().lastOrNull() ?: ""}" else {
+                    lockPasswd(p)
                     AppLog.i("MQTT: Benutzer „$name“ ${if (password != null) "gespeichert" else "gelöscht"}")
                     applyMqtt(p); null
                 }

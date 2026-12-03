@@ -280,3 +280,14 @@ Offene Fehler aus heute:
 - Neue Zigbee-Netze starten auf Kanal 25 (0.1.110). Nach der Netzbildung scheitert der 1. Z2M-Start,
   danach meldet Z2M kurz Kanal 255 – nach einem weiteren Neustart stimmt es.
 - `UV_LINK_MODE=copy` (0.1.109): uv legte sonst harte Links an, die unter proot zu toten Links wurden.
+
+## 03.12.2026 – MQTT im Netzwerk, stilles Update
+- **MQTT im Netzwerk** (`Zigbee.kt`, langer Druck auf „Zigbee“): Marker `files/mqtt-lan` →
+  `/config/mosquitto/hapocket-lan.conf` (wird erzeugt, nicht von Hand ändern): 127.0.0.1 ohne
+  Passwort, je WLAN-Adresse ein Listener mit `listener_allow_anonymous false`, Benutzer in
+  `/config/mosquitto/passwd` (mosquitto_passwd, Rechte 600). Ein Wächter gleicht alle 30 s ab
+  (WLAN kommt später / neue Adresse) und startet Mosquitto dann neu. Wildcard 0.0.0.0 geht nicht
+  neben 127.0.0.1 auf demselben Port; `per_listener_settings` ist in Mosquitto 2.1 veraltet.
+  Auf Android 10 getestet: lokal anonym ok, WLAN-Adresse nur mit Passwort.
+- **App-Update 0.1.112 → 0.1.113 auf Android 10 lief ohne Antippen durch** (über `POST /app/update`),
+  HA startete danach von selbst. Auf neueren Android-Versionen bleibt die Bestätigung nötig.

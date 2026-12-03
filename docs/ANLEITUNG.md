@@ -118,6 +118,14 @@ richtet HA-Pocket neue Zigbee-Netze deshalb gleich auf **Kanal 25** ein. Wer Zig
 älteren Version eingerichtet hat, stellt den Kanal in Zigbee2MQTT unter Einstellungen → Erweitert
 auf 25. Achtung: Danach müssen alle Zigbee-Geräte neu angelernt werden.
 
+### MQTT für andere Geräte im WLAN (ab 0.1.113)
+
+Der mitgelieferte MQTT-Server (Mosquitto) ist normalerweise nur für das Gerät selbst da. Braucht
+ein anderes Gerät im WLAN einen MQTT-Server (zum Beispiel ein Akku-Speicher), dann **lange auf
+„Zigbee“ drücken**: „MQTT im Netzwerk erlauben“ einschalten und einen Benutzer mit Passwort anlegen.
+Der Server ist danach unter der WLAN-Adresse des Geräts auf Port 1883 erreichbar – von außen nur
+mit Benutzer und Passwort. Home Assistant und Zigbee2MQTT im Gerät laufen unverändert weiter.
+
 ## 6. Backups
 
 Ein Handy kann herunterfallen oder kaputtgehen. Richte deshalb ein Backup **außerhalb des Geräts** ein:
