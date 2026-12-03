@@ -38,11 +38,87 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
 
         private val isMosquitto = { c: List<String> -> c.firstOrNull()?.endsWith("mosquitto") == true }
         private val isZ2m = { c: List<String> -> c.firstOrNull()?.contains("node") == true && c.any { "zigbee2mqtt" in it } }
+
+        // ---- MQTT im Netzwerk -------------------------------------------------------------------
+        // Normal lauscht Mosquitto nur auf 127.0.0.1 (ohne Passwort). Mit files/mqtt-lan zusätzlich
+        // auf den WLAN-Adressen des Geräts, dort nur mit Benutzer + Passwort. Gedacht für Geräte, die
+        // selbst einen MQTT-Server brauchen (z. B. ein Akku-Speicher). Die Programme im Gerät
+        // (Home Assistant, Zigbee2MQTT) bleiben ohne Passwort auf 127.0.0.1.
+        private fun lanMarker(p: Paths) = File(p.files, "mqtt-lan")
+        private fun lanConf(p: Paths) = File(p.config, "mosquitto/hapocket-lan.conf")
+        private fun passwd(p: Paths) = File(p.config, "mosquitto/passwd")
+        fun mqttLan(p: Paths) = lanMarker(p).exists()
+
+        /** Adressen, unter denen das Gerät im WLAN/LAN erreichbar ist (kein Mobilfunk, kein VPN). */
+        fun lanAddresses(): List<String> = try {
+            java.net.NetworkInterface.getNetworkInterfaces().toList()
+                .filter { it.isUp && !it.isLoopback && listOf("wlan", "eth", "ap", "swlan").any { n -> it.name.startsWith(n) } }
+                .flatMap { it.inetAddresses.toList() }
+                .filterIsInstance<java.net.Inet4Address>().map { it.hostAddress ?: "" }.filter { it.isNotEmpty() }.sorted()
+        } catch (_: Exception) { emptyList() }
+
+        fun mqttUsers(p: Paths): List<String> = try {
+            passwd(p).readLines().mapNotNull { it.substringBefore(':', "").ifEmpty { null } }
+        } catch (_: Exception) { emptyList() }
+
+        /** Welche Datei Mosquitto beim nächsten Start nimmt. */
+        private fun mosquittoConf(p: Paths) =
+            if (lanConf(p).exists()) "/config/mosquitto/hapocket-lan.conf" else "/config/mosquitto/mosquitto.conf"
+
+        /** Bringt hapocket-lan.conf auf den gewünschten Stand. true = hat sich geändert (Mosquitto neu starten). */
+        @Synchronized private fun syncLanConf(p: Paths): Boolean {
+            val f = lanConf(p)
+            if (!mqttLan(p)) return f.exists() && f.delete()
+            f.parentFile?.mkdirs()
+            if (!passwd(p).exists()) passwd(p).writeText("")
+            val ips = lanAddresses()
+            val text = "# Von HA-Pocket geschrieben (MQTT im Netzwerk) – wird bei jeder Änderung ersetzt.\n" +
+                "persistence true\npersistence_location /config/mosquitto/\n" +
+                "password_file /config/mosquitto/passwd\n" +
+                "listener 1883 127.0.0.1\nlistener_allow_anonymous true\n" +
+                ips.joinToString("") { "listener 1883 $it\nlistener_allow_anonymous false\n" }
+            if (f.exists() && f.readText() == text) return false
+            f.writeText(text)
+            AppLog.i(if (ips.isEmpty()) "MQTT im Netzwerk: noch kein WLAN – wird nachgeholt, sobald es da ist"
+                else "MQTT im Netzwerk: erreichbar unter ${ips.joinToString { "$it:1883" }} (${mqttUsers(p).size} Benutzer, nur mit Passwort)")
+            return true
+        }
+
+        /** Nach einer Änderung (Schalter, Benutzer): Einstellung schreiben, Mosquitto startet von selbst neu. */
+        fun applyMqtt(p: Paths) { syncLanConf(p); Procs.stop(isMosquitto) }
+
+        fun setMqttLan(p: Paths, on: Boolean) {
+            if (on) lanMarker(p).writeText("1\n") else lanMarker(p).delete()
+            AppLog.i("MQTT im Netzwerk: ${if (on) "eingeschaltet" else "ausgeschaltet"}")
+            applyMqtt(p)
+        }
+
+        /** Benutzer anlegen/ändern (password != null) oder löschen. Rückgabe: Fehlertext oder null. */
+        fun mqttUser(p: Paths, name: String, password: String?): String? {
+            if (!Regex("[A-Za-z0-9._-]{1,64}").matches(name)) return "Benutzername: nur Buchstaben, Ziffern, Punkt, Strich"
+            if (password != null && password.length < 8) return "Passwort: mindestens 8 Zeichen"
+            if (!File(p.rootfs, "usr/bin/mosquitto_passwd").exists()) return "Mosquitto ist noch nicht installiert (zuerst Zigbee einrichten)"
+            if (!passwd(p).exists()) { passwd(p).parentFile?.mkdirs(); passwd(p).writeText("") }
+            val cmd = if (password != null) listOf("mosquitto_passwd", "-b", "/config/mosquitto/passwd", name, password)
+                else listOf("mosquitto_passwd", "-D", "/config/mosquitto/passwd", name)
+            return try {
+                val proot = Proot(p)
+                val pb = ProcessBuilder(proot.command(cmd)).redirectErrorStream(true).directory(p.files)
+                pb.environment().putAll(proot.hostEnv())
+                val pr = pb.start()
+                val out = pr.inputStream.bufferedReader().readText().trim()
+                if (pr.waitFor() != 0) "Fehlgeschlagen: ${out.lines().lastOrNull() ?: ""}" else {
+                    AppLog.i("MQTT: Benutzer „$name“ ${if (password != null) "gespeichert" else "gelöscht"}")
+                    applyMqtt(p); null
+                }
+            } catch (e: Exception) { "Fehlgeschlagen: ${e.message}" }
+        }
     }
 
     private val proot = Proot(paths)
     private val procs = CopyOnWriteArrayList<Process>()
     private var bridge: EspBridge? = null
+    private var lanWatch: Thread? = null
     @Volatile private var stopping = false
     @Volatile private var skipPause = false
     @Volatile var running = false
@@ -59,7 +135,18 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                 writeConfigs()
                 // Wird der ESP am USB abgezogen, merkt Zigbee2MQTT das nicht selbst → neu starten
                 bridge = EspBridge(ctx) { restartZ2m() }.also { it.start() }
-                Thread({ loop("Mosquitto", 5, listOf("mosquitto", "-c", "/config/mosquitto/mosquitto.conf")) }, "mosquitto").start()
+                syncLanConf(paths)
+                Thread({ loop("Mosquitto", 5, { listOf("mosquitto", "-c", mosquittoConf(paths)) }) }, "mosquitto").start()
+                // MQTT im Netzwerk: WLAN kommt nach dem Hochfahren oft erst später oder bekommt eine
+                // andere Adresse → regelmäßig abgleichen und Mosquitto bei Änderung neu starten
+                lanWatch = Thread({
+                    try {
+                        while (!stopping) {
+                            Thread.sleep(30_000)
+                            if (!stopping && syncLanConf(paths)) Procs.stop(isMosquitto)
+                        }
+                    } catch (_: InterruptedException) {}
+                }, "mqtt-lan").apply { isDaemon = true; start() }
                 Thread.sleep(3000)
                 AppLog.i("Zigbee: Oberfläche von Zigbee2MQTT in der App über den Knopf „Zigbee“")
                 loop(
@@ -67,7 +154,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                     // Ist Zigbee2MQTT gescheitert, den ESP vor dem nächsten Versuch neu starten
                     // (wie Z2M es über USB selbst tut)
                     afterFailure = { bridge?.resetEsp() },
-                    inner = listOf(
+                    inner = { listOf(
                         "ZIGBEE2MQTT_DATA=/config/zigbee2mqtt",
                         // Oberfläche nur vom Handy selbst erreichbar (sie hat kein Passwort);
                         // angezeigt wird sie in der App über den Knopf "Zigbee"
@@ -77,7 +164,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                         "Z2M_ONBOARD_NO_SERVER=1",
                         "Z2M_ONBOARD_NO_FAILURE_PAGE=1",
                         "zigbee2mqtt",
-                    ),
+                    ) },
                 )
             } catch (e: InterruptedException) {
             } catch (e: Throwable) {
@@ -100,6 +187,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
     fun stop() {
         if (!running && procs.isEmpty()) return
         stopping = true
+        lanWatch?.interrupt()
         // Erst Zigbee2MQTT sauber herunterfahren (es spricht dabei noch mit dem ESP), dann die Brücke
         Procs.stop(isZ2m)
         bridge?.stop()
@@ -148,7 +236,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
     }
 
     /** Startet ein Programm im Linux immer wieder neu, bis gestoppt wird. */
-    private fun loop(name: String, pauseSec: Long, inner: List<String>, afterFailure: () -> Unit = {}) {
+    private fun loop(name: String, pauseSec: Long, inner: () -> List<String>, afterFailure: () -> Unit = {}) {
         var failed = false
         var failsInRow = 0
         while (!stopping) {
@@ -159,7 +247,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
             if (stopping) break
             AppLog.i("Zigbee: starte $name")
             val started = System.currentTimeMillis()
-            val code = run(name, inner)
+            val code = run(name, inner())
             if (stopping) break
             // Code 0 = gewollt beendet (z. B. Neustart nach dem Flashen) – kein Fehlschlag
             failed = code != 0

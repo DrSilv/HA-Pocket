@@ -70,7 +70,7 @@ class MainActivity : Activity() {
         btn("Zigbee") {
             if (Zigbee.enabled(Paths(this))) showWeb(true, zigbeeUrl)
             else { showWeb(false); AppLog.i("Zigbee ist noch nicht eingerichtet – zuerst über „ESP“ einen ESP32-C6 flashen") }
-        }
+        }.setOnLongClickListener { askMqtt(); true }
         panelBtn = btn("Panel") { setPanel(true) }
         btn("Hilfe") { OnboardingActivity.start(this) }
         root.addView(bar)
@@ -439,6 +439,54 @@ class MainActivity : Activity() {
             }
             true
         }
+    }
+
+    /**
+     * „MQTT im Netzwerk“ (langer Druck auf „Zigbee“): Mosquitto auch für andere Geräte im WLAN öffnen,
+     * dort nur mit Benutzer + Passwort. Für Geräte, die selbst einen MQTT-Server brauchen.
+     */
+    private fun askMqtt() {
+        val paths = Paths(this)
+        if (!Zigbee.enabled(paths)) {
+            android.widget.Toast.makeText(this, "Erst Zigbee einrichten (über „ESP“) – der MQTT-Server gehört dazu",
+                android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        val dp = resources.displayMetrics.density
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding((20 * dp).toInt(), (8 * dp).toInt(), (20 * dp).toInt(), 0) }
+        val info = TextView(this)
+        val sw = android.widget.Switch(this).apply { text = "MQTT im Netzwerk erlauben"; isChecked = Zigbee.mqttLan(paths) }
+        val name = android.widget.EditText(this).apply { hint = "Benutzername"; setSingleLine() }
+        val pw = android.widget.EditText(this).apply {
+            hint = "Passwort (mind. 8 Zeichen)"; setSingleLine()
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun refresh() {
+            val users = Zigbee.mqttUsers(paths)
+            val ips = Zigbee.lanAddresses()
+            info.text = (if (sw.isChecked) "Andere Geräte im WLAN erreichen den MQTT-Server unter " +
+                    (if (ips.isEmpty()) "(kein WLAN)" else ips.joinToString { "$it, Port 1883" }) + " – nur mit Benutzer und Passwort."
+                else "Aus: Der MQTT-Server ist nur für dieses Gerät selbst da.") +
+                "\n\nBenutzer: " + (if (users.isEmpty()) "noch keiner" else users.joinToString()) + "\n"
+        }
+        fun act(password: Boolean) {
+            val n = name.text.toString().trim(); val p = pw.text.toString()
+            Thread({
+                val err = Zigbee.mqttUser(paths, n, if (password) p else null)
+                runOnUiThread {
+                    android.widget.Toast.makeText(this, err ?: if (password) "Benutzer „$n“ gespeichert" else "Benutzer „$n“ gelöscht",
+                        android.widget.Toast.LENGTH_LONG).show()
+                    if (err == null) { pw.setText(""); refresh() }
+                }
+            }, "mqtt-user").start()
+        }
+        sw.setOnCheckedChangeListener { _, on -> Thread({ Zigbee.setMqttLan(paths, on); runOnUiThread { refresh() } }, "mqtt-lan-set").start() }
+        buttons.addView(Button(this).apply { text = "Speichern"; isAllCaps = false; setOnClickListener { act(true) } })
+        buttons.addView(Button(this).apply { text = "Löschen"; isAllCaps = false; setOnClickListener { act(false) } })
+        listOf(sw, info, name, pw, buttons).forEach { box.addView(it) }
+        refresh()
+        android.app.AlertDialog.Builder(this).setTitle("MQTT im Netzwerk").setView(box).setPositiveButton("Schließen", null).show()
     }
 
     /** ESP32-C6 am USB-C mit der Zigbee-Firmware bespielen. */
