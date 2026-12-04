@@ -62,6 +62,10 @@ android {
     packaging {
         // proot muss als echte Datei im lib-Ordner liegen, damit Android es starten darf
         jniLibs.useLegacyPackaging = true
+        // Die mitgelieferten Programme (proot, talloc …) NICHT nachbearbeiten: Seit die App einen eigenen
+        // nativen Baustein hat, entfernt der Bau sonst „Debug-Symbole“ aus allen lib*.so – proot und sein
+        // Lader stürzen danach sofort ab (Code 139). Gefunden am 05.12.2026 mit 0.1.122.
+        jniLibs.keepDebugSymbols += "**/*.so"
     }
 
     compileOptions {
