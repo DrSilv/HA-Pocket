@@ -58,10 +58,30 @@ Was dabei im Hintergrund passiert:
 
 ---
 
+## Neu: die HA-Pocket-Seite in Home Assistant
+
+HA-Pocket bekommt einen eigenen Platz in der Seitenleiste von Home Assistant. Dort siehst du auf
+einen Blick, wie es dem Gerät geht, und stellst alles ein, was das Tablet an der Wand betrifft.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/seite-uebersicht.jpg" alt="Übersicht: Akku, Akku-Temperatur, freier Speicher, Zigbee-Funkstick, Bildschirm und Updates." width="100%"><br><b>Übersicht</b> – Akku, Speicher, Zigbee-Funkstick und Updates auf einen Blick.</td>
+<td width="50%"><img src="docs/img/seite-display.jpg" alt="Display: Standby mit gedimmter Uhr, Datum und drei eigenen Infos in der Vorschau." width="100%"><br><b>Standby fürs Wandpanel</b> – schwarz und ganz dunkel, Antippen weckt. Wahlweise mit gedimmter Uhr und bis zu drei Infos deiner Wahl.</td>
+</tr>
+<tr>
+<td><img src="docs/img/seite-akku.jpg" alt="Akkuschutz: Steckdose am Ladegerät wählen, Laden ab 30 Prozent, Laden bis 80 Prozent." width="100%"><br><b>Akkuschutz</b> – eine schaltbare Steckdose am Ladegerät hält den Akku zwischen zwei Grenzen. Ohne eigene Automation.</td>
+<td><img src="docs/img/seite-zigbee-mqtt.jpg" alt="Zigbee und MQTT: Funkstick verbunden, MQTT im Netzwerk mit Adresse und Benutzern." width="100%"><br><b>Zigbee &amp; MQTT</b> – Funkstick-Status und der eingebaute MQTT-Server für andere Geräte im WLAN, nur mit Benutzer und Passwort.</td>
+</tr>
+</table>
+
+*Die Bilder zeigen Beispieldaten.*
+
+---
+
 ## Was noch drin ist
 
 - **Wandpanel-Modus:** Vollbild ohne Leisten – das Tablet an der Wand zeigt nur dein Dashboard.
-  Bildschirm an/aus und Helligkeit lassen sich aus Home Assistant steuern.
+  Bildschirm an/aus, Helligkeit und Standby lassen sich aus Home Assistant steuern.
 - **Eigene Erweiterung in Home Assistant:** wird automatisch entdeckt („Entdeckt: HA-Pocket“) und
   zeigt Akku, Akku-Temperatur, Laden, Zigbee-Verbindung, freien Speicher und Updates.
 - **Backups:** über Home Assistant selbst, zum Beispiel nach OneDrive (nur anmelden).

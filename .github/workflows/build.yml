@@ -122,5 +122,5 @@ jobs:
           gh release delete aktuell --yes --cleanup-tag || true
           gh release create aktuell HA-Pocket.apk version.json \
             --title "HA-Pocket 0.1.$(( ${{ github.run_number }} + 100 )) (Beta)" \
-            --notes "Automatisch gebaut aus ${{ github.ref_name }} @ ${{ github.sha }}" \
+            --notes-file docs/NEUIGKEITEN.md \
             --target "${{ github.sha }}" --prerelease

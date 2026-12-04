@@ -56,10 +56,30 @@ What happens behind the scenes:
 
 ---
 
+## New: the HA-Pocket page in Home Assistant
+
+HA-Pocket gets its own place in the Home Assistant sidebar. It shows how the device is doing at a
+glance and holds every setting for the tablet on your wall.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/page-overview.jpg" alt="Overview: battery, battery temperature, free storage, Zigbee radio, screen and updates." width="100%"><br><b>Overview</b> – battery, storage, Zigbee radio and updates at a glance.</td>
+<td width="50%"><img src="docs/img/page-display.jpg" alt="Display: standby with dimmed clock, date and three custom values in the preview." width="100%"><br><b>Standby for the wall panel</b> – black and very dim, a tap wakes it. Optionally with a dimmed clock and up to three values of your choice.</td>
+</tr>
+<tr>
+<td><img src="docs/img/page-battery.jpg" alt="Battery protection: choose the plug on the charger, charge from 30 percent up to 80 percent." width="100%"><br><b>Battery protection</b> – a switchable plug on the charger keeps the battery between two limits. No automation needed.</td>
+<td><img src="docs/img/page-zigbee-mqtt.jpg" alt="Zigbee and MQTT: radio connected, MQTT on the network with address and users." width="100%"><br><b>Zigbee &amp; MQTT</b> – radio status and the built-in MQTT server for other devices on your Wi-Fi, with user and password only.</td>
+</tr>
+</table>
+
+*The screenshots show sample data.*
+
+---
+
 ## What else is inside
 
 - **Wall panel mode:** full screen without bars – the tablet on the wall shows just your
-  dashboard. Screen on/off and brightness can be controlled from Home Assistant.
+  dashboard. Screen on/off, brightness and standby can be controlled from Home Assistant.
 - **Its own Home Assistant integration:** discovered automatically (“Discovered: HA-Pocket”),
   showing battery, battery temperature, charging, Zigbee link, free storage and updates.
 - **Backups:** through Home Assistant itself, for example to OneDrive (just sign in).

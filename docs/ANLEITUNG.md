@@ -121,8 +121,9 @@ auf 25. Achtung: Danach müssen alle Zigbee-Geräte neu angelernt werden.
 ### MQTT für andere Geräte im WLAN (ab 0.1.113)
 
 Der mitgelieferte MQTT-Server (Mosquitto) ist normalerweise nur für das Gerät selbst da. Braucht
-ein anderes Gerät im WLAN einen MQTT-Server (zum Beispiel ein Akku-Speicher), dann **lange auf
-„Zigbee“ drücken**: „MQTT im Netzwerk erlauben“ einschalten und einen Benutzer mit Passwort anlegen.
+ein anderes Gerät im WLAN einen MQTT-Server (zum Beispiel ein Akku-Speicher), dann öffne in Home
+Assistant die Seite **„HA-Pocket“ → „Zigbee & MQTT“** (oder drücke in der App lange auf „Zigbee“):
+„MQTT im Netzwerk erlauben“ einschalten und einen Benutzer mit Passwort anlegen.
 Der Server ist danach unter der WLAN-Adresse des Geräts auf Port 1883 erreichbar – von außen nur
 mit Benutzer und Passwort. Home Assistant und Zigbee2MQTT im Gerät laufen unverändert weiter.
 
@@ -146,6 +147,35 @@ Beim ersten Mal fragt die App nach der Freigabe „Geräteadministrator“. Sie 
 damit Home Assistant den **Bildschirm ausschalten** kann (zum Beispiel nachts oder wenn niemand
 im Raum ist). Einschalten und Helligkeit gehen auch ohne. In Home Assistant findest du dafür beim
 Gerät „HA-Pocket“ das Licht **„Bildschirm“** und den Schalter **„Bildschirm bleibt an“**.
+
+### Die Seite „HA-Pocket“ in Home Assistant
+
+In der Seitenleiste von Home Assistant gibt es den Eintrag **„HA-Pocket“** (für Administratoren).
+Dort stellst du alles ein, was das Gerät betrifft. Im Panel-Modus ist die Seitenleiste ausgeblendet –
+öffne die Seite dann vom PC oder Handy aus, oder verlasse den Panel-Modus kurz.
+
+<p align="center"><img src="img/seite-display.jpg" alt="Seite HA-Pocket, Bereich Display: Standby mit Vorschau." width="80%"></p>
+
+### Standby
+
+Im Bereich **Display** schaltest du den **Standby** ein: Nach der eingestellten Zeit ohne Berührung
+wird der Bildschirm schwarz und ganz dunkel. Er bleibt dabei wach für Berührungen – **ein Antippen
+weckt ihn sofort**. Statt nur Schwarz kannst du eine **stark gedimmte Uhr** wählen, mit Datum und bis
+zu **drei Infos deiner Wahl** (zum Beispiel Temperatur innen und außen). Die Beschriftung ist frei.
+
+Für Automationen gibt es beim Gerät „HA-Pocket“ den Schalter **„Standby“**: So legt zum Beispiel ein
+Präsenzmelder das Tablet schlafen und weckt es wieder.
+
+### Akkuschutz
+
+Ein Gerät, das dauerhaft am Ladegerät hängt, steht ständig bei 100 % – das lässt den Akku schnell
+altern und kann ihn aufblähen. Im Bereich **Akku** wählst du eine **schaltbare Steckdose** (oder ein
+USB-Relais) am Ladegerät und zwei Grenzen, zum Beispiel 30 % und 80 %. HA-Pocket schaltet das
+Ladegerät dann selbst – eine eigene Automation brauchst du nicht.
+
+- Ist der Akkustand unbekannt, wird zur Sicherheit geladen.
+- Lädt das Gerät trotz eingeschalteter Steckdose nicht, erscheint eine Warnung (falsche Steckdose?).
+- Hat dein Gerät einen eigenen Ladeschutz (etwa „nur bis 60 %“), lege die obere Grenze darunter.
 
 ## 8. Updates
 

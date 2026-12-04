@@ -109,8 +109,9 @@ Note that all Zigbee devices must be paired again afterwards.
 ### MQTT for other devices on your Wi-Fi (from 0.1.113)
 
 The bundled MQTT server (Mosquitto) normally serves only the device itself. If another device on
-your Wi-Fi needs an MQTT server (a battery storage unit, for example), **long-press “Zigbee”**:
-switch on “MQTT im Netzwerk erlauben” and create a user with a password. The server is then
+your Wi-Fi needs an MQTT server (a battery storage unit, for example), open the page
+**“HA-Pocket” → “Zigbee & MQTT”** in Home Assistant (or long-press “Zigbee” in the app): switch on
+“Allow MQTT on the network” and create a user with a password. The server is then
 reachable at the device’s Wi-Fi address on port 1883 – from outside only with user and password.
 Home Assistant and Zigbee2MQTT on the device keep working as before.
 
@@ -134,6 +135,35 @@ The first time, the app asks for the “device admin” permission. It is only n
 Assistant can turn the **screen off**. Turning it on and setting the brightness work without it.
 In Home Assistant, the device “HA-Pocket” offers the light **“Screen”** and the switch
 **“Keep screen on”**.
+
+### The “HA-Pocket” page in Home Assistant
+
+The Home Assistant sidebar has an entry **“HA-Pocket”** (for administrators). It holds every
+setting for the device. In panel mode the sidebar is hidden – open the page from a PC or phone, or
+leave panel mode for a moment.
+
+<p align="center"><img src="img/page-display.jpg" alt="HA-Pocket page, display section: standby with preview." width="80%"></p>
+
+### Standby
+
+In the **Display** section you switch on **standby**: after the chosen time without touch the screen
+turns black and very dim. It stays awake for touch – **a tap wakes it at once**. Instead of plain
+black you can pick a **heavily dimmed clock** with date and up to **three values of your choice**
+(indoor and outdoor temperature, for example). The labels are yours to choose.
+
+For automations the device “HA-Pocket” offers the switch **“Standby”** – a presence sensor can put
+the tablet to sleep and wake it again.
+
+### Battery protection
+
+A device that is always on the charger sits at 100 % all the time – that ages the battery quickly
+and can make it swell. In the **Battery** section you choose a **switchable plug** (or USB relay) on
+the charger and two limits, for example 30 % and 80 %. HA-Pocket then switches the charger by
+itself – no automation needed.
+
+- If the battery level is unknown, it charges to be safe.
+- If the device does not charge although the plug is on, you get a warning (wrong plug?).
+- If your device has its own charge protection (“only up to 60 %”), set the upper limit below it.
 
 ## 8. Updates
 
