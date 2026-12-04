@@ -153,6 +153,27 @@ class MainActivity : Activity() {
         content.addView(panelExit, FrameLayout.LayoutParams((48 * dp).toInt(), (48 * dp).toInt(), Gravity.BOTTOM or Gravity.END).apply {
             setMargins(0, 0, (16 * dp).toInt(), (16 * dp).toInt())
         })
+        // Standby: schwarze Fläche über allem, wahlweise mit stark gedimmter Uhr und Infos. Antippen weckt.
+        standbyClock = TextView(this).apply {
+            textSize = 96f; setTextColor(Color.rgb(96, 96, 96)); gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+        }
+        standbyDate = TextView(this).apply { textSize = 22f; setTextColor(Color.rgb(80, 80, 80)); gravity = Gravity.CENTER }
+        standbyInfo = TextView(this).apply {
+            textSize = 20f; setTextColor(Color.rgb(72, 72, 72)); gravity = Gravity.CENTER
+            setLineSpacing(6 * dp, 1f); setPadding(0, (28 * dp).toInt(), 0, 0)
+        }
+        standbyBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            addView(standbyClock); addView(standbyDate); addView(standbyInfo)
+        }
+        standbyView = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK); visibility = View.GONE; elevation = 16 * dp
+            isClickable = true; contentDescription = "Standby – antippen zum Aufwecken"
+            addView(standbyBox, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+            setOnClickListener { setStandby(false) }
+        }
+        content.addView(standbyView, FrameLayout.LayoutParams(-1, -1))
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         Screen.attach(this)
@@ -322,6 +343,7 @@ class MainActivity : Activity() {
      */
     @Suppress("DEPRECATION")
     private fun setPanel(on: Boolean, save: Boolean = true) {
+        if (!on) setStandby(false)
         panel = on
         if (save) Screen.setPanelMode(this, on)
         topViews.forEach { it.visibility = if (on) View.GONE else View.VISIBLE }
@@ -331,6 +353,7 @@ class MainActivity : Activity() {
         applyImmersive()
         applyScreenSettings()
         applyHaChrome()
+        armIdle()
         if (on && save && !Screen.canTurnOff(this)) askScreenAdmin()
     }
 
@@ -358,10 +381,69 @@ class MainActivity : Activity() {
     fun applyScreenSettings() {
         val lp = window.attributes
         val b = Screen.brightness(this)
-        lp.screenBrightness = if (panel && b > 0) b / 255f else android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        lp.screenBrightness = when {
+            panel && Screen.standby -> 0.01f // kleinste Stufe; 0 schaltet bei manchen Geräten ganz ab
+            panel && b > 0 -> b / 255f
+            else -> android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
         window.attributes = lp
-        if (panel && Screen.keepOn(this)) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // Mit automatischem Standby ersetzt dieser die Abschaltzeit von Android: Der Bildschirm muss
+        // technisch an bleiben, sonst weckt ihn ein Antippen nicht.
+        if (panel && (Screen.keepOn(this) || Screen.standbyAuto(this) || Screen.standby))
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    // --- Standby (Panel-Modus) --------------------------------------------------------------------
+    private lateinit var standbyView: FrameLayout
+    private lateinit var standbyBox: LinearLayout
+    private lateinit var standbyClock: TextView
+    private lateinit var standbyDate: TextView
+    private lateinit var standbyInfo: TextView
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private val idleRun = Runnable { if (panel && Screen.standbyAuto(this)) setStandby(true) }
+    private val tickRun = object : Runnable {
+        override fun run() { if (!Screen.standby) return; updateStandbyText(); ui.postDelayed(this, 15_000) }
+    }
+
+    /** Wartezeit bis zum Standby neu starten (bei jeder Berührung). */
+    private fun armIdle() {
+        ui.removeCallbacks(idleRun)
+        if (panel && Screen.standbyAuto(this) && !Screen.standby)
+            ui.postDelayed(idleRun, Screen.standbyAfterMin(this) * 60_000L)
+    }
+
+    override fun onUserInteraction() { super.onUserInteraction(); armIdle() }
+
+    fun setStandby(on: Boolean) {
+        if (!::standbyView.isInitialized || (on && !panel) || Screen.standby == on) return
+        Screen.standby = on
+        standbyView.visibility = if (on) View.VISIBLE else View.GONE
+        ui.removeCallbacks(tickRun)
+        if (on) { updateStandbyText(); ui.postDelayed(tickRun, 15_000) }
+        applyScreenSettings()
+        armIdle()
+    }
+
+    fun standbyConfigChanged() { applyScreenSettings(); updateStandbyText(); armIdle() }
+
+    fun updateStandbyText() {
+        if (!::standbyView.isInitialized) return
+        val clock = Screen.standbyStyle(this) == "clock"
+        standbyBox.visibility = if (clock) View.VISIBLE else View.INVISIBLE
+        if (!clock) return
+        val now = java.util.Date()
+        val loc = java.util.Locale.getDefault()
+        standbyClock.text = java.text.SimpleDateFormat("HH:mm", loc).format(now)
+        standbyDate.text = java.text.SimpleDateFormat("EEEE, d. MMMM", loc).format(now)
+        val lines = Screen.standbyInfo(this)
+        standbyInfo.text = lines.joinToString("\n")
+        standbyInfo.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
+        // Jede Minute ein Stück wandern, damit sich nichts einbrennt
+        val m = java.util.Calendar.getInstance().get(java.util.Calendar.MINUTE)
+        val dp = resources.displayMetrics.density
+        standbyBox.translationX = ((m % 5) - 2) * 14 * dp
+        standbyBox.translationY = ((m / 5 % 5) - 2) * 14 * dp
     }
 
     /** Einmalige Freigabe, damit Home Assistant den Bildschirm ausschalten (sperren) darf. */
@@ -522,12 +604,14 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        armIdle()
         checking = true; web.removeCallbacks(haCheck); web.post(haCheck)
         AppLog.listen(logListener); AppLog.listenStatus(statusListener)
         status.text = AppLog.status
     }
 
     override fun onStop() {
+        ui.removeCallbacks(idleRun)
         checking = false; web.removeCallbacks(haCheck)
         AppLog.unlisten(logListener); AppLog.unlistenStatus(statusListener)
         super.onStop()

@@ -161,6 +161,10 @@ class LocalApi(
             .put("screen_keep_on", Screen.keepOn(ctx))
             .put("screen_can_turn_off", Screen.canTurnOff(ctx))
             .put("panel_mode", Screen.panelMode(ctx))
+            .put("standby", Screen.standby)
+            .put("standby_auto", Screen.standbyAuto(ctx))
+            .put("standby_after", Screen.standbyAfterMin(ctx))
+            .put("standby_style", Screen.standbyStyle(ctx))
     }
 
     // ---------------------------------------------------------------- kleiner HTTP-Server
@@ -240,6 +244,23 @@ class LocalApi(
             method == "POST" && path == "/screen/keep_on" -> {
                 Screen.setKeepOn(ctx, query["value"] == "1")
                 reply(200, status())
+            }
+            // Standby im Panel: /standby?on=1|0, /standby/config?auto=1&after=5&style=clock|black,
+            // /standby/info?l1=…&l2=…&l3=… (Zeilen unter der Uhr, URL-kodiert)
+            method == "POST" && path == "/standby" -> {
+                Screen.setStandby(query["on"] == "1")
+                Thread.sleep(150) // der Wechsel läuft im UI-Thread; die Antwort soll ihn schon zeigen
+                reply(200, status())
+            }
+            method == "POST" && path == "/standby/config" -> {
+                Screen.setStandbyConfig(ctx, query["auto"]?.let { it == "1" }, query["after"]?.toIntOrNull(), query["style"])
+                reply(200, status())
+            }
+            method == "POST" && path == "/standby/info" -> {
+                Screen.setStandbyInfo(ctx, listOf("l1", "l2", "l3").mapNotNull { k ->
+                    query[k]?.let { java.net.URLDecoder.decode(it, "UTF-8").trim() }?.takeIf { it.isNotEmpty() }
+                })
+                reply(200, JSONObject().put("ok", true))
             }
             else -> reply(404, JSONObject().put("error", "not found"))
         }

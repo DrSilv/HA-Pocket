@@ -45,7 +45,7 @@ object Screen {
             "HAPocket::screen",
         )
         wl.acquire(3000)
-        main.post { activity?.applyScreenSettings() }
+        main.post { activity?.setStandby(false); activity?.applyScreenSettings() }
     }
 
     fun turnOff(ctx: Context): Boolean {
@@ -65,6 +65,32 @@ object Screen {
     fun setKeepOn(ctx: Context, on: Boolean) {
         prefs(ctx).edit().putBoolean("screen_keep_on", on).apply()
         main.post { activity?.applyScreenSettings() }
+    }
+
+    // ---- Standby im Panel-Modus: schwarzes Bild (wahlweise gedimmte Uhr + Infos) bei kleinster Helligkeit.
+    // Der Bildschirm bleibt technisch an, damit ein Antippen ihn sofort weckt (ein wirklich
+    // ausgeschalteter Bildschirm reagiert nicht auf Berührung).
+    @Volatile var standby = false
+    fun standbyAuto(ctx: Context): Boolean = prefs(ctx).getBoolean("standby_auto", false)
+    fun standbyAfterMin(ctx: Context): Int = prefs(ctx).getInt("standby_after_min", 2)
+    fun standbyStyle(ctx: Context): String = prefs(ctx).getString("standby_style", "clock") ?: "clock"
+    fun standbyInfo(ctx: Context): List<String> =
+        (prefs(ctx).getString("standby_info", "") ?: "").split('\n').filter { it.isNotBlank() }.take(3)
+
+    fun setStandby(on: Boolean) { main.post { activity?.setStandby(on) } }
+
+    fun setStandbyConfig(ctx: Context, auto: Boolean?, afterMin: Int?, style: String?) {
+        prefs(ctx).edit().apply {
+            auto?.let { putBoolean("standby_auto", it) }
+            afterMin?.let { putInt("standby_after_min", it.coerceIn(1, 120)) }
+            style?.let { if (it == "black" || it == "clock") putString("standby_style", it) }
+        }.apply()
+        main.post { activity?.standbyConfigChanged() }
+    }
+
+    fun setStandbyInfo(ctx: Context, lines: List<String>) {
+        prefs(ctx).edit().putString("standby_info", lines.take(3).joinToString("\n") { it.take(60) }).apply()
+        main.post { activity?.updateStandbyText() }
     }
 }
 

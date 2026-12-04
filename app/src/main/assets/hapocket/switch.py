@@ -1,4 +1,4 @@
-"""Schalter "Bildschirm bleibt an" für den Wandpanel-Betrieb."""
+"""Schalter für den Wandpanel-Betrieb: "Bildschirm bleibt an", Standby jetzt, Standby automatisch."""
 
 from __future__ import annotations
 
@@ -14,20 +14,29 @@ from .entity import PocketEntity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    async_add_entities([PocketKeepOn(entry.runtime_data, "screen_keep_on")])
+    c = entry.runtime_data
+    async_add_entities([
+        PocketSwitch(c, "screen_keep_on", "mdi:monitor-lock", "/screen/keep_on?value={v}", EntityCategory.CONFIG),
+        # Standby = schwarzes Bild (oder gedimmte Uhr) bei kleinster Helligkeit; Antippen weckt
+        PocketSwitch(c, "standby", "mdi:sleep", "/standby?on={v}", None),
+        PocketSwitch(c, "standby_auto", "mdi:timer-sand", "/standby/config?auto={v}", EntityCategory.CONFIG),
+    ])
 
 
-class PocketKeepOn(PocketEntity, SwitchEntity):
-    _attr_entity_category = EntityCategory.CONFIG
-    _attr_icon = "mdi:monitor-lock"
+class PocketSwitch(PocketEntity, SwitchEntity):
+    def __init__(self, coordinator, key: str, icon: str, path: str, category: EntityCategory | None) -> None:
+        super().__init__(coordinator, key)
+        self._attr_icon = icon
+        self._attr_entity_category = category
+        self._path = path
 
     @property
     def is_on(self) -> bool | None:
-        v = self.data.get("screen_keep_on")
+        v = self.data.get(self._key)
         return None if v is None else bool(v)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.coordinator.async_post("/screen/keep_on?value=1")
+        await self.coordinator.async_post(self._path.format(v=1))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.coordinator.async_post("/screen/keep_on?value=0")
+        await self.coordinator.async_post(self._path.format(v=0))

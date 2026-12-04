@@ -1,4 +1,14 @@
 {
+  "options": {
+    "step": {
+      "init": {
+        "title": "Standby-Anzeige",
+        "description": "Im Panel-Modus kann der Bildschirm in den Standby gehen: schwarz oder mit stark gedimmter Uhr. Hier wählst du bis zu drei Einträge, die unter der Uhr stehen. Antippen weckt den Bildschirm.",
+        "data": { "standby_info": "Infos unter der Uhr (höchstens 3)" }
+      }
+    },
+    "error": { "too_many": "Bitte höchstens drei Einträge wählen." }
+  },
   "config": {
     "step": {
       "user": {
@@ -26,7 +36,13 @@
       "esp_connected": { "name": "Zigbee-Funkstick" }
     },
     "light": { "screen": { "name": "Bildschirm" } },
-    "switch": { "screen_keep_on": { "name": "Bildschirm bleibt an" } },
+    "switch": {
+      "screen_keep_on": { "name": "Bildschirm bleibt an" },
+      "standby": { "name": "Standby" },
+      "standby_auto": { "name": "Standby automatisch" }
+    },
+    "number": { "standby_after": { "name": "Standby nach" } },
+    "select": { "standby_style": { "name": "Standby-Anzeige", "state": { "black": "Schwarz", "clock": "Gedimmte Uhr" } } },
     "button": {
       "check_update": { "name": "Nach Updates suchen" },
       "restart_zigbee": { "name": "Zigbee2MQTT neu starten" }

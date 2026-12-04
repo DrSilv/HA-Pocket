@@ -1,4 +1,14 @@
 {
+  "options": {
+    "step": {
+      "init": {
+        "title": "Standby display",
+        "description": "In panel mode the screen can go to standby: black, or with a heavily dimmed clock. Choose up to three entities to show below the clock. A tap wakes the screen.",
+        "data": { "standby_info": "Info below the clock (3 at most)" }
+      }
+    },
+    "error": { "too_many": "Please choose three entities at most." }
+  },
   "config": {
     "step": {
       "user": {
@@ -26,7 +36,13 @@
       "esp_connected": { "name": "Zigbee radio" }
     },
     "light": { "screen": { "name": "Screen" } },
-    "switch": { "screen_keep_on": { "name": "Keep screen on" } },
+    "switch": {
+      "screen_keep_on": { "name": "Keep screen on" },
+      "standby": { "name": "Standby" },
+      "standby_auto": { "name": "Automatic standby" }
+    },
+    "number": { "standby_after": { "name": "Standby after" } },
+    "select": { "standby_style": { "name": "Standby display", "state": { "black": "Black", "clock": "Dimmed clock" } } },
     "button": {
       "check_update": { "name": "Check for updates" },
       "restart_zigbee": { "name": "Restart Zigbee2MQTT" }
