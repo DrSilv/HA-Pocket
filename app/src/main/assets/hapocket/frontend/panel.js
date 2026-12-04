@@ -6,7 +6,7 @@
 
 const TEXT = {
   de: {
-    tabs: { overview: "Übersicht", display: "Display", zigbee: "Zigbee & MQTT" },
+    tabs: { overview: "Übersicht", display: "Display", battery: "Akku", zigbee: "Zigbee & MQTT" },
     sub: "Home Assistant auf diesem Gerät",
     ok: "Alles in Ordnung", upd: "Update verfügbar", off: "App antwortet nicht",
     battery: "Akku", charging: "lädt", discharging: "auf Akku", temp: "Akku-Temperatur", free: "Freier Speicher",
@@ -32,10 +32,21 @@ const TEXT = {
     users: "Benutzer", noUsers: "Noch kein Benutzer angelegt.", user: "Benutzername", pass: "Passwort (mind. 8 Zeichen)", addUser: "Benutzer speichern",
     mqttNeed: "Der MQTT-Server gehört zu Zigbee. Richte zuerst Zigbee ein (in der App über „ESP“).",
     saved: "Gespeichert", failed: "Das hat nicht geklappt", sent: "Erledigt",
+    guard: "Akkuschutz",
+    guardHint: "Ein Gerät, das dauerhaft am Ladegerät hängt, steht ständig bei 100 % – das lässt den Akku schnell altern und kann ihn aufblähen. Mit einer schaltbaren Steckdose oder einem USB-Relais am Ladegerät lädt HA-Pocket nur noch zwischen zwei Grenzen.",
+    guardOn: "Akkuschutz einschalten", guardEntity: "Steckdose am Ladegerät", guardSearch: "Schalter suchen (Name oder ID)",
+    guardLow: "Laden ab", guardHigh: "Laden bis", guardSave: "Speichern",
+    guardNow: "Akku jetzt", guardSwitch: "Steckdose",
+    phase: { off: "Akkuschutz ist aus", charging: "Lädt bis zur oberen Grenze", discharging: "Läuft auf Akku bis zur unteren Grenze",
+             holding: "Wartet", failsafe: "Akkustand unbekannt – zur Sicherheit wird geladen" },
+    problem: { switch_unavailable: "Die Steckdose ist gerade nicht erreichbar.",
+               on_not_charging: "Die Steckdose ist an, aber das Gerät lädt nicht. Ist es die richtige Steckdose?",
+               off_still_charging: "Die Steckdose ist aus, aber das Gerät lädt weiter. Hängt das Ladegerät woanders?" },
+    guardNote: "Sicherheit: Ist der Akkustand unbekannt oder die App nicht erreichbar, wird die Steckdose eingeschaltet. Manche Geräte haben zusätzlich einen eigenen Ladeschutz (z. B. Laden nur bis 60 %) – dann liegt die obere Grenze am besten darunter.",
     missing: "Die HA-Pocket-App antwortet nicht. Läuft Home Assistant in HA-Pocket?",
   },
   en: {
-    tabs: { overview: "Overview", display: "Display", zigbee: "Zigbee & MQTT" },
+    tabs: { overview: "Overview", display: "Display", battery: "Battery", zigbee: "Zigbee & MQTT" },
     sub: "Home Assistant on this device",
     ok: "All good", upd: "Update available", off: "App does not answer",
     battery: "Battery", charging: "charging", discharging: "on battery", temp: "Battery temperature", free: "Free storage",
@@ -61,6 +72,17 @@ const TEXT = {
     users: "Users", noUsers: "No user yet.", user: "User name", pass: "Password (8 characters min.)", addUser: "Save user",
     mqttNeed: "The MQTT server belongs to Zigbee. Set up Zigbee first (in the app via “ESP”).",
     saved: "Saved", failed: "That did not work", sent: "Done",
+    guard: "Battery protection",
+    guardHint: "A device that is always on the charger sits at 100 % all the time – that ages the battery quickly and can make it swell. With a switchable plug or USB relay on the charger, HA-Pocket only charges between two limits.",
+    guardOn: "Enable battery protection", guardEntity: "Plug on the charger", guardSearch: "Search switch (name or ID)",
+    guardLow: "Charge from", guardHigh: "Charge up to", guardSave: "Save",
+    guardNow: "Battery now", guardSwitch: "Plug",
+    phase: { off: "Battery protection is off", charging: "Charging up to the upper limit", discharging: "Running on battery down to the lower limit",
+             holding: "Waiting", failsafe: "Battery level unknown – charging to be safe" },
+    problem: { switch_unavailable: "The plug cannot be reached right now.",
+               on_not_charging: "The plug is on but the device is not charging. Is it the right plug?",
+               off_still_charging: "The plug is off but the device keeps charging. Is the charger plugged in elsewhere?" },
+    guardNote: "Safety: if the battery level is unknown or the app cannot be reached, the plug is switched on. Some devices also have their own charge protection (e.g. charging only up to 60 %) – then set the upper limit below that.",
     missing: "The HA-Pocket app does not answer. Is Home Assistant running inside HA-Pocket?",
   },
 };
@@ -228,6 +250,25 @@ class HaPocketPanel extends HTMLElement {
           </section>
         </div>
 
+        <div class="page" data-page="battery">
+          <section>
+            <h2><ha-icon icon="mdi:battery-heart-variant"></ha-icon>${t.guard}</h2><p class="hint">${t.guardHint}</p>
+            <div class="tiles" style="margin-bottom:8px">
+              ${tile("g-level", "mdi:battery", t.guardNow)}${tile("g-sw", "mdi:power-socket-de", t.guardSwitch)}
+            </div>
+            <p id="g-phase" style="margin:6px 0 2px;font-weight:500"></p>
+            <p class="bad" id="g-problem" hidden></p>
+            <div class="row first"><span>${t.guardOn}</span>${sw("g-on")}</div>
+            <div class="row"><label for="g-entity">${t.guardEntity}</label>
+              <input type="search" id="g-entity" list="switches" placeholder="${t.guardSearch}" style="flex:1 1 260px"></div>
+            <div class="row"><label for="g-low">${t.guardLow}</label><span style="flex:none"><input type="number" id="g-low" min="5" max="80" step="5" inputmode="numeric"> %</span></div>
+            <div class="row"><label for="g-high">${t.guardHigh}</label><span style="flex:none"><input type="number" id="g-high" min="20" max="100" step="5" inputmode="numeric"> %</span></div>
+            <div class="row"><span><small id="g-name"></small></span><button class="act" id="g-save">${t.guardSave}</button></div>
+            <p class="hint" style="margin:12px 0 0">${t.guardNote}</p>
+            <datalist id="switches"></datalist>
+          </section>
+        </div>
+
         <div class="page" data-page="zigbee">
           <section>
             <h2><ha-icon icon="mdi:zigbee"></ha-icon>${t.stick}</h2><p class="hint">${t.stickHint}</p>
@@ -294,6 +335,9 @@ class HaPocketPanel extends HTMLElement {
     this._$("#u-core-b").addEventListener("click", () => this._call("update", "install", "core_update", {}, t.sent));
     this._$("#u-app-b").addEventListener("click", () => this._call("update", "install", "app_update", {}, t.sent));
     this._$("#m-lan").addEventListener("change", (e) => this._mqttCall({ type: "hapocket/mqtt/set", lan: e.target.checked }));
+    this._$("#g-save").addEventListener("click", () => this._guardSave());
+    this._$("#g-on").addEventListener("change", () => this._guardSave());
+    this._$("#g-entity").addEventListener("input", () => this._guardName());
     this._$("#m-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const name = this._$("#m-name").value.trim(), password = this._$("#m-pass").value;
@@ -313,6 +357,7 @@ class HaPocketPanel extends HTMLElement {
     this._all("nav button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
     this._all(".page").forEach((p) => p.classList.toggle("on", p.dataset.page === tab));
     if (tab === "zigbee" && this._hass) this._mqttCall({ type: "hapocket/mqtt/get" }, true);
+    if (tab === "battery" && this._hass) this._guardLoad();
   }
 
   async _load() {
@@ -341,6 +386,15 @@ class HaPocketPanel extends HTMLElement {
     this._loaded = true;
     this._sync();
     if (this._tab === "zigbee") this._mqttCall({ type: "hapocket/mqtt/get" }, true);
+    const sws = this._$("#switches");
+    sws.innerHTML = "";
+    for (const s of states) {
+      if (!/^(switch|light|input_boolean)\./.test(s.entity_id) || this._ownIds().has(s.entity_id)) continue;
+      const o = document.createElement("option");
+      o.value = s.entity_id; o.label = s.attributes.friendly_name || s.entity_id;
+      sws.appendChild(o);
+    }
+    if (this._tab === "battery") this._guardLoad();
   }
 
   _state(key) { const id = this._ids?.[key]; return id ? this._hass.states[id] : undefined; }
@@ -477,6 +531,61 @@ class HaPocketPanel extends HTMLElement {
     }
     this._renderMqtt();
     return true;
+  }
+
+  // ---- Akkuschutz -------------------------------------------------------------------------------
+  _ownIds() { return new Set(Object.values(this._ids || {})); }
+
+  async _guardLoad() {
+    try { this._guard = await this._hass.callWS({ type: "hapocket/battery/get" }); this._guardFill(true); }
+    catch (err) { this._$("#g-phase").textContent = err?.message || this._t.missing; }
+    clearInterval(this._guardTimer);
+    this._guardTimer = setInterval(async () => {
+      if (this._tab !== "battery" || !this.isConnected) { clearInterval(this._guardTimer); return; }
+      try { this._guard = await this._hass.callWS({ type: "hapocket/battery/get" }); this._guardFill(false); } catch (e) { /* nächstes Mal */ }
+    }, 15000);
+  }
+
+  _guardName() {
+    const id = this._$("#g-entity").value.trim();
+    const s = id && this._hass.states[id];
+    const note = this._$("#g-name");
+    note.textContent = !id ? "" : s ? (s.attributes.friendly_name || id) : this._t.unknown;
+    note.className = id && !s ? "bad" : "";
+  }
+
+  // fields = true: auch die Eingabefelder füllen (nur beim Laden und nach dem Speichern)
+  _guardFill(fields) {
+    const t = this._t, g = this._guard;
+    if (!g) return;
+    if (fields) {
+      this._$("#g-on").checked = !!g.enabled;
+      this._$("#g-entity").value = g.entity || "";
+      this._$("#g-low").value = g.low; this._$("#g-high").value = g.high;
+      this._guardName();
+    }
+    this._$("#g-level").textContent = g.level == null ? "–" : `${g.level} %`;
+    this._$("#g-level-s").textContent = `${t.guardNow} · ${g.charging ? t.charging : t.discharging}`;
+    this._$("#g-level-ic").firstElementChild.setAttribute("icon", g.charging ? "mdi:battery-charging" : "mdi:battery");
+    const sw = g.switch_state;
+    this._$("#g-sw").textContent = !g.entity ? "–" : sw === "on" ? t.on : sw === "off" ? t.offS : "?";
+    this._$("#g-sw-ic").className = "ic " + (sw === "on" ? "good" : "");
+    this._$("#g-phase").textContent = t.phase[g.phase] || "";
+    const p = this._$("#g-problem");
+    p.hidden = !g.problem; p.textContent = g.problem ? t.problem[g.problem] || g.problem : "";
+  }
+
+  async _guardSave() {
+    const t = this._t;
+    const msg = {
+      type: "hapocket/battery/set",
+      enabled: this._$("#g-on").checked,
+      entity: this._$("#g-entity").value.trim(),
+      low: parseInt(this._$("#g-low").value, 10) || 30,
+      high: parseInt(this._$("#g-high").value, 10) || 80,
+    };
+    try { this._guard = await this._hass.callWS(msg); this._guardFill(true); this._toast(t.saved); }
+    catch (err) { this._toast(err?.message || t.failed); if (this._guard) this._$("#g-on").checked = !!this._guard.enabled; }
   }
 
   _renderMqtt() {

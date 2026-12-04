@@ -25,7 +25,10 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import API_URL, CONF_STANDBY_DATE, CONF_STANDBY_INFO, CONF_STANDBY_ITEMS, DOMAIN, TOKEN_FILE
+from .battery import ALLOWED_DOMAINS, BatteryGuard
+from .const import (
+    API_URL, CONF_BATTERY_GUARD, CONF_STANDBY_DATE, CONF_STANDBY_INFO, CONF_STANDBY_ITEMS, DOMAIN, TOKEN_FILE,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,7 +36,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT,
 ]
-PANEL_VERSION = "0.7.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.8.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -58,6 +61,7 @@ class PocketCoordinator(DataUpdateCoordinator[dict]):
         self._token: str | None = None
         self._info_sent: str | None = None
         self._unsub_info = None
+        self.battery_guard = BatteryGuard(hass, self)
 
     def _read_token(self) -> str:
         with open(self.hass.config.path(TOKEN_FILE), encoding="utf-8") as f:
@@ -260,6 +264,47 @@ async def _ws_mqtt_user(hass: HomeAssistant, connection: websocket_api.ActiveCon
     await _mqtt_call(hass, connection, msg, "POST", "/mqtt/user", params)
 
 
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/battery/get"})
+@websocket_api.require_admin
+@callback
+def _ws_battery_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    entry = _entry(hass)
+    if entry is None or getattr(entry, "runtime_data", None) is None:
+        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        return
+    connection.send_result(msg["id"], entry.runtime_data.battery_guard.status())
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/battery/set",
+    vol.Required("enabled"): bool,
+    vol.Optional("entity", default=""): str,
+    vol.Required("low"): vol.All(vol.Coerce(int), vol.Range(min=5, max=80)),
+    vol.Required("high"): vol.All(vol.Coerce(int), vol.Range(min=20, max=100)),
+})
+@websocket_api.require_admin
+@callback
+def _ws_battery_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    entry = _entry(hass)
+    if entry is None or getattr(entry, "runtime_data", None) is None:
+        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        return
+    entity = msg["entity"].strip()
+    if msg["high"] - msg["low"] < 10:
+        connection.send_error(msg["id"], "invalid_format", "Die obere Grenze muss mindestens 10 % über der unteren liegen.")
+        return
+    if msg["enabled"] and (entity.split(".")[0] not in ALLOWED_DOMAINS or hass.states.get(entity) is None):
+        connection.send_error(msg["id"], "invalid_format", "Bitte eine vorhandene schaltbare Steckdose wählen (Schalter).")
+        return
+    hass.config_entries.async_update_entry(entry, options={
+        **entry.options,
+        CONF_BATTERY_GUARD: {"enabled": msg["enabled"], "entity": entity, "low": msg["low"], "high": msg["high"]},
+    })
+    guard = entry.runtime_data.battery_guard
+    guard.async_evaluate()
+    connection.send_result(msg["id"], guard.status())
+
+
 async def _async_register_panel(hass: HomeAssistant) -> None:
     """Seite „HA-Pocket“ in der Seitenleiste (nur für Administratoren)."""
     if not hass.data.get(f"{DOMAIN}_static"):
@@ -272,6 +317,8 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_mqtt_get)
         websocket_api.async_register_command(hass, _ws_mqtt_set)
         websocket_api.async_register_command(hass, _ws_mqtt_user)
+        websocket_api.async_register_command(hass, _ws_battery_get)
+        websocket_api.async_register_command(hass, _ws_battery_set)
     if DOMAIN not in hass.data.get(frontend.DATA_PANELS, {}):
         await panel_custom.async_register_panel(
             hass,
@@ -295,6 +342,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception as err:  # noqa: BLE001 – die Seite ist ein Extra, der Rest soll trotzdem laufen
         _LOGGER.warning("Seite in der Seitenleiste konnte nicht angelegt werden: %s", err)
     coordinator.async_watch_standby_info()
+    entry.async_on_unload(coordinator.async_add_listener(coordinator.battery_guard.async_evaluate))
+    coordinator.battery_guard.async_evaluate()
     entry.async_on_unload(coordinator.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
@@ -303,6 +352,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
     # Kein Neuladen: nur neu hinhören und die Zeilen frisch übertragen
     entry.runtime_data.async_watch_standby_info()
+    entry.runtime_data.battery_guard.async_evaluate()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
