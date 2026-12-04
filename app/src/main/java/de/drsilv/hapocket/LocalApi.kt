@@ -166,6 +166,10 @@ class LocalApi(
             .put("standby_after", Screen.standbyAfterMin(ctx))
             .put("standby_style", Screen.standbyStyle(ctx))
             .put("standby_date", Screen.standbyDate(ctx))
+            .put("mqtt_available", Zigbee.enabled(paths))
+            .put("mqtt_lan", Zigbee.mqttLan(paths))
+            .put("mqtt_users", org.json.JSONArray(Zigbee.mqttUsers(paths)))
+            .put("mqtt_addresses", org.json.JSONArray(Zigbee.lanAddresses()))
     }
 
     // ---------------------------------------------------------------- kleiner HTTP-Server
@@ -263,6 +267,19 @@ class LocalApi(
                     query[k]?.let { java.net.URLDecoder.decode(it, "UTF-8").trim() }?.takeIf { it.isNotEmpty() }
                 })
                 reply(200, JSONObject().put("ok", true))
+            }
+            // MQTT im Netzwerk (Seite „HA-Pocket“ in Home Assistant): /mqtt/lan?on=1|0,
+            // /mqtt/user?name=…&password=… (anlegen/ändern), /mqtt/user?name=…&delete=1
+            method == "POST" && path == "/mqtt/lan" -> {
+                if (!Zigbee.enabled(paths)) { reply(409, JSONObject().put("error", "Zigbee ist noch nicht eingerichtet")); return }
+                Zigbee.setMqttLan(paths, query["on"] == "1")
+                reply(200, status())
+            }
+            method == "POST" && path == "/mqtt/user" -> {
+                val dec = { k: String -> query[k]?.let { java.net.URLDecoder.decode(it, "UTF-8") } }
+                val err = Zigbee.mqttUser(paths, dec("name")?.trim() ?: "", if (query["delete"] == "1") null else dec("password") ?: "")
+                if (err != null) { reply(409, JSONObject().put("error", err)); return }
+                reply(200, status())
             }
             else -> reply(404, JSONObject().put("error", "not found"))
         }

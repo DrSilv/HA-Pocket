@@ -33,7 +33,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT,
 ]
-PANEL_VERSION = "0.6.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.7.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -190,6 +190,76 @@ def _ws_standby_set(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     connection.send_result(msg["id"], {"ok": True})
 
 
+def _mqtt_view(status: dict) -> dict:
+    return {
+        "available": bool(status.get("mqtt_available")),
+        "lan": bool(status.get("mqtt_lan")),
+        "users": list(status.get("mqtt_users") or []),
+        "addresses": list(status.get("mqtt_addresses") or []),
+    }
+
+
+async def _mqtt_call(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict,
+                     method: str, path: str, params: dict | None = None) -> None:
+    """Gibt eine MQTT-Einstellung an die App weiter und antwortet mit dem neuen Stand."""
+    entry = _entry(hass)
+    if entry is None or getattr(entry, "runtime_data", None) is None:
+        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        return
+    coordinator: PocketCoordinator = entry.runtime_data
+    try:
+        if coordinator._token is None:  # noqa: SLF001
+            coordinator._token = await hass.async_add_executor_job(coordinator._read_token)  # noqa: SLF001
+        session = async_get_clientsession(hass)
+        async with session.request(
+            method, f"{API_URL}{path}", params=params,
+            headers={"Authorization": f"Bearer {coordinator._token}"},  # noqa: SLF001
+            timeout=aiohttp.ClientTimeout(total=30),
+        ) as resp:
+            body = await resp.json(content_type=None)
+            if resp.status != 200:
+                connection.send_error(msg["id"], "app_error", str(body.get("error") or f"HTTP {resp.status}"))
+                return
+    except Exception as err:  # noqa: BLE001
+        connection.send_error(msg["id"], "app_unreachable", f"HA-Pocket-App nicht erreichbar: {err}")
+        return
+    connection.send_result(msg["id"], _mqtt_view(body))
+    await coordinator.async_request_refresh()
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/mqtt/get"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_mqtt_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    await _mqtt_call(hass, connection, msg, "GET", "/status")
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/mqtt/set", vol.Required("lan"): bool})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_mqtt_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    await _mqtt_call(hass, connection, msg, "POST", "/mqtt/lan", {"on": int(msg["lan"])})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/mqtt/user",
+    vol.Required("name"): vol.All(str, vol.Length(min=1, max=64)),
+    vol.Optional("password"): vol.All(str, vol.Length(min=8, max=128)),
+    vol.Optional("delete", default=False): bool,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_mqtt_user(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    if msg["delete"]:
+        params = {"name": msg["name"], "delete": 1}
+    elif "password" in msg:
+        params = {"name": msg["name"], "password": msg["password"]}
+    else:
+        connection.send_error(msg["id"], "invalid_format", "Passwort fehlt")
+        return
+    await _mqtt_call(hass, connection, msg, "POST", "/mqtt/user", params)
+
+
 async def _async_register_panel(hass: HomeAssistant) -> None:
     """Seite „HA-Pocket“ in der Seitenleiste (nur für Administratoren)."""
     if not hass.data.get(f"{DOMAIN}_static"):
@@ -199,6 +269,9 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         )
         websocket_api.async_register_command(hass, _ws_standby_get)
         websocket_api.async_register_command(hass, _ws_standby_set)
+        websocket_api.async_register_command(hass, _ws_mqtt_get)
+        websocket_api.async_register_command(hass, _ws_mqtt_set)
+        websocket_api.async_register_command(hass, _ws_mqtt_user)
     if DOMAIN not in hass.data.get(frontend.DATA_PANELS, {}):
         await panel_custom.async_register_panel(
             hass,

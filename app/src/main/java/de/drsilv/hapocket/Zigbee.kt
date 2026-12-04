@@ -102,7 +102,9 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
 
         /** Benutzer anlegen/ändern (password != null) oder löschen. Rückgabe: Fehlertext oder null. */
         fun mqttUser(p: Paths, name: String, password: String?): String? {
-            if (!Regex("[A-Za-z0-9._-]{1,64}").matches(name)) return "Benutzername: nur Buchstaben, Ziffern, Punkt, Strich"
+            if (name.isEmpty()) return "Benutzername fehlt"
+            // Beim Löschen jeden vorhandenen Namen zulassen (ältere Einträge können Leerzeichen enthalten)
+            if (password != null && !Regex("[A-Za-z0-9._-]{1,64}").matches(name)) return "Benutzername: nur Buchstaben, Ziffern, Punkt, Strich"
             if (password != null && password.length < 8) return "Passwort: mindestens 8 Zeichen"
             if (!File(p.rootfs, "usr/bin/mosquitto_passwd").exists()) return "Mosquitto ist noch nicht installiert (zuerst Zigbee einrichten)"
             if (!passwd(p).exists()) { passwd(p).parentFile?.mkdirs(); passwd(p).writeText("") }
