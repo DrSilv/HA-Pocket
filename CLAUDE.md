@@ -294,3 +294,14 @@ Offene Fehler aus heute:
   von selbst nach (ohne tote Links), Einstellungen und Zigbee-Netz blieben.
 - App-Update 0.1.112 → 0.1.113 → 0.1.114 auf Android 10 bestätigt (angestoßen über `POST /app/update`,
   Nutzer tippt „Installieren“), HA startete danach von selbst. Antippen bleibt überall nötig.
+
+## 04.12.2026 – MQTT im Netzwerk: Listener nach WLAN-Abriss
+- **Fehler:** Nach einem kurzen WLAN-Abriss (13 s) lauschte Mosquitto nur noch auf 127.0.0.1 –
+  Android schließt Sockets, deren Adresse verschwindet, auch lauschende; Mosquitto merkt es nicht.
+  Die Einstellungsdatei war unverändert, der Abgleich schlug also nicht an.
+- **Abhilfe (0.1.115):** Der Wächter verbindet sich alle 2 min probeweise mit jeder WLAN-Adresse auf
+  Port 1883 und startet Mosquitto neu, wenn das scheitert. Nachgestellt mit `svc wifi disable/enable`:
+  Zugang nach knapp 1 min wieder da. Von einem zweiten Gerät im WLAN getestet: ohne Passwort und mit
+  falschem Passwort abgelehnt (CONNACK 5), mit Benutzer angenommen.
+- ZTE (Android 8.1) hatte noch 0.1.14 mit altem Schlüssel → nur Deinstallieren + Neuinstallation.
+  Beim Sperren des Displays trennt das ZTE kurz USB – adb über WLAN nehmen.
