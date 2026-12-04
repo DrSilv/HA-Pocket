@@ -332,3 +332,12 @@ Offene Fehler aus heute:
   Erweiterung lädt dabei nicht neu, sie hört nur neu hin und schickt die Zeilen an die App.
   Der Optionen-Dialog aus 0.5.0 ist wieder weg. Am Lenovo geprüft: Seite erscheint, lädt und speichert.
   Direkt nach dem Start von HA ist die Seite erst da, wenn die Erweiterung fertig geladen ist (~1 min).
+- **Seite „HA-Pocket“ ausgebaut (0.1.120, Erweiterung 0.7.0):** drei Bereiche – Übersicht (Kacheln aus
+  den Einträgen der Erweiterung, Updates mit „Installieren“, „Nach Updates suchen“), Display (Standby,
+  Vorschau im Tablet-Rahmen, Infos, Bildschirm an/aus, Helligkeit), Zigbee & MQTT (Funkstick,
+  Zigbee2MQTT neu starten, „MQTT im Netzwerk“ mit Adresse und Benutzern). MQTT läuft über neue
+  LocalApi-Wege `/mqtt/lan?on=`, `/mqtt/user?name=&password=` bzw. `&delete=1` (Status: `mqtt_available`,
+  `mqtt_lan`, `mqtt_users`, `mqtt_addresses`) und die WebSocket-Befehle `hapocket/mqtt/get|set|user`.
+  Fehlertexte der App (409) kommen bis in die Seite. Löschen geht auch für alte Namen mit Leerzeichen.
+  Vorab-Test ohne Bau: panel.js nach `/config/www` legen, im Browser per `import()` unter anderem
+  Element-Namen laden und mit dem echten `hass` einhängen.
