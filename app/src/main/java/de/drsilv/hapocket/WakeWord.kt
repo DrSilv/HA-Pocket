@@ -1,0 +1,202 @@
+package de.drsilv.hapocket
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.media.ToneGenerator
+import org.json.JSONObject
+import org.tensorflow.lite.DataType
+import org.tensorflow.lite.Interpreter
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.roundToInt
+
+/** Ton-Aufbereitung für das Weckwort (native Bibliothek, siehe app/src/main/cpp). */
+object MicroFrontend {
+    init { System.loadLibrary("microfrontend") }
+    @JvmStatic external fun nativeCreate(): Long
+    @JvmStatic external fun nativeProcess(handle: Long, samples: ShortArray, count: Int, out: FloatArray): Int
+    @JvmStatic external fun nativeDestroy(handle: Long)
+}
+
+/**
+ * Weckwort („Hey Jarvis“ …) direkt auf dem Gerät, ohne Internet.
+ *
+ * Mikrofon (16 kHz) → Ton-Aufbereitung (40 Merkmale alle 10 ms) → microWakeWord-Modell von ESPHome
+ * (TensorFlow Lite). Das Modell liefert alle 30 ms eine Wahrscheinlichkeit; liegt der Mittelwert
+ * der letzten Fenster über der Schwelle aus der Modell-Beschreibung, gilt das Weckwort als erkannt.
+ *
+ * Standardmäßig aus. Läuft im Vordergrund-Dienst der App (HaService), also auch bei dunklem Bildschirm.
+ */
+object WakeWord {
+    private const val PREFS = "hapocket"
+    private const val RATE = 16000
+    private const val STEP = 160           // 10 ms
+    private const val FEATURES = 40
+    private const val WARMUP = 100         // erste Durchläufe (~3 s) nicht werten: Modell schwingt ein
+    private const val COOLDOWN_MS = 2500L
+
+    @Volatile var running = false; private set
+    @Volatile var lastDetected = 0L; private set
+    @Volatile var lastError: String? = null; private set
+    @Volatile private var stopping = false
+    private var thread: Thread? = null
+    /** Wird bei jeder Erkennung aufgerufen (Hintergrund-Thread). */
+    @Volatile var onDetected: ((String) -> Unit)? = null
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    fun enabled(ctx: Context): Boolean = prefs(ctx).getBoolean("wakeword", false)
+    fun model(ctx: Context): String = prefs(ctx).getString("wakeword_model", "hey_jarvis") ?: "hey_jarvis"
+    fun hasMic(ctx: Context): Boolean =
+        ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    fun models(ctx: Context): List<String> = try {
+        (ctx.assets.list("wakeword") ?: emptyArray()).filter { it.endsWith(".tflite") }.map { it.removeSuffix(".tflite") }.sorted()
+    } catch (_: Exception) { emptyList() }
+
+    fun configure(ctx: Context, on: Boolean?, model: String?) {
+        prefs(ctx).edit().apply {
+            on?.let { putBoolean("wakeword", it) }
+            model?.let { if (it in models(ctx)) putString("wakeword_model", it) }
+        }.apply()
+        stop()
+        if (enabled(ctx)) start(ctx)
+    }
+
+    @Synchronized fun start(ctx: Context) {
+        val app = ctx.applicationContext
+        if (running || !enabled(app)) return
+        if (!hasMic(app)) {
+            lastError = "Mikrofon nicht erlaubt"
+            AppLog.i("Weckwort: Mikrofon ist nicht erlaubt – in der App einmal freigeben")
+            return
+        }
+        stopping = false
+        running = true
+        thread = Thread({
+            try { listen(app) } catch (e: Throwable) {
+                lastError = e.message ?: e.javaClass.simpleName
+                AppLog.e("Weckwort: Fehler", e)
+            } finally { running = false }
+        }, "wakeword").apply { isDaemon = true; start() }
+    }
+
+    @Synchronized fun stop() {
+        if (!running) return
+        stopping = true
+        try { thread?.join(3000) } catch (_: InterruptedException) {}
+        thread = null
+    }
+
+    private fun listen(ctx: Context) {
+        val name = model(ctx)
+        val meta = JSONObject(ctx.assets.open("wakeword/$name.json").use { it.readBytes().toString(Charsets.UTF_8) })
+        val label = meta.optString("wake_word", name)
+        val micro = meta.getJSONObject("micro")
+        val cutoff = micro.optDouble("probability_cutoff", 0.97).toFloat()
+        val window = micro.optInt("sliding_window_size", 5).coerceAtLeast(1)
+
+        val bytes = ctx.assets.open("wakeword/$name.tflite").use { it.readBytes() }
+        val modelBuf = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).apply { put(bytes); rewind() }
+        val interp = Interpreter(modelBuf, Interpreter.Options().setNumThreads(1))
+        val frontend = MicroFrontend.nativeCreate()
+        if (frontend == 0L) throw IllegalStateException("Ton-Aufbereitung ließ sich nicht starten")
+
+        val minBuf = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val rec = AudioRecord(
+            MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE,
+            AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, RATE), // 0,5 s Puffer
+        )
+        try {
+            if (rec.state != AudioRecord.STATE_INITIALIZED) throw IllegalStateException("Mikrofon ließ sich nicht öffnen")
+            interp.allocateTensors()
+            val inT = interp.getInputTensor(0)
+            val outT = interp.getOutputTensor(0)
+            val shape = inT.shape()                               // [1, Schritte, 40]
+            val frames = if (shape.size == 3) shape[1] else 1
+            if (shape.last() != FEATURES) throw IllegalStateException("Modell erwartet ${shape.last()} Merkmale statt $FEATURES")
+            val inQ = inT.quantizationParams()
+            val outQ = outT.quantizationParams()
+            val inFloat = inT.dataType() == DataType.FLOAT32
+            val input = ByteBuffer.allocateDirect(inT.numBytes()).order(ByteOrder.nativeOrder())
+            val output = ByteBuffer.allocateDirect(outT.numBytes()).order(ByteOrder.nativeOrder())
+
+            rec.startRecording()
+            if (rec.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IllegalStateException("Mikrofon ist belegt")
+            lastError = null
+            AppLog.i("Weckwort: höre auf „$label“ (Schwelle ${(cutoff * 100).roundToInt()} %)")
+
+            val pcm = ShortArray(STEP)
+            val feat = FloatArray(FEATURES)
+            val recent = FloatArray(window)
+            var recentN = 0; var recentPos = 0
+            var have = 0; var runs = 0
+            var quietUntil = 0L
+            var peak = 0; var best = 0f
+            var statsAt = System.currentTimeMillis() + 60_000
+
+            while (!stopping) {
+                var got = 0
+                while (got < STEP && !stopping) {
+                    val n = rec.read(pcm, got, STEP - got)
+                    if (n < 0) throw IllegalStateException("Mikrofon liefert nichts mehr (Code $n)")
+                    got += n
+                }
+                if (stopping) break
+                for (s in pcm) { val a = if (s < 0) -s.toInt() else s.toInt(); if (a > peak) peak = a }
+
+                if (MicroFrontend.nativeProcess(frontend, pcm, STEP, feat) != FEATURES) continue
+                for (f in feat) {
+                    if (inFloat) input.putFloat(f)
+                    else input.put((f / inQ.scale + inQ.zeroPoint).roundToInt().coerceIn(-128, 127).toByte())
+                }
+                if (++have < frames) continue
+                have = 0
+                input.rewind(); output.rewind()
+                interp.run(input, output)
+                input.rewind(); output.rewind()
+                val p = when (outT.dataType()) {
+                    DataType.FLOAT32 -> output.float
+                    DataType.UINT8 -> ((output.get().toInt() and 0xFF) - outQ.zeroPoint) * outQ.scale
+                    else -> (output.get().toInt() - outQ.zeroPoint) * outQ.scale
+                }
+                if (++runs <= WARMUP) continue
+                if (p > best) best = p
+                recent[recentPos] = p; recentPos = (recentPos + 1) % window; if (recentN < window) recentN++
+
+                val now = System.currentTimeMillis()
+                if (recentN == window && now >= quietUntil && recent.average() > cutoff) {
+                    quietUntil = now + COOLDOWN_MS
+                    recentN = 0
+                    lastDetected = now
+                    AppLog.i("Weckwort erkannt: „$label“ (${(p * 100).roundToInt()} %)")
+                    try { onDetected?.invoke(label) } catch (e: Exception) { AppLog.e("Weckwort: Reaktion fehlgeschlagen", e) }
+                }
+                if (now >= statsAt) {
+                    statsAt = now + 60_000
+                    AppLog.i("Weckwort: höre zu – lautester Ton ${peak * 100 / 32768} %, höchste Übereinstimmung ${(best * 100).roundToInt()} %")
+                    peak = 0; best = 0f
+                }
+            }
+        } finally {
+            try { rec.stop() } catch (_: Exception) {}
+            rec.release()
+            MicroFrontend.nativeDestroy(frontend)
+            interp.close()
+            AppLog.i("Weckwort: hört nicht mehr zu")
+        }
+    }
+
+    /** Kurzer Ton als Rückmeldung „ich höre“. */
+    fun beep() {
+        try {
+            val tg = ToneGenerator(AudioManager.STREAM_MUSIC, 70)
+            tg.startTone(ToneGenerator.TONE_PROP_ACK, 180)
+            Thread({ Thread.sleep(400); tg.release() }, "wakeword-beep").start()
+        } catch (_: Exception) {}
+    }
+}

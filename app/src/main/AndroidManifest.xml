@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Weckwort (standardmäßig aus): hört nur auf dem Gerät mit, es wird nichts aufgezeichnet oder gesendet -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Bluetooth LE zum ESP32-C6 (Zigbee). Verbindung nur zu bekannter Adresse, kein Suchen. -->
     <uses-permission android:name="android.permission.BLUETOOTH" />

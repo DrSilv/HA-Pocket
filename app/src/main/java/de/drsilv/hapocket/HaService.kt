@@ -74,6 +74,9 @@ class HaService : Service() {
             onRestartZigbee = { zigbee?.restartZ2m() },
             updateRunning = { updating },
         ).also { it.start() }
+        // Weckwort (standardmäßig aus): Bildschirm wecken und kurz piepen – die Sprachantwort folgt später
+        WakeWord.onDetected = { _ -> Screen.turnOn(applicationContext); WakeWord.beep() }
+        WakeWord.start(applicationContext)
     }
 
     private var api: LocalApi? = null
@@ -278,6 +281,7 @@ class HaService : Service() {
 
     override fun onDestroy() {
         try { api?.stop() } catch (_: Exception) {}
+        try { WakeWord.stop() } catch (_: Exception) {}
         AppLog.unlistenStatus(statusListener)
         releaseLocks()
         super.onDestroy()

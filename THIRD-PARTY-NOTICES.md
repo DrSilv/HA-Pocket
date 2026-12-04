@@ -15,6 +15,10 @@ come from others and keep their own licenses.
 | **libandroid-shmem** | BSD-3-Clause | https://github.com/termux/libandroid-shmem |
 | **Apache Commons Compress** | Apache-2.0 | https://commons.apache.org/proper/commons-compress/ |
 | **zstd-jni** (enthält Zstandard) | BSD-2-Clause | https://github.com/luben/zstd-jni |
+| **TensorFlow Lite** (führt die Weckwort-Modelle aus) | Apache-2.0 | https://github.com/tensorflow/tensorflow |
+| **Ton-Aufbereitung „micro frontend“** aus TensorFlow Lite Micro, gebündelt von pymicro-features (`libmicrofrontend.so`) | Apache-2.0 | https://github.com/rhasspy/pymicro-features |
+| ↳ darin: **KISS FFT** | BSD-3-Clause | https://github.com/mborgerding/kissfft |
+| **Weckwort-Modelle** (microWakeWord: „Hey Jarvis“, „Okay Nabu“, „Hey Mycroft“) | Apache-2.0 | https://github.com/esphome/micro-wake-word-models |
 | **Zigbee-Firmware für den ESP32-C6** (`zigbee-c6-factory.bin`), Quelltext in `firmware/` | MIT (Grundlage: esp-coordinator) | https://github.com/tostmann/esp-coordinator – siehe `firmware/LICENSE`, `firmware/HERKUNFT.md` |
 | ↳ darin: ESP-IDF, NimBLE, Mbed TLS | Apache-2.0 | https://github.com/espressif/esp-idf |
 | ↳ darin: esp-zigbee-lib, esp-zboss-lib (nur als Binärbibliothek) | Espressif-Lizenz für ZBOSS/Zigbee-SDK | https://github.com/espressif/esp-zigbee-sdk, https://github.com/espressif/esp-zboss-lib |

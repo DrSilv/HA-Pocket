@@ -170,6 +170,13 @@ class LocalApi(
             .put("mqtt_lan", Zigbee.mqttLan(paths))
             .put("mqtt_users", org.json.JSONArray(Zigbee.mqttUsers(paths)))
             .put("mqtt_addresses", org.json.JSONArray(Zigbee.lanAddresses()))
+            .put("wakeword", WakeWord.enabled(ctx))
+            .put("wakeword_running", WakeWord.running)
+            .put("wakeword_model", WakeWord.model(ctx))
+            .put("wakeword_models", org.json.JSONArray(WakeWord.models(ctx)))
+            .put("wakeword_mic", WakeWord.hasMic(ctx))
+            .put("wakeword_error", WakeWord.lastError ?: JSONObject.NULL)
+            .put("wakeword_last", if (WakeWord.lastDetected > 0) WakeWord.lastDetected / 1000 else JSONObject.NULL)
     }
 
     // ---------------------------------------------------------------- kleiner HTTP-Server
@@ -270,6 +277,12 @@ class LocalApi(
             }
             // MQTT im Netzwerk (Seite „HA-Pocket“ in Home Assistant): /mqtt/lan?on=1|0,
             // /mqtt/user?name=…&password=… (anlegen/ändern), /mqtt/user?name=…&delete=1
+            // Weckwort: /wakeword?on=1|0&model=hey_jarvis
+            method == "POST" && path == "/wakeword" -> {
+                WakeWord.configure(ctx, query["on"]?.let { it == "1" }, query["model"])
+                Thread.sleep(300)
+                reply(200, status())
+            }
             method == "POST" && path == "/mqtt/lan" -> {
                 if (!Zigbee.enabled(paths)) { reply(409, JSONObject().put("error", "Zigbee ist noch nicht eingerichtet")); return }
                 Zigbee.setMqttLan(paths, query["on"] == "1")

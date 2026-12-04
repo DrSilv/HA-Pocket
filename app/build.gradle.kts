@@ -21,6 +21,15 @@ android {
         versionCode = buildNo
         versionName = "0.1.$buildNo"
         ndk { abiFilters += listOf("arm64-v8a") }
+        // Weckwort: kleine native Bibliothek für die Ton-Aufbereitung (Quellen: scripts/fetch-wakeword.sh)
+        externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=c++_static") } }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     signingConfigs {
@@ -76,5 +85,7 @@ kotlin {
 dependencies {
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("com.github.luben:zstd-jni:1.5.6-10@aar")
+    // Weckwort: führt die microWakeWord-Modelle aus
+    implementation("org.tensorflow:tensorflow-lite:2.16.1")
     testImplementation("junit:junit:4.13.2")
 }

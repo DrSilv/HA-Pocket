@@ -15,3 +15,7 @@ app/src/main/assets/licenses/
 *.keystore
 *.jks
 *.p12
+# Weckwort: Quellen und Modelle holt scripts/fetch-wakeword.sh
+app/src/main/cpp/third_party/
+app/src/main/assets/wakeword/
+app/.cxx/

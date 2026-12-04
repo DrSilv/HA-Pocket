@@ -36,6 +36,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq patchelf
           ./scripts/fetch-proot.sh
 
+      - name: Weckwort-Bausteine holen
+        run: ./scripts/fetch-wakeword.sh
+
       # Firmware für den ESP32-C6: nur neu bauen, wenn sich firmware/ geändert hat
       - name: Firmware aus dem Zwischenspeicher
         id: fwcache
