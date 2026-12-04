@@ -305,3 +305,7 @@ Offene Fehler aus heute:
   falschem Passwort abgelehnt (CONNACK 5), mit Benutzer angenommen.
 - ZTE (Android 8.1) hatte noch 0.1.14 mit altem Schlüssel → nur Deinstallieren + Neuinstallation.
   Beim Sperren des Displays trennt das ZTE kurz USB – adb über WLAN nehmen.
+- **Zweitgerät als Reserve getestet (04.12.):** Schlüssel (`files/zigbee-key.bin`), `files/zigbee-ble.txt`
+  und `/config/zigbee2mqtt` auf ein zweites Gerät kopiert (Android 8.1). Erstes Gerät gestoppt → das
+  zweite verbindet sich mit demselben C6, Z2M meldet „started (resumed)“, das Netz bleibt. Zurück
+  genauso. Nie beide gleichzeitig laufen lassen (der C6 nimmt eine Verbindung).
