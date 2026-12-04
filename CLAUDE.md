@@ -350,3 +350,8 @@ Offene Fehler aus heute:
   Am Lenovo mit einem Probe-Schalter geprüft: an bei „Laden ab“ über dem Akkustand, aus bei „Laden bis“
   darunter, zu enge Grenzen werden abgelehnt. **Nicht geprüft:** echte Steckdose am Ladegerät, die
   Warnung nach 5 min, Verhalten bei nicht erreichbarer Steckdose über längere Zeit.
+- **Release-Text:** kommt bei jedem Bau aus `docs/NEUIGKEITEN.md` (`gh release create … --notes-file`).
+  Bei neuen Funktionen dort nachtragen. Bilder im README (`docs/img/seite-*.jpg`, `page-*.jpg`) zeigen
+  Beispieldaten: panel.js im Browser unter anderem Element-Namen laden und mit einem erfundenen
+  `hass`-Objekt einhängen – keine echten Installationen fotografieren. `[skip ci]` im Commit-Text
+  verhindert einen Bau, wenn nur Workflow/Doku geändert wurden.
