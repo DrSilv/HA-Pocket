@@ -309,3 +309,17 @@ Offene Fehler aus heute:
   und `/config/zigbee2mqtt` auf ein zweites Gerät kopiert (Android 8.1). Erstes Gerät gestoppt → das
   zweite verbindet sich mit demselben C6, Z2M meldet „started (resumed)“, das Netz bleibt. Zurück
   genauso. Nie beide gleichzeitig laufen lassen (der C6 nimmt eine Verbindung).
+
+## 04.12.2026 abends – Standby im Panel-Modus (0.1.117)
+- **Standby** (`Screen.kt`, `MainActivity`): schwarze Fläche über dem Panel bei Fensterhelligkeit 0.01,
+  wahlweise stark gedimmte Uhr + Datum + bis zu 3 Infozeilen (wandert jede Minute gegen Einbrennen).
+  Antippen weckt. Der Bildschirm bleibt dabei technisch an (`FLAG_KEEP_SCREEN_ON`), sonst käme keine
+  Berührung an. Automatisch nach X Minuten ohne Berührung (`onUserInteraction`), nur im Panel-Modus.
+- LocalApi: `POST /standby?on=`, `/standby/config?auto=&after=&style=clock|black`,
+  `/standby/info?l1=&l2=&l3=`; Status: `standby`, `standby_auto`, `standby_after`, `standby_style`.
+- Erweiterung 0.5.0: Schalter „Standby“ und „Standby automatisch“, Zahl „Standby nach“, Auswahl
+  „Standby-Anzeige“; unter „Konfigurieren“ bis zu 3 Einträge für die Infozeilen (die Erweiterung
+  schickt bei jeder Zustandsänderung „Name: Wert Einheit“ an die App). „Bildschirm an“ weckt auch.
+- Geprüft: Einträge in HA da, Einstellungen und Infozeilen kommen in der App an.
+  **Noch nicht am Gerät gesehen:** Standby-Bild, Aufwecken per Antippen, Helligkeit.
+- Geplant danach: Weckwort (microWakeWord in der App, Sprach-Satellit über die Erweiterung).
