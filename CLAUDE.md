@@ -355,3 +355,18 @@ Offene Fehler aus heute:
   Beispieldaten: panel.js im Browser unter anderem Element-Namen laden und mit einem erfundenen
   `hass`-Objekt einhängen – keine echten Installationen fotografieren. `[skip ci]` im Commit-Text
   verhindert einen Bau, wenn nur Workflow/Doku geändert wurden.
+
+## 05.12.2026 nachts – Weckwort, Schritt 1 (0.1.124)
+- **Erkennung auf dem Gerät läuft** (`WakeWord.kt`): Mikrofon 16 kHz → `libmicrofrontend.so` (TensorFlow
+  Lite Micro „micro frontend“ aus rhasspy/pymicro-features, per NDK/CMake gebaut, `app/src/main/cpp`) →
+  microWakeWord-Modell von ESPHome (v2, TensorFlow Lite 2.16.1). Je 3 Merkmal-Rahmen ein Durchlauf,
+  Schwelle und Fenster aus der Modell-JSON. `scripts/fetch-wakeword.sh` holt Quellen und Modelle
+  (feste Stände). Am Lenovo (Android 10) bestätigt: „Weckwort erkannt: Hey Jarvis (100 %)“.
+- Standardmäßig **aus**. Einschalten vorerst über LocalApi `POST /wakeword?on=1&model=…&source=…&gain=…`;
+  Mikrofon-Erlaubnis fragt die App beim Öffnen (wenn eingeschaltet). Bei Erkennung: Protokoll,
+  Bildschirm an, kurzer Ton. Jede Minute steht der Pegel und die höchste Übereinstimmung im Protokoll.
+- **Wichtig – `jniLibs.keepDebugSymbols += "**/*.so"`:** Seit es einen nativen Baustein gibt, „strippt“
+  der Bau sonst alle lib*.so, auch proot und seinen Lader → alles im Linux stürzt mit Code 139 ab
+  (0.1.122 war so ~10 min online). Nie entfernen.
+- **Offen (Schritt 2):** Sprach-Satellit über die Erweiterung (Ton an HA, Antwort abspielen), Reiter
+  „Sprache“ auf der HA-Pocket-Seite, eigenes Weckwort.
