@@ -51,6 +51,10 @@ object WakeWord {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun enabled(ctx: Context): Boolean = prefs(ctx).getBoolean("wakeword", false)
     fun model(ctx: Context): String = prefs(ctx).getString("wakeword_model", "hey_jarvis") ?: "hey_jarvis"
+    /** Aufnahme-Art von Android (MediaRecorder.AudioSource): 6 = Spracherkennung, 1 = Mikrofon, 5 = Camcorder, 9 = unbearbeitet. */
+    fun source(ctx: Context): Int = prefs(ctx).getInt("wakeword_source", MediaRecorder.AudioSource.VOICE_RECOGNITION)
+    /** Verstärkung des Tons vor der Erkennung (1 = unverändert). */
+    fun gain(ctx: Context): Float = prefs(ctx).getFloat("wakeword_gain", 1f)
     fun hasMic(ctx: Context): Boolean =
         ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
@@ -58,12 +62,15 @@ object WakeWord {
         (ctx.assets.list("wakeword") ?: emptyArray()).filter { it.endsWith(".tflite") }.map { it.removeSuffix(".tflite") }.sorted()
     } catch (_: Exception) { emptyList() }
 
-    fun configure(ctx: Context, on: Boolean?, model: String?) {
+    fun configure(ctx: Context, on: Boolean?, model: String?, source: Int? = null, gain: Float? = null) {
         prefs(ctx).edit().apply {
             on?.let { putBoolean("wakeword", it) }
             model?.let { if (it in models(ctx)) putString("wakeword_model", it) }
+            source?.let { if (it in 0..10) putInt("wakeword_source", it) }
+            gain?.let { putFloat("wakeword_gain", it.coerceIn(0.5f, 32f)) }
         }.apply()
         stop()
+        if (enabled(ctx) && !hasMic(ctx)) Screen.askMic()   // Abfrage erscheint, wenn die App offen ist
         if (enabled(ctx)) start(ctx)
     }
 
@@ -108,7 +115,7 @@ object WakeWord {
 
         val minBuf = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE,
+            source(ctx), RATE,
             AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, RATE), // 0,5 s Puffer
         )
         try {
@@ -128,7 +135,8 @@ object WakeWord {
             rec.startRecording()
             if (rec.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IllegalStateException("Mikrofon ist belegt")
             lastError = null
-            AppLog.i("Weckwort: höre auf „$label“ (Schwelle ${(cutoff * 100).roundToInt()} %)")
+            val gain = gain(ctx)
+            AppLog.i("Weckwort: höre auf „$label“ (Schwelle ${(cutoff * 100).roundToInt()} %, Aufnahme-Art ${source(ctx)}, Verstärkung $gain)")
 
             val pcm = ShortArray(STEP)
             val feat = FloatArray(FEATURES)
@@ -136,8 +144,8 @@ object WakeWord {
             var recentN = 0; var recentPos = 0
             var have = 0; var runs = 0
             var quietUntil = 0L
-            var peak = 0; var best = 0f
-            var statsAt = System.currentTimeMillis() + 60_000
+            var peak = 0; var best = 0f; var sum = 0L; var count = 0L
+            var statsAt = System.currentTimeMillis() + 15_000   // erster Bericht früh, danach jede Minute
 
             while (!stopping) {
                 var got = 0
@@ -147,7 +155,13 @@ object WakeWord {
                     got += n
                 }
                 if (stopping) break
-                for (s in pcm) { val a = if (s < 0) -s.toInt() else s.toInt(); if (a > peak) peak = a }
+                for (i in pcm.indices) {
+                    var v = pcm[i].toInt()
+                    if (gain != 1f) { v = (v * gain).toInt().coerceIn(-32768, 32767); pcm[i] = v.toShort() }
+                    val a = if (v < 0) -v else v
+                    if (a > peak) peak = a
+                    sum += a; count++
+                }
 
                 if (MicroFrontend.nativeProcess(frontend, pcm, STEP, feat) != FEATURES) continue
                 for (f in feat) {
@@ -178,8 +192,9 @@ object WakeWord {
                 }
                 if (now >= statsAt) {
                     statsAt = now + 60_000
-                    AppLog.i("Weckwort: höre zu – lautester Ton ${peak * 100 / 32768} %, höchste Übereinstimmung ${(best * 100).roundToInt()} %")
-                    peak = 0; best = 0f
+                    AppLog.i("Weckwort: höre zu – lautester Ton $peak von 32768, im Mittel ${if (count > 0) sum / count else 0}, " +
+                        "höchste Übereinstimmung ${(best * 100).roundToInt()} %")
+                    peak = 0; best = 0f; sum = 0; count = 0
                 }
             }
         } finally {

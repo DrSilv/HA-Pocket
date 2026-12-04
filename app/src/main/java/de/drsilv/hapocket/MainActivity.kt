@@ -187,6 +187,7 @@ class MainActivity : Activity() {
         if (savedInstanceState == null && OnboardingActivity.shouldShow(this)) OnboardingActivity.start(this)
         else askBatteryExemption(force = false)
         askBluetooth()
+        askMic()
         offerAppUpdate(fromNotification = intent?.getBooleanExtra("app_update", false) == true)
     }
 
@@ -291,6 +292,20 @@ class MainActivity : Activity() {
     }
 
     /** Android 12+: Bluetooth zum ESP braucht die Erlaubnis „Geräte in der Nähe“. */
+    /** Weckwort eingeschaltet, aber Mikrofon noch nicht erlaubt → Android fragen. */
+    fun askMic() {
+        if (!WakeWord.enabled(this) || WakeWord.hasMic(this)) return
+        requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 3)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 3) {
+            if (WakeWord.hasMic(this)) WakeWord.start(applicationContext)
+            else AppLog.i("Weckwort: ohne Mikrofon-Erlaubnis kann die App nicht zuhören")
+        }
+    }
+
     private fun askBluetooth() {
         if (android.os.Build.VERSION.SDK_INT < 31) return
         val perm = "android.permission.BLUETOOTH_CONNECT"

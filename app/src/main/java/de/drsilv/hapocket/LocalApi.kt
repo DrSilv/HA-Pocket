@@ -279,7 +279,8 @@ class LocalApi(
             // /mqtt/user?name=…&password=… (anlegen/ändern), /mqtt/user?name=…&delete=1
             // Weckwort: /wakeword?on=1|0&model=hey_jarvis
             method == "POST" && path == "/wakeword" -> {
-                WakeWord.configure(ctx, query["on"]?.let { it == "1" }, query["model"])
+                WakeWord.configure(ctx, query["on"]?.let { it == "1" }, query["model"],
+                    query["source"]?.toIntOrNull(), query["gain"]?.toFloatOrNull())
                 Thread.sleep(300)
                 reply(200, status())
             }
