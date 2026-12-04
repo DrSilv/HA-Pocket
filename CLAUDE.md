@@ -323,3 +323,12 @@ Offene Fehler aus heute:
 - Geprüft: Einträge in HA da, Einstellungen und Infozeilen kommen in der App an.
   **Noch nicht am Gerät gesehen:** Standby-Bild, Aufwecken per Antippen, Helligkeit.
 - Geplant danach: Weckwort (microWakeWord in der App, Sprach-Satellit über die Erweiterung).
+- **Seite „HA-Pocket“ in der Seitenleiste (0.1.119, Erweiterung 0.6.0):** `assets/hapocket/frontend/panel.js`
+  (ein Web-Baustein ohne nachzuladende HA-Bausteine), angemeldet über `panel_custom` + statischen Pfad
+  `/hapocket_static`; nur für Administratoren. Darauf: Vorschau, Standby-Einstellungen (schalten die
+  vorhandenen Einträge der Erweiterung), Datum an/aus und bis zu 3 Infos mit freier Beschriftung
+  (ohne Beschriftung steht nur der Wert da). Gespeichert wird über die WebSocket-Befehle
+  `hapocket/standby/get|set` in den Optionen des Eintrags (`standby_items`, `standby_date`); die
+  Erweiterung lädt dabei nicht neu, sie hört nur neu hin und schickt die Zeilen an die App.
+  Der Optionen-Dialog aus 0.5.0 ist wieder weg. Am Lenovo geprüft: Seite erscheint, lädt und speichert.
+  Direkt nach dem Start von HA ist die Seite erst da, wenn die Erweiterung fertig geladen ist (~1 min).
