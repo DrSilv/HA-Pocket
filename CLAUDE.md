@@ -341,3 +341,12 @@ Offene Fehler aus heute:
   Fehlertexte der App (409) kommen bis in die Seite. Löschen geht auch für alte Namen mit Leerzeichen.
   Vorab-Test ohne Bau: panel.js nach `/config/www` legen, im Browser per `import()` unter anderem
   Element-Namen laden und mit dem echten `hass` einhängen.
+- **Akkuschutz (0.1.121, Erweiterung 0.8.0, `battery.py`):** Reiter „Akku“ auf der HA-Pocket-Seite. Gewählt
+  wird ein Schalter (switch/light/input_boolean) am Ladegerät plus „Laden ab“/„Laden bis“. Die
+  Erweiterung prüft nach jedem Statusabruf (30 s): Akku ≤ unten → an, ≥ oben → aus, dazwischen
+  unverändert; Akkustand unbekannt oder App weg → an. Höchstens ein Schaltvorgang je 60 s. Passt das
+  Laden 5 min lang nicht zur Steckdose, gibt es eine Warnung (Seite + Benachrichtigung in HA).
+  Einstellungen in den Optionen des Eintrags (`battery_guard`), Befehle `hapocket/battery/get|set`.
+  Am Lenovo mit einem Probe-Schalter geprüft: an bei „Laden ab“ über dem Akkustand, aus bei „Laden bis“
+  darunter, zu enge Grenzen werden abgelehnt. **Nicht geprüft:** echte Steckdose am Ladegerät, die
+  Warnung nach 5 min, Verhalten bei nicht erreichbarer Steckdose über längere Zeit.
