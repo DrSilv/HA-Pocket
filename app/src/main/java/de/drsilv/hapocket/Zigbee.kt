@@ -59,6 +59,10 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                 .filterIsInstance<java.net.Inet4Address>().map { it.hostAddress ?: "" }.filter { it.isNotEmpty() }.sorted()
         } catch (_: Exception) { emptyList() }
 
+        private fun portOpen(ip: String): Boolean = try {
+            java.net.Socket().use { it.connect(java.net.InetSocketAddress(ip, 1883), 3000) }; true
+        } catch (_: Exception) { false }
+
         fun mqttUsers(p: Paths): List<String> = try {
             passwd(p).readLines().mapNotNull { it.substringBefore(':', "").ifEmpty { null } }
         } catch (_: Exception) { emptyList() }
@@ -145,9 +149,21 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                 // andere Adresse → regelmäßig abgleichen und Mosquitto bei Änderung neu starten
                 lanWatch = Thread({
                     try {
+                        var round = 0
                         while (!stopping) {
                             Thread.sleep(30_000)
-                            if (!stopping && syncLanConf(paths)) Procs.stop(isMosquitto)
+                            if (stopping) break
+                            if (syncLanConf(paths)) { Procs.stop(isMosquitto); continue }
+                            // Android schließt lauschende Verbindungen, sobald ihre Adresse kurz weg ist
+                            // (WLAN neu verbunden) – Mosquitto merkt das nicht. Also nachsehen, ob der
+                            // Zugang im WLAN wirklich noch antwortet (04.12. am Lenovo gefunden).
+                            // Nur alle 2 min: jede Probe steht als Verbindung im Mosquitto-Protokoll.
+                            if (++round % 4 != 0) continue
+                            val dead = if (mqttLan(paths)) lanAddresses().filter { !portOpen(it) } else emptyList()
+                            if (dead.isNotEmpty() && Procs.find(isMosquitto).isNotEmpty()) {
+                                AppLog.i("MQTT im Netzwerk: Zugang unter ${dead.joinToString()} war weg (WLAN neu verbunden?) – Mosquitto wird neu gestartet")
+                                Procs.stop(isMosquitto)
+                            }
                         }
                     } catch (_: InterruptedException) {}
                 }, "mqtt-lan").apply { isDaemon = true; start() }
