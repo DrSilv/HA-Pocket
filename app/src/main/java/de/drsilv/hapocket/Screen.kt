@@ -77,7 +77,7 @@ object Screen {
     fun standbyInfo(ctx: Context): List<String> =
         (prefs(ctx).getString("standby_info", "") ?: "").split('\n').filter { it.isNotBlank() }.take(3)
 
-    fun setStandby(on: Boolean) { main.post { activity?.setStandby(on) } }
+    fun requestStandby(on: Boolean) { main.post { activity?.setStandby(on) } }
 
     fun setStandbyConfig(ctx: Context, auto: Boolean?, afterMin: Int?, style: String?) {
         prefs(ctx).edit().apply {

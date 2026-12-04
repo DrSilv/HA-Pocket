@@ -248,7 +248,7 @@ class LocalApi(
             // Standby im Panel: /standby?on=1|0, /standby/config?auto=1&after=5&style=clock|black,
             // /standby/info?l1=…&l2=…&l3=… (Zeilen unter der Uhr, URL-kodiert)
             method == "POST" && path == "/standby" -> {
-                Screen.setStandby(query["on"] == "1")
+                Screen.requestStandby(query["on"] == "1")
                 Thread.sleep(150) // der Wechsel läuft im UI-Thread; die Antwort soll ihn schon zeigen
                 reply(200, status())
             }
