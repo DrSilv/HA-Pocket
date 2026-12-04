@@ -439,11 +439,28 @@ class MainActivity : Activity() {
         val lines = Screen.standbyInfo(this)
         standbyInfo.text = lines.joinToString("\n")
         standbyInfo.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
+        // Größen nach der kürzeren Bildschirmseite: passt hochkant, quer, auf Tablet und Handy
+        val dm = resources.displayMetrics
+        val dp = dm.density
+        val wDp = dm.widthPixels / dp
+        val hDp = dm.heightPixels / dp
+        // Quer auf kleinen Geräten begrenzt die Höhe: Uhr + Datum + Infos brauchen etwa das 2,3-Fache der Uhr
+        val clockDp = minOf(minOf(wDp, hDp) * 0.2f, hDp / (if (lines.isEmpty()) 1.9f else 2.6f)).coerceIn(48f, 130f)
+        standbyClock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, clockDp)
+        standbyDate.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, (clockDp * 0.2f).coerceIn(14f, 26f))
+        standbyInfo.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, (clockDp * 0.18f).coerceIn(13f, 23f))
+        standbyInfo.maxWidth = (dm.widthPixels - 64 * dp).toInt()
         // Jede Minute ein Stück wandern, damit sich nichts einbrennt
         val m = java.util.Calendar.getInstance().get(java.util.Calendar.MINUTE)
-        val dp = resources.displayMetrics.density
-        standbyBox.translationX = ((m % 5) - 2) * 14 * dp
-        standbyBox.translationY = ((m / 5 % 5) - 2) * 14 * dp
+        val step = minOf(wDp, hDp) * 0.02f * dp
+        standbyBox.translationX = ((m % 5) - 2) * step
+        standbyBox.translationY = ((m / 5 % 5) - 2) * step
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Gedreht: Standby-Anzeige an die neue Form anpassen (nach dem Neu-Layout)
+        ui.post { updateStandbyText() }
     }
 
     /** Einmalige Freigabe, damit Home Assistant den Bildschirm ausschalten (sperren) darf. */
