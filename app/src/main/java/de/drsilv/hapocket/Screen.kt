@@ -74,16 +74,18 @@ object Screen {
     fun standbyAuto(ctx: Context): Boolean = prefs(ctx).getBoolean("standby_auto", false)
     fun standbyAfterMin(ctx: Context): Int = prefs(ctx).getInt("standby_after_min", 2)
     fun standbyStyle(ctx: Context): String = prefs(ctx).getString("standby_style", "clock") ?: "clock"
+    fun standbyDate(ctx: Context): Boolean = prefs(ctx).getBoolean("standby_date", true)
     fun standbyInfo(ctx: Context): List<String> =
         (prefs(ctx).getString("standby_info", "") ?: "").split('\n').filter { it.isNotBlank() }.take(3)
 
     fun requestStandby(on: Boolean) { main.post { activity?.setStandby(on) } }
 
-    fun setStandbyConfig(ctx: Context, auto: Boolean?, afterMin: Int?, style: String?) {
+    fun setStandbyConfig(ctx: Context, auto: Boolean?, afterMin: Int?, style: String?, date: Boolean? = null) {
         prefs(ctx).edit().apply {
             auto?.let { putBoolean("standby_auto", it) }
             afterMin?.let { putInt("standby_after_min", it.coerceIn(1, 120)) }
             style?.let { if (it == "black" || it == "clock") putString("standby_style", it) }
+            date?.let { putBoolean("standby_date", it) }
         }.apply()
         main.post { activity?.standbyConfigChanged() }
     }

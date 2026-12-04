@@ -165,6 +165,7 @@ class LocalApi(
             .put("standby_auto", Screen.standbyAuto(ctx))
             .put("standby_after", Screen.standbyAfterMin(ctx))
             .put("standby_style", Screen.standbyStyle(ctx))
+            .put("standby_date", Screen.standbyDate(ctx))
     }
 
     // ---------------------------------------------------------------- kleiner HTTP-Server
@@ -253,7 +254,8 @@ class LocalApi(
                 reply(200, status())
             }
             method == "POST" && path == "/standby/config" -> {
-                Screen.setStandbyConfig(ctx, query["auto"]?.let { it == "1" }, query["after"]?.toIntOrNull(), query["style"])
+                Screen.setStandbyConfig(ctx, query["auto"]?.let { it == "1" }, query["after"]?.toIntOrNull(), query["style"],
+                    query["date"]?.let { it == "1" })
                 reply(200, status())
             }
             method == "POST" && path == "/standby/info" -> {

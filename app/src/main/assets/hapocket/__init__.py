@@ -2,15 +2,21 @@
 
 Die App bietet auf 127.0.0.1:8765 eine kleine Schnittstelle an. Darüber kommen der Zustand des
 Handys (Akku, Laden), der Zigbee-Verbindung und die Update-Anzeige für Home Assistant selbst.
+Dazu eine eigene Seite in der Seitenleiste (frontend/panel.js) für den Panel-Betrieb: Standby,
+Infos unter der Uhr, Helligkeit.
 """
 
 from __future__ import annotations
 
 from datetime import timedelta
 import logging
+from pathlib import Path
 
 import aiohttp
+import voluptuous as vol
 
+from homeassistant.components import frontend, panel_custom, websocket_api
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import Event, HomeAssistant, callback
@@ -19,7 +25,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import API_URL, CONF_STANDBY_INFO, DOMAIN, TOKEN_FILE
+from .const import API_URL, CONF_STANDBY_DATE, CONF_STANDBY_INFO, CONF_STANDBY_ITEMS, DOMAIN, TOKEN_FILE
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -27,6 +33,15 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT,
 ]
+PANEL_VERSION = "0.6.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+
+
+def standby_options(entry: ConfigEntry) -> dict:
+    """Was im Standby unter der Uhr steht: bis zu drei Einträge mit freier Beschriftung, Datum an/aus."""
+    items = entry.options.get(CONF_STANDBY_ITEMS)
+    if items is None:  # Fassung 0.5.0 kannte nur eine Liste von Einträgen
+        items = [{"entity": e, "label": ""} for e in entry.options.get(CONF_STANDBY_INFO, [])]
+    return {"items": list(items)[:3], "date": entry.options.get(CONF_STANDBY_DATE, True)}
 
 
 class PocketCoordinator(DataUpdateCoordinator[dict]):
@@ -42,6 +57,7 @@ class PocketCoordinator(DataUpdateCoordinator[dict]):
         self.entry = entry
         self._token: str | None = None
         self._info_sent: str | None = None
+        self._unsub_info = None
 
     def _read_token(self) -> str:
         with open(self.hass.config.path(TOKEN_FILE), encoding="utf-8") as f:
@@ -84,33 +100,116 @@ class PocketCoordinator(DataUpdateCoordinator[dict]):
             raise HomeAssistantError(f"HA-Pocket: {err}") from err
         await self.async_request_refresh()
 
+    @callback
+    def async_watch_standby_info(self) -> None:
+        """Auf Änderungen der gewählten Einträge hören und die Zeilen dann neu an die App geben."""
+        if self._unsub_info is not None:
+            self._unsub_info()
+            self._unsub_info = None
+        ids = [i["entity"] for i in standby_options(self.entry)["items"] if i.get("entity")]
+
+        @callback
+        def _changed(event: Event) -> None:
+            self.hass.async_create_task(self.async_push_standby_info())
+
+        if ids:
+            self._unsub_info = async_track_state_change_event(self.hass, ids, _changed)
+        self.hass.async_create_task(self.async_push_standby_info())
+
+    @callback
+    def async_stop(self) -> None:
+        if self._unsub_info is not None:
+            self._unsub_info()
+            self._unsub_info = None
+
     async def async_push_standby_info(self) -> None:
-        """Bis zu drei gewählte Einträge als Textzeilen an die App geben (stehen im Standby unter der Uhr)."""
+        """Die gewählten Einträge als fertige Textzeilen an die App geben (stehen im Standby unter der Uhr)."""
+        opts = standby_options(self.entry)
         lines: list[str] = []
-        for entity_id in list(self.entry.options.get(CONF_STANDBY_INFO, []))[:3]:
-            state = self.hass.states.get(entity_id)
+        for item in opts["items"]:
+            state = self.hass.states.get(item.get("entity", ""))
             if state is None:
                 continue
             value = state.state
             if value in ("unknown", "unavailable"):
                 value = "–"
-            else:
+            elif "." in value:
                 try:
-                    number = float(value)
-                    value = f"{number:.1f}".rstrip("0").rstrip(".") if "." in value else value
+                    value = f"{round(float(value), 1):g}"
                 except ValueError:
                     pass
             unit = state.attributes.get("unit_of_measurement")
-            name = state.attributes.get("friendly_name", entity_id)
-            lines.append(f"{name}: {value}{' ' + unit if unit else ''}")
-        key = "\n".join(lines)
+            text = f"{value} {unit}" if unit else value
+            label = (item.get("label") or "").strip()
+            lines.append(f"{label}: {text}" if label else text)
+        key = f"{int(opts['date'])}|" + "\n".join(lines)
         if key == self._info_sent:
             return
         try:
+            await self._request("POST", "/standby/config", {"date": int(opts["date"])})
             await self._request("POST", "/standby/info", {f"l{i + 1}": line for i, line in enumerate(lines)})
             self._info_sent = key
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Standby-Infos nicht übertragen: %s", err)
+
+
+def _entry(hass: HomeAssistant) -> ConfigEntry | None:
+    entries = hass.config_entries.async_entries(DOMAIN)
+    return entries[0] if entries else None
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/standby/get"})
+@websocket_api.require_admin
+@callback
+def _ws_standby_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    entry = _entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        return
+    connection.send_result(msg["id"], standby_options(entry))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/standby/set",
+    vol.Required("items"): vol.All(
+        [vol.Schema({vol.Required("entity"): str, vol.Optional("label", default=""): vol.All(str, vol.Length(max=24))})],
+        vol.Length(max=3),
+    ),
+    vol.Optional("date", default=True): bool,
+})
+@websocket_api.require_admin
+@callback
+def _ws_standby_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    entry = _entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        return
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, CONF_STANDBY_ITEMS: msg["items"], CONF_STANDBY_DATE: msg["date"]}
+    )
+    connection.send_result(msg["id"], {"ok": True})
+
+
+async def _async_register_panel(hass: HomeAssistant) -> None:
+    """Seite „HA-Pocket“ in der Seitenleiste (nur für Administratoren)."""
+    if not hass.data.get(f"{DOMAIN}_static"):
+        hass.data[f"{DOMAIN}_static"] = True
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig(f"/{DOMAIN}_static", str(Path(__file__).parent / "frontend"), False)]
+        )
+        websocket_api.async_register_command(hass, _ws_standby_get)
+        websocket_api.async_register_command(hass, _ws_standby_set)
+    if DOMAIN not in hass.data.get(frontend.DATA_PANELS, {}):
+        await panel_custom.async_register_panel(
+            hass,
+            frontend_url_path=DOMAIN,
+            webcomponent_name="hapocket-panel",
+            sidebar_title="HA-Pocket",
+            sidebar_icon="mdi:tablet-dashboard",
+            module_url=f"/{DOMAIN}_static/panel.js?v={PANEL_VERSION}",
+            require_admin=True,
+            config={},
+        )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -118,22 +217,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-
-    @callback
-    def _info_changed(event: Event) -> None:
-        hass.async_create_task(coordinator.async_push_standby_info())
-
-    info_ids = list(entry.options.get(CONF_STANDBY_INFO, []))[:3]
-    if info_ids:
-        entry.async_on_unload(async_track_state_change_event(hass, info_ids, _info_changed))
+    try:
+        await _async_register_panel(hass)
+    except Exception as err:  # noqa: BLE001 – die Seite ist ein Extra, der Rest soll trotzdem laufen
+        _LOGGER.warning("Seite in der Seitenleiste konnte nicht angelegt werden: %s", err)
+    coordinator.async_watch_standby_info()
+    entry.async_on_unload(coordinator.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
-    hass.async_create_task(coordinator.async_push_standby_info())
     return True
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
+    # Kein Neuladen: nur neu hinhören und die Zeilen frisch übertragen
+    entry.runtime_data.async_watch_standby_info()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    frontend.async_remove_panel(hass, DOMAIN, warn_if_unknown=False)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

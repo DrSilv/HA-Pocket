@@ -436,6 +436,7 @@ class MainActivity : Activity() {
         val loc = java.util.Locale.getDefault()
         standbyClock.text = java.text.SimpleDateFormat("HH:mm", loc).format(now)
         standbyDate.text = java.text.SimpleDateFormat("EEEE, d. MMMM", loc).format(now)
+        standbyDate.visibility = if (Screen.standbyDate(this)) View.VISIBLE else View.GONE
         val lines = Screen.standbyInfo(this)
         standbyInfo.text = lines.joinToString("\n")
         standbyInfo.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE

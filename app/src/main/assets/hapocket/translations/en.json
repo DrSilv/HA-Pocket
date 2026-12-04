@@ -1,14 +1,4 @@
 {
-  "options": {
-    "step": {
-      "init": {
-        "title": "Standby display",
-        "description": "In panel mode the screen can go to standby: black, or with a heavily dimmed clock. Choose up to three entities to show below the clock. A tap wakes the screen.",
-        "data": { "standby_info": "Info below the clock (3 at most)" }
-      }
-    },
-    "error": { "too_many": "Please choose three entities at most." }
-  },
   "config": {
     "step": {
       "user": {
