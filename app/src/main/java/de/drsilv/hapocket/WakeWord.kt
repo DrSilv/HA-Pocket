@@ -190,13 +190,16 @@ object WakeWord {
                 val env = ((kotlin.math.sqrt(chunkPeak / 32768f) - 0.1f) / 0.55f).coerceIn(0f, 1f)
                 level = if (env > level) env else level * 0.9f + env * 0.1f
 
-                // Sprachassistent: während der Frage geht der Ton an Home Assistant, während der Antwort
-                // wird nicht aufs Weckwort gehört (das Gerät würde sich sonst selbst hören)
-                if (Voice.state != Voice.State.IDLE) {
-                    Voice.audio(pcm, STEP)
+                // Sprachassistent: während der Frage geht der Ton an Home Assistant. Beim Nachdenken und
+                // Sprechen wird weiter aufs Weckwort gehört – so lässt sich eine Antwort per Stimme unterbrechen.
+                val vs = Voice.state
+                if (vs != Voice.State.IDLE) {
                     Voice.tick()
-                    busy = true
-                    continue
+                    if (vs == Voice.State.LISTENING) {
+                        Voice.audio(pcm, STEP)
+                        busy = true
+                        continue
+                    }
                 }
                 if (busy) {
                     busy = false

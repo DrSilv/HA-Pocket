@@ -2,7 +2,9 @@ package de.drsilv.hapocket
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.ToneGenerator
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -29,27 +31,41 @@ object Voice {
     private const val MAX_THINK_MS = 60_000L
     private const val MAX_SPEAK_MS = 300_000L
     private const val SKIP_AFTER_START_MS = 300L   // den eigenen Piepton nicht mitschicken
+    private const val ERROR_SHOW_MS = 3500L
 
     @Volatile var state = State.IDLE; private set
     /** true, solange die Erweiterung in Home Assistant am Strom hängt. */
     @Volatile var connected = false; private set
+    /** Was verstanden wurde und was geantwortet wird – steht unter der Animation. */
+    @Volatile var heard = ""; private set
+    @Volatile var answer = ""; private set
     @Volatile private var since = 0L
     @Volatile private var audioFrom = 0L
     @Volatile private var injecting = false
     @Volatile private var skipPlay = false
     @Volatile private var canceled = false
+    /** Zählt die Fragen: Was zu einer älteren Frage gehört, darf die neue nicht mehr beenden. */
+    @Volatile private var turn = 0
+    @Volatile private var sent = 0
+    @Volatile private var appCtx: Context? = null
 
     private val lock = Any()
     private val frames = LinkedBlockingQueue<ByteArray>(800)
     private var owner: Any? = null
     private var player: MediaPlayer? = null
     private var playDone: CountDownLatch? = null
+    private var savedVolume = -1
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun enabled(ctx: Context): Boolean = prefs(ctx).getBoolean("voice", true)
     fun setEnabled(ctx: Context, on: Boolean) {
         prefs(ctx).edit().putBoolean("voice", on).apply()
         if (!on) cancel()
+    }
+    /** Lautstärke für Töne und Antworten in Prozent; -1 = so, wie das Gerät gerade eingestellt ist. */
+    fun volume(ctx: Context): Int = prefs(ctx).getInt("voice_volume", -1)
+    fun setVolume(ctx: Context, percent: Int) {
+        prefs(ctx).edit().putInt("voice_volume", if (percent < 0) -1 else percent.coerceIn(0, 100)).apply()
     }
 
     private fun frame(kind: Int, data: ByteArray = ByteArray(0), len: Int = data.size): ByteArray {
@@ -61,19 +77,57 @@ object Voice {
 
     private fun set(s: State) { state = s; since = System.currentTimeMillis() }
 
+    // ---- Lautstärke: für die Dauer von Frage und Antwort auf den gewählten Wert, danach zurück ----------
+
+    private fun raiseVolume(ctx: Context) {
+        val want = volume(ctx)
+        if (want < 0) return
+        try {
+            val am = ctx.getSystemService(AudioManager::class.java)
+            synchronized(lock) { if (savedVolume < 0) savedVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC) }
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(max * want / 100f), 0)
+        } catch (_: Exception) {}
+    }
+
+    private fun restoreVolume() {
+        val ctx = appCtx ?: return
+        val old = synchronized(lock) { savedVolume.also { savedVolume = -1 } }
+        if (old < 0) return
+        try { ctx.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_MUSIC, old, 0) } catch (_: Exception) {}
+    }
+
+    private fun tone(kind: Int, ms: Int) {
+        val ctx = appCtx ?: return
+        if (!WakeWord.beepOn(ctx)) return
+        try {
+            val tg = ToneGenerator(AudioManager.STREAM_MUSIC, 70)
+            tg.startTone(kind, ms)
+            Thread({ Thread.sleep(ms + 250L); tg.release() }, "voice-tone").apply { isDaemon = true }.start()
+        } catch (_: Exception) {}
+    }
+
+    // ---- Ablauf einer Frage ----------------------------------------------------------------------------
+
     /** Frage aufnehmen (nach dem Weckwort oder als Rückfrage). false: Sprachassistent aus oder Home Assistant hört nicht zu. */
     fun begin(ctx: Context, label: String): Boolean {
         if (!enabled(ctx) || !connected) return false
+        appCtx = ctx.applicationContext
+        val interrupted = state != State.IDLE
         synchronized(lock) {
+            turn++
             stopPlayer()
             frames.clear()
             frames.offer(frame(1, label.toByteArray(Charsets.UTF_8)))
-            skipPlay = false; canceled = false
+            skipPlay = false; canceled = false; sent = 0
+            heard = ""; answer = ""
             audioFrom = System.currentTimeMillis() + SKIP_AFTER_START_MS
             set(State.LISTENING)
         }
-        AppLog.i("Sprachassistent: höre zu")
+        raiseVolume(ctx)
+        AppLog.i(if (interrupted) "Sprachassistent: unterbrochen – höre neu zu" else "Sprachassistent: höre zu")
         Screen.wakeAnimation(MAX_LISTEN_MS + MAX_THINK_MS)
+        Screen.voiceText()
         return true
     }
 
@@ -83,14 +137,14 @@ object Voice {
         val f = ByteArray(3 + n * 2)
         f[0] = 2; f[1] = ((n * 2) shr 8).toByte(); f[2] = (n * 2).toByte()
         for (i in 0 until n) { val v = pcm[i].toInt(); f[3 + i * 2] = v.toByte(); f[4 + i * 2] = (v shr 8).toByte() }
-        frames.offer(f)   // voll = Home Assistant kommt nicht nach → verwerfen
+        if (frames.offer(f)) sent++   // voll = Home Assistant kommt nicht nach → verwerfen
     }
 
     /** Regelmäßig aus der Weckwort-Schleife: nichts darf ewig hängen. */
     fun tick() {
         val age = System.currentTimeMillis() - since
         when (state) {
-            State.LISTENING -> if (age > MAX_LISTEN_MS) { AppLog.i("Sprachassistent: Frage zu lang – höre nicht mehr zu"); thinking() }
+            State.LISTENING -> if (age > MAX_LISTEN_MS) { AppLog.i("Sprachassistent: kein Ende der Frage erkannt – höre nicht mehr zu"); thinking() }
             State.THINKING -> if (age > MAX_THINK_MS) { AppLog.i("Sprachassistent: keine Antwort von Home Assistant"); idle() }
             State.SPEAKING -> if (age > MAX_SPEAK_MS) cancel()
             State.IDLE -> {}
@@ -102,8 +156,10 @@ object Voice {
         synchronized(lock) {
             if (state != State.LISTENING) return
             frames.offer(frame(3))
+            AppLog.i("Sprachassistent: Frage zu Ende nach ${(System.currentTimeMillis() - since) / 100 / 10.0} s – warte auf die Antwort")
             set(State.THINKING)
         }
+        tone(ToneGenerator.TONE_PROP_BEEP, 60)
     }
 
     fun idle() {
@@ -112,13 +168,40 @@ object Voice {
             stopPlayer()
             set(State.IDLE)
         }
+        restoreVolume()
         Screen.hideWakeAnimation()
+    }
+
+    /** Was verstanden bzw. geantwortet wurde (von der Erweiterung) – erscheint unter der Animation. */
+    fun text(heardText: String?, answerText: String?) {
+        heardText?.let { heard = it.trim(); AppLog.i("Sprachassistent: verstanden (${it.trim().length} Zeichen)") }
+        answerText?.let { answer = it.trim() }
+        Screen.voiceText()
+    }
+
+    /** Etwas ging schief (nichts verstanden, Assistent nicht erreichbar): kurz zeigen, Fehlerton, dann Schluss. */
+    fun error(message: String, code: String) {
+        AppLog.i("Sprachassistent: $code")
+        val mine = turn
+        synchronized(lock) {
+            if (state == State.LISTENING) frames.offer(frame(3))
+            stopPlayer()
+            answer = message
+            set(State.THINKING)
+            since = System.currentTimeMillis() - MAX_THINK_MS + ERROR_SHOW_MS + 2000   // Sicherung, falls unten etwas hängt
+        }
+        Screen.voiceText()
+        tone(ToneGenerator.TONE_PROP_NACK, 300)
+        Thread({
+            Thread.sleep(ERROR_SHOW_MS)
+            if (turn == mine && state == State.THINKING) idle()
+        }, "voice-error").apply { isDaemon = true }.start()
     }
 
     /** Abbrechen (Antippen der Animation, Ausschalten): Aufnahme und Wiedergabe sofort beenden. */
     fun cancel() {
         if (state == State.IDLE) return
-        AppLog.i("Sprachassistent: abgebrochen")
+        AppLog.i("Sprachassistent: abgebrochen (${state.name.lowercase()}, ${(System.currentTimeMillis() - since) / 1000} s, $sent Ton-Päckchen)")
         canceled = true
         if (state != State.SPEAKING) skipPlay = true
         idle()
@@ -132,21 +215,27 @@ object Voice {
 
     /**
      * Spielt die Antwort (oder eine Durchsage) ab und kehrt erst zurück, wenn sie zu Ende ist.
-     * [then] = "listen": danach gleich wieder zuhören (Rückfrage des Assistenten).
+     * [then]: "listen" = danach gleich wieder zuhören, "wait" = die Erweiterung sagt, wie es weitergeht.
+     * Rückgabe: "played", "failed" oder "superseded" (inzwischen läuft eine neue Frage – nichts mehr tun).
      */
-    fun play(ctx: Context, url: String, then: String?): Boolean {
-        if (skipPlay) { skipPlay = false; return false }   // die Frage wurde inzwischen abgebrochen
+    fun play(ctx: Context, url: String, then: String?): String {
+        appCtx = ctx.applicationContext
+        if (skipPlay) { skipPlay = false; return "superseded" }   // die Frage wurde inzwischen abgebrochen
         val full = if (url.startsWith("/")) "http://127.0.0.1:8123$url" else url
         val done = CountDownLatch(1)
         var ok = false
         val mp = MediaPlayer()
+        val mine: Int
         synchronized(lock) {
             stopPlayer()
             if (state == State.LISTENING) frames.offer(frame(3))
             canceled = false
+            mine = turn
             player = mp; playDone = done
             set(State.SPEAKING)
         }
+        raiseVolume(ctx)
+        AppLog.i("Sprachassistent: spreche")
         Screen.wakeAnimation(MAX_SPEAK_MS)
         try {
             mp.setAudioAttributes(AudioAttributes.Builder()
@@ -163,16 +252,15 @@ object Voice {
         synchronized(lock) {
             if (player === mp) { try { mp.release() } catch (_: Exception) {}; player = null; playDone = null }
         }
-        if (canceled) return false
-        if (then == "wait") {   // die Erweiterung sagt gleich, wie es weitergeht (zuhören oder Schluss)
-            synchronized(lock) { if (state == State.SPEAKING) { state = State.THINKING; since = System.currentTimeMillis() - MAX_THINK_MS + 5000 } }
-            return ok
+        if (canceled || turn != mine) return "superseded"
+        when (then) {
+            "wait" -> synchronized(lock) {   // gleich kommt /voice/listen oder /voice/state?s=idle
+                if (state == State.SPEAKING) { state = State.THINKING; since = System.currentTimeMillis() - MAX_THINK_MS + 5000 }
+            }
+            "listen" -> if (WakeWord.running && begin(ctx, "")) WakeWord.beep() else idle()
+            else -> idle()
         }
-        if (then == "listen" && WakeWord.running) {
-            if (WakeWord.beepOn(ctx)) WakeWord.beep()
-            if (!begin(ctx, "")) idle()
-        } else idle()
-        return ok
+        return if (ok) "played" else "failed"
     }
 
     /** Die Erweiterung holt hier den Ton ab; läuft, bis die Verbindung endet. */

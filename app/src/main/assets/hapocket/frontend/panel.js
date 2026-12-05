@@ -54,7 +54,8 @@ const TEXT = {
     voiceState: "Sprachassistent", vs: { off: "Aus", wait: "Verbindet …", idle: "Bereit", listening: "Hört zu", thinking: "Denkt nach", speaking: "Spricht", old: "Braucht eine neuere App" },
     voiceListen: "Jetzt zuhören", voiceListenHint: "Startet eine Frage ohne Weckwort – zum Ausprobieren.", voiceListening: "Das Gerät hört jetzt zu",
     voiceNeedsWake: "Dafür muss „Auf das Weckwort hören“ eingeschaltet sein – nur dann ist das Mikrofon offen.",
-    voiceTap: "Antippen der Animation bricht Frage oder Antwort ab.",
+    voiceTap: "Unter der Animation steht, was verstanden wurde und was geantwortet wird. Antippen bricht ab; mit dem Weckwort lässt sich eine Antwort auch per Stimme unterbrechen.",
+    voiceVol: "Lautstärke", voiceVolHint: "Für Töne und Antworten. Danach gilt wieder die Lautstärke des Geräts.", voiceVolDevice: "Wie am Gerät",
     guard: "Akkuschutz",
     guardHint: "Ein Gerät, das dauerhaft am Ladegerät hängt, steht ständig bei 100 % – das lässt den Akku schnell altern und kann ihn aufblähen. Mit einer schaltbaren Steckdose oder einem USB-Relais am Ladegerät lädt HA-Pocket nur noch zwischen zwei Grenzen.",
     guardOn: "Akkuschutz einschalten", guardEntity: "Steckdose am Ladegerät", guardSearch: "Schalter suchen (Name oder ID)",
@@ -117,7 +118,8 @@ const TEXT = {
     voiceState: "Voice assistant", vs: { off: "Off", wait: "Connecting …", idle: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Speaking", old: "Needs a newer app" },
     voiceListen: "Listen now", voiceListenHint: "Starts a question without the wake word – for trying it out.", voiceListening: "The device is listening now",
     voiceNeedsWake: "This needs “Listen for the wake word” switched on – only then is the microphone open.",
-    voiceTap: "Tapping the animation cancels the question or the answer.",
+    voiceTap: "Below the animation you see what was understood and what is being answered. A tap cancels; saying the wake word interrupts an answer too.",
+    voiceVol: "Volume", voiceVolHint: "For tones and answers. Afterwards the device volume applies again.", voiceVolDevice: "As on the device",
     guard: "Battery protection",
     guardHint: "A device that is always on the charger sits at 100 % all the time – that ages the battery quickly and can make it swell. With a switchable plug or USB relay on the charger, HA-Pocket only charges between two limits.",
     guardOn: "Enable battery protection", guardEntity: "Plug on the charger", guardSearch: "Search switch (name or ID)",
@@ -323,6 +325,9 @@ class HaPocketPanel extends HTMLElement {
             <div class="row"><span>${t.voiceEnd}<small>${t.voiceEndHint}</small></span><div class="choice" id="v-vad">
               ${["aggressive", "default", "relaxed"].map((k) =>
                 `<label><input type="radio" name="v-vad" value="${k}"><span>${t.vad[k]}</span></label>`).join("")}</div></div>
+            <div class="row"><span>${t.voiceVol}<small>${t.voiceVolHint}</small></span><div class="choice" id="v-vol">
+              ${[-1, 20, 40, 60, 80, 100].map((v) =>
+                `<label><input type="radio" name="v-vol" value="${v}"><span>${v < 0 ? t.voiceVolDevice : v + " %"}</span></label>`).join("")}</div></div>
             <div class="row"><span>${t.voiceListen}<small>${t.voiceListenHint}</small></span><button class="act ghost" id="v-listen">${t.voiceListen}</button></div>
             <p class="hint" style="margin:12px 0 0">${t.voiceTap}</p>
           </section>
@@ -430,6 +435,7 @@ class HaPocketPanel extends HTMLElement {
     this._$("#w-on").addEventListener("change", (e) => this._wakeCall({ enabled: e.target.checked }));
     this._$("#v-on").addEventListener("change", (e) => this._wakeCall({ voice: e.target.checked }));
     this._$("#v-pipe").addEventListener("change", (e) => this._voiceSelect("pipeline", e.target.value));
+    this._all("input[name=v-vol]").forEach((r) => r.addEventListener("change", () => this._wakeCall({ volume: parseInt(r.value, 10) })));
     this._all("input[name=v-vad]").forEach((r) => r.addEventListener("change", () => this._voiceSelect("vad_sensitivity", r.value)));
     this._$("#v-listen").addEventListener("click", async () => {
       try { await this._hass.callWS({ type: "hapocket/voice/listen" }); this._toast(this._t.voiceListening); this._wakeCall(null, true); }
@@ -724,6 +730,9 @@ class HaPocketPanel extends HTMLElement {
     this._$("#v-on").disabled = !w.voice_supported;
     this._$("#v-need").hidden = !(w.voice && w.voice_supported && !w.enabled);
     this._$("#v-listen").disabled = !(w.voice && w.enabled && w.voice_connected);
+    const vol = Number(w.voice_volume ?? -1), volKeys = [-1, 20, 40, 60, 80, 100];
+    const near = vol < 0 ? -1 : volKeys.slice(1).reduce((a, b) => (Math.abs(b - vol) < Math.abs(a - vol) ? b : a));
+    this._all("input[name=v-vol]").forEach((r) => { r.checked = Number(r.value) === near; r.disabled = !w.voice_supported; });
     const pipe = hass?.states?.[this._voiceEntity("pipeline")], sel = this._$("#v-pipe");
     const opts = pipe?.attributes?.options || [];
     if (sel.dataset.keys !== opts.join("|")) {

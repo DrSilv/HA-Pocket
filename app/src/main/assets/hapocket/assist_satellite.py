@@ -62,6 +62,7 @@ class PocketSatellite(PocketEntity, AssistSatelliteEntity):
         self._run_url: str | None = None
         self._continue = False
         self._play_task: asyncio.Task | None = None
+        self._failed = False
 
     # --- Auswahl des Assistenten: eigene Einträge (select.py) -----------------------------------------
 
@@ -173,6 +174,7 @@ class PocketSatellite(PocketEntity, AssistSatelliteEntity):
         self._run_url = None
         self._continue = False
         self._play_task = None
+        self._failed = False
         try:
             await self.async_accept_pipeline_from_satellite(
                 audio(), start_stage=PipelineStage.STT, wake_word_phrase=phrase or None
@@ -181,7 +183,7 @@ class PocketSatellite(PocketEntity, AssistSatelliteEntity):
             return  # eine neue Frage hat diese abgelöst
         except Exception:  # noqa: BLE001
             _LOGGER.exception("Sprachassistent: Anfrage fehlgeschlagen")
-        if number == self._question_no and self._play_task is None:
+        if number == self._question_no and self._play_task is None and not self._failed:
             await self._post("/voice/state", {"s": "idle"})
 
     @callback
@@ -194,17 +196,32 @@ class PocketSatellite(PocketEntity, AssistSatelliteEntity):
             if self._queue is not None:  # genug gehört
                 self._end_question()
                 self._fire("/voice/state", {"s": "thinking"})
+            if kind is PipelineEventType.STT_END and (text := (data.get("stt_output") or {}).get("text")):
+                self._fire("/voice/text", {"heard": text[:300]})
         elif kind is PipelineEventType.INTENT_PROGRESS:
             # Die Antwort wird schon gesprochen, während der Assistent noch schreibt
             if data.get("tts_start_streaming") and self._run_url:
                 self._start_play(self._run_url)
         elif kind is PipelineEventType.INTENT_END:
-            self._continue = bool((data.get("intent_output") or {}).get("continue_conversation"))
+            output = data.get("intent_output") or {}
+            self._continue = bool(output.get("continue_conversation"))
+            speech = ((output.get("response") or {}).get("speech") or {}).get("plain", {}).get("speech")
+            if speech:
+                self._fire("/voice/text", {"answer": speech[:600]})
         elif kind is PipelineEventType.TTS_END:
             if url := (data.get("tts_output") or {}).get("url"):
                 self._start_play(url)
         elif kind is PipelineEventType.ERROR:
-            _LOGGER.info("Sprachassistent: %s (%s)", data.get("message"), data.get("code"))
+            code = str(data.get("code") or "error")
+            _LOGGER.warning("Sprachassistent: %s (%s)", data.get("message"), code)
+            if self._play_task is None:  # sonst spricht der Assistent die Fehlermeldung schon selbst
+                self._failed = True
+                german = self.hass.config.language.startswith("de")
+                if code in ("stt-no-text-recognized", "stt-stream-failed"):
+                    text = "Das habe ich nicht verstanden." if german else "I didn't catch that."
+                else:
+                    text = "Das hat gerade nicht geklappt." if german else "That didn't work just now."
+                self._fire("/voice/error", {"text": text, "code": f"{code}: {str(data.get('message') or '')[:120]}"})
 
     @callback
     def _start_play(self, url: str) -> None:
@@ -214,13 +231,14 @@ class PocketSatellite(PocketEntity, AssistSatelliteEntity):
             )
 
     async def _play_answer(self, url: str, number: int) -> None:
-        played = False
+        result: dict = {}
         try:
-            played = bool((await self._post("/voice/play", {"url": _local(url), "then": "wait"}, 330)).get("played"))
+            result = await self._post("/voice/play", {"url": _local(url), "then": "wait"}, 330)
         finally:
             self.tts_response_finished()
-        if number != self._question_no:
-            return
+        played = bool(result.get("played"))
+        if number != self._question_no or result.get("superseded"):
+            return  # unterbrochen: am Gerät läuft schon die nächste Frage
         if played and self._continue:  # der Assistent hat zurückgefragt: gleich wieder zuhören
             await self._post("/voice/listen")
         else:

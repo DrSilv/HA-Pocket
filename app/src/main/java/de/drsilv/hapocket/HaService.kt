@@ -78,8 +78,9 @@ class HaService : Service() {
         // die Frage aufnehmen (Voice). Sonst nur die Animation.
         WakeWord.onDetected = { label ->
             if (WakeWord.wakeScreen(applicationContext)) Screen.turnOn(applicationContext)
+            val asking = Voice.begin(applicationContext, label)   // stellt auch die gewählte Lautstärke ein
             if (WakeWord.beepOn(applicationContext)) WakeWord.beep()
-            if (!Voice.begin(applicationContext, label)) Screen.wakeAnimation()
+            if (!asking) Screen.wakeAnimation()
         }
         WakeWord.start(applicationContext)
     }

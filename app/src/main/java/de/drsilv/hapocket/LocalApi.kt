@@ -186,6 +186,7 @@ class LocalApi(
             .put("voice", Voice.enabled(ctx))
             .put("voice_connected", Voice.connected)
             .put("voice_state", Voice.state.name.lowercase())
+            .put("voice_volume", Voice.volume(ctx))
             .put("wakeword_anim_custom", WakeAnimation.customFile(paths) != null)
     }
 
@@ -304,7 +305,18 @@ class LocalApi(
             method == "POST" && path == "/voice/play" -> {
                 val url = query["url"]?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty()
                 if (url.isEmpty()) { reply(409, JSONObject().put("error", "url fehlt")); return }
-                reply(200, JSONObject().put("played", Voice.play(ctx, url, query["then"])))
+                val result = Voice.play(ctx, url, query["then"])
+                reply(200, JSONObject().put("played", result == "played").put("superseded", result == "superseded"))
+            }
+            // Text unter der Animation: /voice/text?heard=…&answer=…; Fehler: /voice/error?text=…&code=…
+            method == "POST" && path == "/voice/text" -> {
+                Voice.text(query["heard"]?.let { java.net.URLDecoder.decode(it, "UTF-8") }, query["answer"]?.let { java.net.URLDecoder.decode(it, "UTF-8") })
+                reply(200, JSONObject().put("ok", true))
+            }
+            method == "POST" && path == "/voice/error" -> {
+                Voice.error(query["text"]?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty(),
+                    query["code"]?.let { java.net.URLDecoder.decode(it, "UTF-8") } ?: "Fehler")
+                reply(200, JSONObject().put("ok", true))
             }
             method == "POST" && path == "/voice/listen" -> {
                 val err = when {
@@ -329,6 +341,7 @@ class LocalApi(
             // Weckwort: /wakeword?on=1|0&model=hey_jarvis&voice=1|0
             method == "POST" && path == "/wakeword" -> {
                 query["voice"]?.let { Voice.setEnabled(ctx, it == "1") }
+                query["volume"]?.toIntOrNull()?.let { Voice.setVolume(ctx, it) }
                 WakeWord.configure(ctx, query["on"]?.let { it == "1" }, query["model"],
                     query["source"]?.toIntOrNull(), query["gain"]?.toFloatOrNull(), query["cutoff"]?.toFloatOrNull(),
                     query["beep"]?.let { it == "1" }, query["wake"]?.let { it == "1" }, query["anim"])

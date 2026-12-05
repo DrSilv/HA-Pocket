@@ -308,6 +308,20 @@ class MainActivity : Activity() {
         val box = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK); elevation = 24 * dp; isClickable = true; alpha = 0f
             addView(WakeAnimation.build(this@MainActivity, style), FrameLayout.LayoutParams(-1, -1))
+            // Unten: was verstanden wurde (klein, grau) und die Antwort (weiß)
+            val texts = android.widget.LinearLayout(this@MainActivity).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                setPadding((32 * dp).toInt(), 0, (32 * dp).toInt(), (36 * dp).toInt())
+            }
+            fun line(size: Float, color: Int, lines: Int) = TextView(this@MainActivity).apply {
+                textSize = size; setTextColor(color); gravity = android.view.Gravity.CENTER
+                maxLines = lines; ellipsize = android.text.TextUtils.TruncateAt.END
+                setShadowLayer(8 * dp, 0f, 0f, Color.BLACK)
+            }
+            wakeHeard = line(17f, Color.argb(190, 200, 215, 230), 2).also { texts.addView(it) }
+            wakeAnswer = line(22f, Color.WHITE, 4).also { it.setPadding(0, (8 * dp).toInt(), 0, 0); texts.addView(it) }
+            addView(texts, FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM))
             setOnClickListener { hideWakeAnimation(); Thread({ Voice.cancel() }, "voice-cancel").start() }
         }
         // Über das ganze Fenster legen, auch über die Knopfleiste außerhalb des Panel-Modus
@@ -315,14 +329,24 @@ class MainActivity : Activity() {
         box.animate().alpha(1f).setDuration(220).start()
         wakeView = box
         wakeLit = true
+        updateVoiceText()
         applyScreenSettings()
         ui.removeCallbacks(hideWake); ui.postDelayed(hideWake, ms)
+    }
+
+    private var wakeHeard: TextView? = null
+    private var wakeAnswer: TextView? = null
+
+    fun updateVoiceText() {
+        val active = Voice.state != Voice.State.IDLE
+        wakeHeard?.apply { text = if (active && Voice.heard.isNotEmpty()) "„${Voice.heard}“" else ""; visibility = if (text.isEmpty()) View.GONE else View.VISIBLE }
+        wakeAnswer?.apply { text = if (active) Voice.answer else ""; visibility = if (text.isEmpty()) View.GONE else View.VISIBLE }
     }
 
     fun hideWakeAnimation(fade: Boolean = true) {
         ui.removeCallbacks(hideWake)
         val box = wakeView ?: return
-        wakeView = null
+        wakeView = null; wakeHeard = null; wakeAnswer = null
         wakeLit = false
         val remove = Runnable { (box.parent as? FrameLayout)?.removeView(box) }
         if (fade) box.animate().alpha(0f).setDuration(350).withEndAction(remove).start() else remove.run()

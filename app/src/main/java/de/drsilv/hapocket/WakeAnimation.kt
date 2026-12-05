@@ -91,6 +91,11 @@ class EclipseView(ctx: Context) : View(ctx) {
     private var coronaBmp: android.graphics.Bitmap? = null
     private var streakBmp: android.graphics.Bitmap? = null
     private var voice = 0f
+    private var think = 0f          // 0–1: Assistent denkt nach (Lichtpunkt kreist schnell, Kranz ruhiger)
+    private var speak = 0f          // 0–1: Assistent spricht (Farbe wandert ins Violette)
+    private var beadAngle = -0.9f
+    private var lastT = 0f
+    private var tintStep = -1
 
     private val cyan = Color.rgb(0x18, 0xbc, 0xf2)
     private val white = Color.rgb(0xf2, 0xfb, 0xff)
@@ -195,8 +200,20 @@ class EclipseView(ctx: Context) : View(ctx) {
         val intro = (t / 0.45f).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) * (1f - it) }   // weich einblenden
         val pulse = 0.5f + 0.5f * sin(t * 2f * PI.toFloat() / 2.6f)                                // langsames Atmen
         // Stimme: schnell ansteigen, weich abklingen
-        val target = WakeWord.level
+        val state = Voice.state
+        val dt = (t - lastT).coerceIn(0f, 0.1f); lastT = t
+        think += ((if (state == Voice.State.THINKING) 1f else 0f) - think) * 0.08f
+        speak += ((if (state == Voice.State.SPEAKING) 1f else 0f) - speak) * 0.08f
+        val target = if (state == Voice.State.THINKING) 0f else WakeWord.level
         voice += (target - voice) * (if (target > voice) 0.5f else 0.12f)
+        // Beim Sprechen die Lichtbilder leicht ins Violette färben (nur neu anlegen, wenn sich die Stufe ändert)
+        val step = (speak * 12f).toInt()
+        if (step != tintStep) {
+            tintStep = step
+            val k = step / 12f
+            layer.colorFilter = if (step == 0) null else android.graphics.LightingColorFilter(
+                Color.rgb(255, (255 - 105 * k).toInt(), 255), Color.rgb((70 * k).toInt(), 0, (30 * k).toInt()))
+        }
         val scale = (0.72f + 0.28f * intro) * (1f + 0.035f * pulse + 0.07f * voice)
 
         canvas.save()
@@ -211,7 +228,7 @@ class EclipseView(ctx: Context) : View(ctx) {
             canvas.drawCircle(0f, 0f, base * (1f + 2.4f * k), wave)
         }
 
-        drawLayer(canvas, streakBmp, -t * 6f, intro * (0.4f + 0.2f * pulse + 0.6f * voice), 0.86f + 0.05f * pulse + 0.22f * voice)
+        drawLayer(canvas, streakBmp, -t * 6f, intro * (0.4f + 0.2f * pulse + 0.6f * voice) * (1f - 0.55f * think), 0.86f + 0.05f * pulse + 0.22f * voice)
         drawLayer(canvas, coronaBmp, t * 9f, intro * (0.78f + 0.22f * pulse), 1f + 0.06f * voice)
 
         canvas.save(); canvas.rotate(t * 30f)
@@ -220,7 +237,8 @@ class EclipseView(ctx: Context) : View(ctx) {
         canvas.restore()
 
         // Diamantring: heller Punkt, der langsam am Rand entlangwandert
-        val ang = -0.9f + t * 0.35f
+        beadAngle += dt * (0.35f + 5.5f * think)
+        val ang = beadAngle
         canvas.save()
         canvas.translate(cos(ang) * base, sin(ang) * base)
         val s = 0.8f + 0.5f * pulse + 0.4f * voice

@@ -37,7 +37,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT, Platform.ASSIST_SATELLITE,
 ]
-PANEL_VERSION = "0.11.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.12.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -305,6 +305,7 @@ def _wake_view(status: dict) -> dict:
         "voice_supported": "voice" in status,
         "voice_connected": bool(status.get("voice_connected")),
         "voice_state": status.get("voice_state") or "idle",
+        "voice_volume": status.get("voice_volume", -1),
     }
 
 
@@ -426,6 +427,7 @@ async def _ws_wake_get(hass: HomeAssistant, connection: websocket_api.ActiveConn
     vol.Optional("wake"): bool,
     vol.Optional("anim"): vol.In(["none", "eclipse", "custom"]),
     vol.Optional("voice"): bool,
+    vol.Optional("volume"): vol.All(int, vol.Range(min=-1, max=100)),
 })
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -445,6 +447,8 @@ async def _ws_wake_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
         params["anim"] = msg["anim"]
     if "voice" in msg:
         params["voice"] = int(msg["voice"])
+    if "volume" in msg:
+        params["volume"] = msg["volume"]
     await _mqtt_call(hass, connection, msg, "POST", "/wakeword", params, view=_wake_view)
 
 
