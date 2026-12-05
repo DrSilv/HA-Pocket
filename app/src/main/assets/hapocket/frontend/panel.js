@@ -6,7 +6,7 @@
 
 const TEXT = {
   de: {
-    tabs: { overview: "Übersicht", display: "Display", battery: "Akku", zigbee: "Zigbee & MQTT" },
+    tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", battery: "Akku", zigbee: "Zigbee & MQTT" },
     sub: "Home Assistant auf diesem Gerät",
     ok: "Alles in Ordnung", upd: "Update verfügbar", off: "App antwortet nicht",
     battery: "Akku", charging: "lädt", discharging: "auf Akku", temp: "Akku-Temperatur", free: "Freier Speicher",
@@ -32,6 +32,16 @@ const TEXT = {
     users: "Benutzer", noUsers: "Noch kein Benutzer angelegt.", user: "Benutzername", pass: "Passwort (mind. 8 Zeichen)", addUser: "Benutzer speichern",
     mqttNeed: "Der MQTT-Server gehört zu Zigbee. Richte zuerst Zigbee ein (in der App über „ESP“).",
     saved: "Gespeichert", failed: "Das hat nicht geklappt", sent: "Erledigt",
+    wake: "Weckwort",
+    wakeHint: "Das Gerät hört auf ein Weckwort – direkt auf dem Gerät, ohne Internet. Es wird nichts aufgezeichnet oder gesendet.",
+    wakeOn: "Auf das Weckwort hören", wakeModel: "Weckwort", wakeSens: "Empfindlichkeit",
+    sens: { strict: "Streng", normal: "Normal", high: "Empfindlich", max: "Sehr empfindlich" },
+    sensHint: "Empfindlicher heißt: Das Gerät reagiert leichter, aber auch öfter aus Versehen.",
+    wakeDo: "Beim Weckwort", wakeBeep: "Kurzer Ton", wakeScreen: "Bildschirm wecken (beendet auch den Standby)",
+    wakeState: "Zustand", wakeLast: "Zuletzt erkannt", never: "noch nie",
+    ws: { off: "Aus", listening: "Hört zu", nomic: "Mikrofon nicht erlaubt", error: "Fehler", starting: "Startet …" },
+    wakeMic: "Das Mikrofon ist noch nicht erlaubt. Öffne HA-Pocket einmal am Gerät – Android fragt dann nach der Erlaubnis.",
+    wakeNote: "Stand heute weckt das Weckwort den Bildschirm und gibt einen Ton. Die gesprochene Antwort über deinen Sprachassistenten folgt in einer der nächsten Versionen.",
     guard: "Akkuschutz",
     guardHint: "Ein Gerät, das dauerhaft am Ladegerät hängt, steht ständig bei 100 % – das lässt den Akku schnell altern und kann ihn aufblähen. Mit einer schaltbaren Steckdose oder einem USB-Relais am Ladegerät lädt HA-Pocket nur noch zwischen zwei Grenzen.",
     guardOn: "Akkuschutz einschalten", guardEntity: "Steckdose am Ladegerät", guardSearch: "Schalter suchen (Name oder ID)",
@@ -46,7 +56,7 @@ const TEXT = {
     missing: "Die HA-Pocket-App antwortet nicht. Läuft Home Assistant in HA-Pocket?",
   },
   en: {
-    tabs: { overview: "Overview", display: "Display", battery: "Battery", zigbee: "Zigbee & MQTT" },
+    tabs: { overview: "Overview", display: "Display", voice: "Voice", battery: "Battery", zigbee: "Zigbee & MQTT" },
     sub: "Home Assistant on this device",
     ok: "All good", upd: "Update available", off: "App does not answer",
     battery: "Battery", charging: "charging", discharging: "on battery", temp: "Battery temperature", free: "Free storage",
@@ -72,6 +82,16 @@ const TEXT = {
     users: "Users", noUsers: "No user yet.", user: "User name", pass: "Password (8 characters min.)", addUser: "Save user",
     mqttNeed: "The MQTT server belongs to Zigbee. Set up Zigbee first (in the app via “ESP”).",
     saved: "Saved", failed: "That did not work", sent: "Done",
+    wake: "Wake word",
+    wakeHint: "The device listens for a wake word – on the device itself, without internet. Nothing is recorded or sent.",
+    wakeOn: "Listen for the wake word", wakeModel: "Wake word", wakeSens: "Sensitivity",
+    sens: { strict: "Strict", normal: "Normal", high: "Sensitive", max: "Very sensitive" },
+    sensHint: "More sensitive means the device reacts more easily, but also more often by mistake.",
+    wakeDo: "On wake word", wakeBeep: "Short tone", wakeScreen: "Wake the screen (also ends standby)",
+    wakeState: "State", wakeLast: "Last heard", never: "never",
+    ws: { off: "Off", listening: "Listening", nomic: "Microphone not allowed", error: "Error", starting: "Starting …" },
+    wakeMic: "The microphone is not allowed yet. Open HA-Pocket once on the device – Android will then ask for permission.",
+    wakeNote: "For now the wake word wakes the screen and plays a tone. The spoken answer through your voice assistant follows in one of the next versions.",
     guard: "Battery protection",
     guardHint: "A device that is always on the charger sits at 100 % all the time – that ages the battery quickly and can make it swell. With a switchable plug or USB relay on the charger, HA-Pocket only charges between two limits.",
     guardOn: "Enable battery protection", guardEntity: "Plug on the charger", guardSearch: "Search switch (name or ID)",
@@ -250,6 +270,26 @@ class HaPocketPanel extends HTMLElement {
           </section>
         </div>
 
+        <div class="page" data-page="voice">
+          <section>
+            <h2><ha-icon icon="mdi:microphone-message"></ha-icon>${t.wake}</h2><p class="hint">${t.wakeHint}</p>
+            <div class="tiles" style="margin-bottom:8px">
+              ${tile("w-state", "mdi:microphone", t.wakeState)}${tile("w-last", "mdi:clock-outline", t.wakeLast)}
+            </div>
+            <p class="bad" id="w-mic" hidden>${t.wakeMic}</p>
+            <p class="bad" id="w-err" hidden></p>
+            <div class="row first"><span>${t.wakeOn}</span>${sw("w-on")}</div>
+            <div class="row"><span>${t.wakeModel}</span><div class="choice" id="w-models"></div></div>
+            <div class="row"><span>${t.wakeSens}<small>${t.sensHint}</small></span><div class="choice" id="w-sens">
+              ${[["strict", 0.99], ["normal", 0], ["high", 0.9], ["max", 0.8]].map(([k, v]) =>
+                `<label><input type="radio" name="w-sens" value="${v}"><span>${t.sens[k]}</span></label>`).join("")}</div></div>
+            <div class="row"><span><b style="font-weight:500">${t.wakeDo}</b></span></div>
+            <div class="row first"><span>${t.wakeBeep}</span>${sw("w-beep")}</div>
+            <div class="row"><span>${t.wakeScreen}</span>${sw("w-wake")}</div>
+            <p class="hint" style="margin:12px 0 0">${t.wakeNote}</p>
+          </section>
+        </div>
+
         <div class="page" data-page="battery">
           <section>
             <h2><ha-icon icon="mdi:battery-heart-variant"></ha-icon>${t.guard}</h2><p class="hint">${t.guardHint}</p>
@@ -336,6 +376,10 @@ class HaPocketPanel extends HTMLElement {
     this._$("#u-app-b").addEventListener("click", () => this._call("update", "install", "app_update", {}, t.sent));
     this._$("#m-lan").addEventListener("change", (e) => this._mqttCall({ type: "hapocket/mqtt/set", lan: e.target.checked }));
     this._$("#g-save").addEventListener("click", () => this._guardSave());
+    this._$("#w-on").addEventListener("change", (e) => this._wakeCall({ enabled: e.target.checked }));
+    this._$("#w-beep").addEventListener("change", (e) => this._wakeCall({ beep: e.target.checked }));
+    this._$("#w-wake").addEventListener("change", (e) => this._wakeCall({ wake: e.target.checked }));
+    this._all("input[name=w-sens]").forEach((r) => r.addEventListener("change", () => this._wakeCall({ cutoff: parseFloat(r.value) })));
     this._$("#g-on").addEventListener("change", () => this._guardSave());
     this._$("#g-entity").addEventListener("input", () => this._guardName());
     this._$("#m-form").addEventListener("submit", (e) => {
@@ -358,6 +402,7 @@ class HaPocketPanel extends HTMLElement {
     this._all(".page").forEach((p) => p.classList.toggle("on", p.dataset.page === tab));
     if (tab === "zigbee" && this._hass) this._mqttCall({ type: "hapocket/mqtt/get" }, true);
     if (tab === "battery" && this._hass) this._guardLoad();
+    if (tab === "voice" && this._hass) this._wakeLoad();
   }
 
   async _load() {
@@ -395,6 +440,7 @@ class HaPocketPanel extends HTMLElement {
       sws.appendChild(o);
     }
     if (this._tab === "battery") this._guardLoad();
+    if (this._tab === "voice") this._wakeLoad();
   }
 
   _state(key) { const id = this._ids?.[key]; return id ? this._hass.states[id] : undefined; }
@@ -531,6 +577,63 @@ class HaPocketPanel extends HTMLElement {
     }
     this._renderMqtt();
     return true;
+  }
+
+  // ---- Weckwort ---------------------------------------------------------------------------------
+  async _wakeLoad() {
+    await this._wakeCall(null, true);
+    clearInterval(this._wakeTimer);
+    this._wakeTimer = setInterval(() => {
+      if (this._tab !== "voice" || !this.isConnected) { clearInterval(this._wakeTimer); return; }
+      this._wakeCall(null, true);
+    }, 10000);
+  }
+
+  // change = null: nur den Stand holen
+  async _wakeCall(change, quiet = false) {
+    const t = this._t;
+    try {
+      this._wake = await this._hass.callWS(change ? { type: "hapocket/wakeword/set", ...change } : { type: "hapocket/wakeword/get" });
+      if (!quiet) this._toast(t.saved);
+    } catch (err) {
+      if (!quiet) this._toast(err?.message || t.failed);
+      if (!this._wake) { const e = this._$("#w-err"); e.textContent = err?.message || t.missing; e.hidden = false; return; }
+    }
+    this._wakeRender();
+  }
+
+  _wakeRender() {
+    const t = this._t, w = this._wake;
+    if (!w) return;
+    const active = this.shadowRoot.activeElement;
+    const state = !w.enabled ? "off" : !w.mic ? "nomic" : w.error ? "error" : w.running ? "listening" : "starting";
+    this._$("#w-state").textContent = t.ws[state];
+    this._$("#w-state-ic").className = "ic " + (state === "listening" ? "good" : state === "off" || state === "starting" ? "" : "bad");
+    const lang = this._hass?.language || "en";
+    this._$("#w-last").textContent = w.last
+      ? new Date(w.last * 1000).toLocaleString(lang, { weekday: "short", hour: "2-digit", minute: "2-digit" }) : t.never;
+    this._$("#w-mic").hidden = !(w.enabled && !w.mic);
+    const err = this._$("#w-err");
+    err.hidden = !(w.enabled && w.mic && w.error); err.textContent = w.error || "";
+    if (this._$("#w-on") !== active) this._$("#w-on").checked = !!w.enabled;
+    this._$("#w-beep").checked = !!w.beep;
+    this._$("#w-wake").checked = !!w.wake;
+    const box = this._$("#w-models");
+    const keys = Object.keys(w.models || {}).sort();
+    if (box.dataset.keys !== keys.join(",")) {
+      box.dataset.keys = keys.join(",");
+      box.innerHTML = "";
+      for (const k of keys) {
+        const lab = document.createElement("label");
+        const inp = Object.assign(document.createElement("input"), { type: "radio", name: "w-model", value: k });
+        inp.addEventListener("change", () => this._wakeCall({ model: k }));
+        lab.append(inp, Object.assign(document.createElement("span"), { textContent: w.models[k] }));
+        box.append(lab);
+      }
+    }
+    box.querySelectorAll("input").forEach((r) => (r.checked = r.value === w.model));
+    const cut = Number(w.cutoff) || 0;
+    this._all("input[name=w-sens]").forEach((r) => (r.checked = Math.abs(parseFloat(r.value) - cut) < 0.005));
   }
 
   // ---- Akkuschutz -------------------------------------------------------------------------------

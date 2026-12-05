@@ -36,7 +36,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT,
 ]
-PANEL_VERSION = "0.8.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.9.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -203,9 +203,24 @@ def _mqtt_view(status: dict) -> dict:
     }
 
 
+def _wake_view(status: dict) -> dict:
+    return {
+        "enabled": bool(status.get("wakeword")),
+        "running": bool(status.get("wakeword_running")),
+        "model": status.get("wakeword_model"),
+        "models": dict(status.get("wakeword_labels") or {}),
+        "mic": bool(status.get("wakeword_mic")),
+        "error": status.get("wakeword_error"),
+        "last": status.get("wakeword_last"),
+        "cutoff": status.get("wakeword_cutoff") or 0,
+        "beep": bool(status.get("wakeword_beep", True)),
+        "wake": bool(status.get("wakeword_wake", True)),
+    }
+
+
 async def _mqtt_call(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict,
-                     method: str, path: str, params: dict | None = None) -> None:
-    """Gibt eine MQTT-Einstellung an die App weiter und antwortet mit dem neuen Stand."""
+                     method: str, path: str, params: dict | None = None, view=_mqtt_view) -> None:
+    """Gibt eine Einstellung an die App weiter und antwortet mit dem neuen Stand (MQTT, Weckwort)."""
     entry = _entry(hass)
     if entry is None or getattr(entry, "runtime_data", None) is None:
         connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
@@ -227,7 +242,7 @@ async def _mqtt_call(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     except Exception as err:  # noqa: BLE001
         connection.send_error(msg["id"], "app_unreachable", f"HA-Pocket-App nicht erreichbar: {err}")
         return
-    connection.send_result(msg["id"], _mqtt_view(body))
+    connection.send_result(msg["id"], view(body))
     await coordinator.async_request_refresh()
 
 
@@ -305,6 +320,38 @@ def _ws_battery_set(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     connection.send_result(msg["id"], guard.status())
 
 
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/wakeword/get"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_wake_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    await _mqtt_call(hass, connection, msg, "GET", "/status", view=_wake_view)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/wakeword/set",
+    vol.Optional("enabled"): bool,
+    vol.Optional("model"): vol.All(str, vol.Match(r"^[a-z0-9_]{1,40}$")),
+    vol.Optional("cutoff"): vol.All(vol.Coerce(float), vol.Range(min=0, max=0.99)),
+    vol.Optional("beep"): bool,
+    vol.Optional("wake"): bool,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_wake_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    params: dict = {}
+    if "enabled" in msg:
+        params["on"] = int(msg["enabled"])
+    if "model" in msg:
+        params["model"] = msg["model"]
+    if "cutoff" in msg:
+        params["cutoff"] = msg["cutoff"]
+    if "beep" in msg:
+        params["beep"] = int(msg["beep"])
+    if "wake" in msg:
+        params["wake"] = int(msg["wake"])
+    await _mqtt_call(hass, connection, msg, "POST", "/wakeword", params, view=_wake_view)
+
+
 async def _async_register_panel(hass: HomeAssistant) -> None:
     """Seite „HA-Pocket“ in der Seitenleiste (nur für Administratoren)."""
     if not hass.data.get(f"{DOMAIN}_static"):
@@ -319,6 +366,8 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_mqtt_user)
         websocket_api.async_register_command(hass, _ws_battery_get)
         websocket_api.async_register_command(hass, _ws_battery_set)
+        websocket_api.async_register_command(hass, _ws_wake_get)
+        websocket_api.async_register_command(hass, _ws_wake_set)
     if DOMAIN not in hass.data.get(frontend.DATA_PANELS, {}):
         await panel_custom.async_register_panel(
             hass,

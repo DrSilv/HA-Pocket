@@ -55,6 +55,16 @@ object WakeWord {
     fun source(ctx: Context): Int = prefs(ctx).getInt("wakeword_source", MediaRecorder.AudioSource.VOICE_RECOGNITION)
     /** Verstärkung des Tons vor der Erkennung (1 = unverändert). */
     fun gain(ctx: Context): Float = prefs(ctx).getFloat("wakeword_gain", 1f)
+    /** Eigene Schwelle 0,5–0,99; 0 = Vorgabe des Modells. Niedriger = empfindlicher. */
+    fun cutoff(ctx: Context): Float = prefs(ctx).getFloat("wakeword_cutoff", 0f)
+    fun beepOn(ctx: Context): Boolean = prefs(ctx).getBoolean("wakeword_beep", true)
+    fun wakeScreen(ctx: Context): Boolean = prefs(ctx).getBoolean("wakeword_wake", true)
+
+    /** Modell → gesprochenes Weckwort, z. B. hey_jarvis → „Hey Jarvis“. */
+    fun labels(ctx: Context): Map<String, String> = models(ctx).associateWith { m ->
+        try { JSONObject(ctx.assets.open("wakeword/$m.json").use { it.readBytes().toString(Charsets.UTF_8) }).optString("wake_word", m) }
+        catch (_: Exception) { m }
+    }
     fun hasMic(ctx: Context): Boolean =
         ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
@@ -62,13 +72,19 @@ object WakeWord {
         (ctx.assets.list("wakeword") ?: emptyArray()).filter { it.endsWith(".tflite") }.map { it.removeSuffix(".tflite") }.sorted()
     } catch (_: Exception) { emptyList() }
 
-    fun configure(ctx: Context, on: Boolean?, model: String?, source: Int? = null, gain: Float? = null) {
+    fun configure(ctx: Context, on: Boolean?, model: String?, source: Int? = null, gain: Float? = null,
+                  cutoff: Float? = null, beep: Boolean? = null, wake: Boolean? = null) {
         prefs(ctx).edit().apply {
             on?.let { putBoolean("wakeword", it) }
             model?.let { if (it in models(ctx)) putString("wakeword_model", it) }
             source?.let { if (it in 0..10) putInt("wakeword_source", it) }
             gain?.let { putFloat("wakeword_gain", it.coerceIn(0.5f, 32f)) }
+            cutoff?.let { putFloat("wakeword_cutoff", if (it <= 0f) 0f else it.coerceIn(0.5f, 0.99f)) }
+            beep?.let { putBoolean("wakeword_beep", it) }
+            wake?.let { putBoolean("wakeword_wake", it) }
         }.apply()
+        // Piepton und Bildschirm wirken sofort; alles andere braucht einen Neustart des Zuhörens
+        if (on == null && model == null && source == null && gain == null && cutoff == null) return
         stop()
         if (enabled(ctx) && !hasMic(ctx)) Screen.askMic()   // Abfrage erscheint, wenn die App offen ist
         if (enabled(ctx)) start(ctx)
@@ -104,7 +120,7 @@ object WakeWord {
         val meta = JSONObject(ctx.assets.open("wakeword/$name.json").use { it.readBytes().toString(Charsets.UTF_8) })
         val label = meta.optString("wake_word", name)
         val micro = meta.getJSONObject("micro")
-        val cutoff = micro.optDouble("probability_cutoff", 0.97).toFloat()
+        val cutoff = cutoff(ctx).takeIf { it > 0f } ?: micro.optDouble("probability_cutoff", 0.97).toFloat()
         val window = micro.optInt("sliding_window_size", 5).coerceAtLeast(1)
 
         val bytes = ctx.assets.open("wakeword/$name.tflite").use { it.readBytes() }

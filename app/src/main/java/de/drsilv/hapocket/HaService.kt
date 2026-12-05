@@ -75,7 +75,10 @@ class HaService : Service() {
             updateRunning = { updating },
         ).also { it.start() }
         // Weckwort (standardmäßig aus): Bildschirm wecken und kurz piepen – die Sprachantwort folgt später
-        WakeWord.onDetected = { _ -> Screen.turnOn(applicationContext); WakeWord.beep() }
+        WakeWord.onDetected = { _ ->
+            if (WakeWord.wakeScreen(applicationContext)) Screen.turnOn(applicationContext)
+            if (WakeWord.beepOn(applicationContext)) WakeWord.beep()
+        }
         WakeWord.start(applicationContext)
     }
 

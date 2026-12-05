@@ -177,6 +177,10 @@ class LocalApi(
             .put("wakeword_mic", WakeWord.hasMic(ctx))
             .put("wakeword_error", WakeWord.lastError ?: JSONObject.NULL)
             .put("wakeword_last", if (WakeWord.lastDetected > 0) WakeWord.lastDetected / 1000 else JSONObject.NULL)
+            .put("wakeword_labels", JSONObject(WakeWord.labels(ctx)))
+            .put("wakeword_cutoff", WakeWord.cutoff(ctx).toDouble())
+            .put("wakeword_beep", WakeWord.beepOn(ctx))
+            .put("wakeword_wake", WakeWord.wakeScreen(ctx))
     }
 
     // ---------------------------------------------------------------- kleiner HTTP-Server
@@ -280,7 +284,8 @@ class LocalApi(
             // Weckwort: /wakeword?on=1|0&model=hey_jarvis
             method == "POST" && path == "/wakeword" -> {
                 WakeWord.configure(ctx, query["on"]?.let { it == "1" }, query["model"],
-                    query["source"]?.toIntOrNull(), query["gain"]?.toFloatOrNull())
+                    query["source"]?.toIntOrNull(), query["gain"]?.toFloatOrNull(), query["cutoff"]?.toFloatOrNull(),
+                    query["beep"]?.let { it == "1" }, query["wake"]?.let { it == "1" })
                 Thread.sleep(300)
                 reply(200, status())
             }
