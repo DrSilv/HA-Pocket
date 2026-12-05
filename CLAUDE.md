@@ -392,4 +392,16 @@ Offene Fehler aus heute:
   Direkt nach einem HA-Start dauerte die erste Anfrage 53 s (HA noch beschäftigt).
 - **Nicht geprüft:** echte Stimme am Mikrofon, Lautstärke/Verständlichkeit, Rückfrage, Durchsage,
   Abbrechen per Antippen, Verhalten im Standby/bei dunklem Bildschirm.
+- **0.1.130 (Erweiterung 0.12.0):** Unter der Animation stehen die verstandene Frage und die Antwort
+  (`POST /voice/text?heard=…&answer=…`, aus `STT_END` / `INTENT_END`). Eclipse zeigt Nachdenken (Lichtpunkt
+  kreist schnell, Kranz ruhiger) und Sprechen (violett getönt). Pipeline-Fehler → `POST /voice/error`:
+  kurzer Satz + Fehlerton, nach 3,5 s Schluss. Ton am Ende des Zuhörens. Lautstärke für Töne/Antworten
+  wählbar (`/wakeword?volume=-1|0–100`; wird für die Dauer der Frage gesetzt und danach zurückgestellt).
+  **Unterbrechen:** Beim Nachdenken/Sprechen läuft die Weckwort-Erkennung weiter; ein neues Weckwort stoppt
+  die Wiedergabe und beginnt eine neue Frage (`Voice.turn` zählt die Fragen, `/voice/play` antwortet dann
+  mit `superseded`, damit die alte Antwort die neue Frage nicht beendet). Das Protokoll nennt jeden Schritt
+  („höre zu“, „Frage zu Ende nach … s“, „verstanden (n Zeichen)“, „spreche“, Fehlercode).
+  Stumm geprüft (Testdatei): 3 s zuhören, verstanden, Antwort gespielt. Der Rest wie oben ungeprüft,
+  dazu neu ungeprüft: Text-Anzeige am Gerät, Fehlerfall, Unterbrechen per Stimme, Lautstärke-Wahl.
+- **Zettel:** eigenes/deutsches Weckwort (microWakeWord-Modell selbst trainieren oder hochladen lassen).
 
