@@ -69,6 +69,7 @@ class LocalApi(
     fun stop() {
         stopping = true
         try { server?.close() } catch (_: Exception) {}
+        Voice.detach()
         try { nsdListener?.let { ctx.getSystemService(NsdManager::class.java).unregisterService(it) } } catch (_: Exception) {}
     }
 
@@ -182,6 +183,9 @@ class LocalApi(
             .put("wakeword_beep", WakeWord.beepOn(ctx))
             .put("wakeword_wake", WakeWord.wakeScreen(ctx))
             .put("wakeword_anim", WakeWord.animation(ctx))
+            .put("voice", Voice.enabled(ctx))
+            .put("voice_connected", Voice.connected)
+            .put("voice_state", Voice.state.name.lowercase())
             .put("wakeword_anim_custom", WakeAnimation.customFile(paths) != null)
     }
 
@@ -289,8 +293,42 @@ class LocalApi(
                 Screen.wakeAnimation()
                 reply(200, JSONObject().put("ok", true).put("visible", Screen.inForeground()))
             }
-            // Weckwort: /wakeword?on=1|0&model=hey_jarvis
+            // Sprachassistent: Die Erweiterung holt über /voice/stream den Ton ab (bleibt offen) und steuert
+            // mit /voice/state?s=thinking|idle, /voice/play?url=…&then=listen (antwortet erst nach dem Abspielen)
+            // und /voice/listen (zuhören ohne Weckwort).
+            method == "GET" && path == "/voice/stream" -> { c.soTimeout = 0; Voice.stream(c.getOutputStream()) }
+            method == "POST" && path == "/voice/state" -> {
+                when (query["s"]) { "thinking" -> Voice.thinking(); "idle" -> Voice.idle() }
+                reply(200, JSONObject().put("ok", true))
+            }
+            method == "POST" && path == "/voice/play" -> {
+                val url = query["url"]?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty()
+                if (url.isEmpty()) { reply(409, JSONObject().put("error", "url fehlt")); return }
+                reply(200, JSONObject().put("played", Voice.play(ctx, url, query["then"])))
+            }
+            method == "POST" && path == "/voice/listen" -> {
+                val err = when {
+                    !WakeWord.running -> "Das Weckwort ist aus – ohne es ist das Mikrofon nicht offen"
+                    !Voice.enabled(ctx) -> "Der Sprachassistent ist ausgeschaltet"
+                    !Voice.connected -> "Home Assistant hört noch nicht mit – kurz warten"
+                    else -> null
+                }
+                if (err != null) { reply(409, JSONObject().put("error", err)); return }
+                if (WakeWord.wakeScreen(ctx)) Screen.turnOn(ctx)
+                if (WakeWord.beepOn(ctx) && query["quiet"] != "1") WakeWord.beep()
+                Voice.begin(ctx, "")
+                reply(200, JSONObject().put("ok", true))
+            }
+            // Nur zum Prüfen: Tondatei aus /config statt des Mikrofons (16 kHz, 16 Bit, mono, ohne Kopf)
+            method == "POST" && path == "/voice/test" -> {
+                val name = query["file"]?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty()
+                val file = java.io.File(paths.config, name)
+                val ok = name.isNotEmpty() && ".." !in name && Voice.inject(ctx, file)
+                reply(if (ok) 200 else 409, JSONObject().put("ok", ok))
+            }
+            // Weckwort: /wakeword?on=1|0&model=hey_jarvis&voice=1|0
             method == "POST" && path == "/wakeword" -> {
+                query["voice"]?.let { Voice.setEnabled(ctx, it == "1") }
                 WakeWord.configure(ctx, query["on"]?.let { it == "1" }, query["model"],
                     query["source"]?.toIntOrNull(), query["gain"]?.toFloatOrNull(), query["cutoff"]?.toFloatOrNull(),
                     query["beep"]?.let { it == "1" }, query["wake"]?.let { it == "1" }, query["anim"])

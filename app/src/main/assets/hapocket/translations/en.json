@@ -12,30 +12,98 @@
     }
   },
   "entity": {
-    "update": { "core_update": { "name": "Home Assistant" }, "app_update": { "name": "HA-Pocket App" } },
+    "update": {
+      "core_update": {
+        "name": "Home Assistant"
+      },
+      "app_update": {
+        "name": "HA-Pocket App"
+      }
+    },
     "sensor": {
-      "battery_level": { "name": "Battery" },
-      "battery_temperature": { "name": "Battery temperature" },
-      "written_today": { "name": "Written today" },
-      "written_per_day": { "name": "Written per day" },
-      "written_total": { "name": "Written in total" },
-      "storage_free": { "name": "Free storage" }
+      "battery_level": {
+        "name": "Battery"
+      },
+      "battery_temperature": {
+        "name": "Battery temperature"
+      },
+      "written_today": {
+        "name": "Written today"
+      },
+      "written_per_day": {
+        "name": "Written per day"
+      },
+      "written_total": {
+        "name": "Written in total"
+      },
+      "storage_free": {
+        "name": "Free storage"
+      }
     },
     "binary_sensor": {
-      "charging": { "name": "Charging" },
-      "esp_connected": { "name": "Zigbee radio" }
+      "charging": {
+        "name": "Charging"
+      },
+      "esp_connected": {
+        "name": "Zigbee radio"
+      }
     },
-    "light": { "screen": { "name": "Screen" } },
+    "light": {
+      "screen": {
+        "name": "Screen"
+      }
+    },
     "switch": {
-      "screen_keep_on": { "name": "Keep screen on" },
-      "standby": { "name": "Standby" },
-      "standby_auto": { "name": "Automatic standby" }
+      "screen_keep_on": {
+        "name": "Keep screen on"
+      },
+      "standby": {
+        "name": "Standby"
+      },
+      "standby_auto": {
+        "name": "Automatic standby"
+      }
     },
-    "number": { "standby_after": { "name": "Standby after" } },
-    "select": { "standby_style": { "name": "Standby display", "state": { "black": "Black", "clock": "Dimmed clock" } } },
+    "number": {
+      "standby_after": {
+        "name": "Standby after"
+      }
+    },
+    "select": {
+      "standby_style": {
+        "name": "Standby display",
+        "state": {
+          "black": "Black",
+          "clock": "Dimmed clock"
+        }
+      },
+      "pipeline": {
+        "name": "Voice assistant",
+        "state": {
+          "preferred": "Preferred"
+        }
+      },
+      "vad_sensitivity": {
+        "name": "Finished speaking detection",
+        "state": {
+          "default": "Default",
+          "aggressive": "Aggressive",
+          "relaxed": "Relaxed"
+        }
+      }
+    },
     "button": {
-      "check_update": { "name": "Check for updates" },
-      "restart_zigbee": { "name": "Restart Zigbee2MQTT" }
+      "check_update": {
+        "name": "Check for updates"
+      },
+      "restart_zigbee": {
+        "name": "Restart Zigbee2MQTT"
+      }
+    },
+    "assist_satellite": {
+      "assistant": {
+        "name": "Voice assistant"
+      }
     }
   }
 }

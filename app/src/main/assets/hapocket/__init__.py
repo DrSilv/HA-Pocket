@@ -35,9 +35,9 @@ _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
-    Platform.SWITCH, Platform.NUMBER, Platform.SELECT,
+    Platform.SWITCH, Platform.NUMBER, Platform.SELECT, Platform.ASSIST_SATELLITE,
 ]
-PANEL_VERSION = "0.10.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.11.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -68,7 +68,16 @@ class PocketCoordinator(DataUpdateCoordinator[dict]):
         with open(self.hass.config.path(TOKEN_FILE), encoding="utf-8") as f:
             return f.read().strip()
 
-    async def _request(self, method: str, path: str, params: dict | None = None) -> dict:
+    async def async_headers(self) -> dict:
+        if self._token is None:
+            self._token = await self.hass.async_add_executor_job(self._read_token)
+        return {"Authorization": f"Bearer {self._token}"}
+
+    async def async_call(self, method: str, path: str, params: dict | None = None, timeout: float = 10) -> dict:
+        """Aufruf der App mit eigener Wartezeit (Sprachassistent: Abspielen dauert so lange wie die Antwort)."""
+        return await self._request(method, path, params, timeout)
+
+    async def _request(self, method: str, path: str, params: dict | None = None, timeout: float = 10) -> dict:
         if self._token is None:
             self._token = await self.hass.async_add_executor_job(self._read_token)
         session = async_get_clientsession(self.hass)
@@ -77,7 +86,7 @@ class PocketCoordinator(DataUpdateCoordinator[dict]):
             f"{API_URL}{path}",
             params=params,
             headers={"Authorization": f"Bearer {self._token}"},
-            timeout=aiohttp.ClientTimeout(total=10),
+            timeout=aiohttp.ClientTimeout(total=timeout),
         ) as resp:
             if resp.status == 401:
                 self._token = None
@@ -292,6 +301,10 @@ def _wake_view(status: dict) -> dict:
         "beep": bool(status.get("wakeword_beep", True)),
         "wake": bool(status.get("wakeword_wake", True)),
         "anim": status.get("wakeword_anim") or "eclipse",
+        "voice": bool(status.get("voice", False)),
+        "voice_supported": "voice" in status,
+        "voice_connected": bool(status.get("voice_connected")),
+        "voice_state": status.get("voice_state") or "idle",
     }
 
 
@@ -412,6 +425,7 @@ async def _ws_wake_get(hass: HomeAssistant, connection: websocket_api.ActiveConn
     vol.Optional("beep"): bool,
     vol.Optional("wake"): bool,
     vol.Optional("anim"): vol.In(["none", "eclipse", "custom"]),
+    vol.Optional("voice"): bool,
 })
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -429,6 +443,8 @@ async def _ws_wake_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
         params["wake"] = int(msg["wake"])
     if "anim" in msg:
         params["anim"] = msg["anim"]
+    if "voice" in msg:
+        params["voice"] = int(msg["voice"])
     await _mqtt_call(hass, connection, msg, "POST", "/wakeword", params, view=_wake_view)
 
 
@@ -438,6 +454,14 @@ async def _ws_wake_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
 async def _ws_wake_test(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     """Zeigt die Animation am Gerät, ohne Ton (zum Ausprobieren)."""
     await _mqtt_call(hass, connection, msg, "POST", "/wakeword/test", view=lambda body: {"visible": bool(body.get("visible"))})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/voice/listen"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_voice_listen(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Zuhören ohne Weckwort (Knopf „Jetzt zuhören“)."""
+    await _mqtt_call(hass, connection, msg, "POST", "/voice/listen", view=lambda body: {"ok": True})
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hapocket/animation/get"})
@@ -464,6 +488,7 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_wake_get)
         websocket_api.async_register_command(hass, _ws_wake_set)
         websocket_api.async_register_command(hass, _ws_wake_test)
+        websocket_api.async_register_command(hass, _ws_voice_listen)
         websocket_api.async_register_command(hass, _ws_animation_get)
         hass.http.register_view(AnimationView())
     if DOMAIN not in hass.data.get(frontend.DATA_PANELS, {}):

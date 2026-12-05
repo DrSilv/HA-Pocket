@@ -2,17 +2,45 @@
 
 from __future__ import annotations
 
+from homeassistant.components.assist_pipeline import AssistPipelineSelect, VadSensitivitySelect
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from homeassistant.helpers.device_registry import DeviceInfo
+
+from .const import DOMAIN, SATELLITE_ID
 from .entity import PocketEntity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    async_add_entities([PocketStandbyStyle(entry.runtime_data, "standby_style")])
+    async_add_entities([
+        PocketStandbyStyle(entry.runtime_data, "standby_style"),
+        PocketPipelineSelect(hass),
+        PocketVadSelect(hass),
+    ])
+
+
+class PocketPipelineSelect(AssistPipelineSelect):
+    """Welcher Sprachassistent antwortet, wenn am Gerät das Weckwort fällt."""
+
+    _attr_has_entity_name = True
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        super().__init__(hass, DOMAIN, SATELLITE_ID)
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, "app")})
+
+
+class PocketVadSelect(VadSensitivitySelect):
+    """Wie lange nach dem letzten Wort gewartet wird, bis die Frage als beendet gilt."""
+
+    _attr_has_entity_name = True
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        super().__init__(hass, SATELLITE_ID)
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, "app")})
 
 
 class PocketStandbyStyle(PocketEntity, SelectEntity):

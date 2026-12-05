@@ -1,0 +1,232 @@
+package de.drsilv.hapocket
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import java.io.File
+import java.io.IOException
+import java.io.OutputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+
+/**
+ * Sprachassistent: nach dem Weckwort die Frage aufnehmen, an Home Assistant geben, die Antwort abspielen.
+ *
+ * Die App erkennt nur das Weckwort und reicht danach den Ton vom Mikrofon weiter. Verstehen, Antworten
+ * und Sprechen macht der in Home Assistant gewählte Assistent; die Erweiterung „hapocket“ holt sich den
+ * Ton über `GET /voice/stream` (LocalApi) und sagt der App, was sie abspielen soll.
+ *
+ * Der Strom besteht aus Päckchen: 1 Byte Art, 2 Byte Länge, Inhalt.
+ *   0 = Lebenszeichen, 1 = Frage beginnt (Inhalt: gesprochenes Weckwort oder leer),
+ *   2 = Ton (16 kHz, 16 Bit, mono), 3 = Frage zu Ende.
+ */
+object Voice {
+    enum class State { IDLE, LISTENING, THINKING, SPEAKING }
+
+    private const val PREFS = "hapocket"
+    private const val MAX_LISTEN_MS = 20_000L
+    private const val MAX_THINK_MS = 60_000L
+    private const val MAX_SPEAK_MS = 300_000L
+    private const val SKIP_AFTER_START_MS = 300L   // den eigenen Piepton nicht mitschicken
+
+    @Volatile var state = State.IDLE; private set
+    /** true, solange die Erweiterung in Home Assistant am Strom hängt. */
+    @Volatile var connected = false; private set
+    @Volatile private var since = 0L
+    @Volatile private var audioFrom = 0L
+    @Volatile private var injecting = false
+    @Volatile private var skipPlay = false
+    @Volatile private var canceled = false
+
+    private val lock = Any()
+    private val frames = LinkedBlockingQueue<ByteArray>(800)
+    private var owner: Any? = null
+    private var player: MediaPlayer? = null
+    private var playDone: CountDownLatch? = null
+
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    fun enabled(ctx: Context): Boolean = prefs(ctx).getBoolean("voice", true)
+    fun setEnabled(ctx: Context, on: Boolean) {
+        prefs(ctx).edit().putBoolean("voice", on).apply()
+        if (!on) cancel()
+    }
+
+    private fun frame(kind: Int, data: ByteArray = ByteArray(0), len: Int = data.size): ByteArray {
+        val f = ByteArray(3 + len)
+        f[0] = kind.toByte(); f[1] = (len shr 8).toByte(); f[2] = len.toByte()
+        System.arraycopy(data, 0, f, 3, len)
+        return f
+    }
+
+    private fun set(s: State) { state = s; since = System.currentTimeMillis() }
+
+    /** Frage aufnehmen (nach dem Weckwort oder als Rückfrage). false: Sprachassistent aus oder Home Assistant hört nicht zu. */
+    fun begin(ctx: Context, label: String): Boolean {
+        if (!enabled(ctx) || !connected) return false
+        synchronized(lock) {
+            stopPlayer()
+            frames.clear()
+            frames.offer(frame(1, label.toByteArray(Charsets.UTF_8)))
+            skipPlay = false; canceled = false
+            audioFrom = System.currentTimeMillis() + SKIP_AFTER_START_MS
+            set(State.LISTENING)
+        }
+        AppLog.i("Sprachassistent: höre zu")
+        Screen.wakeAnimation(MAX_LISTEN_MS + MAX_THINK_MS)
+        return true
+    }
+
+    /** Ton vom Mikrofon (aus der Weckwort-Schleife), nur während einer Frage. */
+    fun audio(pcm: ShortArray, n: Int) {
+        if (state != State.LISTENING || injecting || System.currentTimeMillis() < audioFrom) return
+        val f = ByteArray(3 + n * 2)
+        f[0] = 2; f[1] = ((n * 2) shr 8).toByte(); f[2] = (n * 2).toByte()
+        for (i in 0 until n) { val v = pcm[i].toInt(); f[3 + i * 2] = v.toByte(); f[4 + i * 2] = (v shr 8).toByte() }
+        frames.offer(f)   // voll = Home Assistant kommt nicht nach → verwerfen
+    }
+
+    /** Regelmäßig aus der Weckwort-Schleife: nichts darf ewig hängen. */
+    fun tick() {
+        val age = System.currentTimeMillis() - since
+        when (state) {
+            State.LISTENING -> if (age > MAX_LISTEN_MS) { AppLog.i("Sprachassistent: Frage zu lang – höre nicht mehr zu"); thinking() }
+            State.THINKING -> if (age > MAX_THINK_MS) { AppLog.i("Sprachassistent: keine Antwort von Home Assistant"); idle() }
+            State.SPEAKING -> if (age > MAX_SPEAK_MS) cancel()
+            State.IDLE -> {}
+        }
+    }
+
+    /** Home Assistant hat genug gehört und denkt nach. */
+    fun thinking() {
+        synchronized(lock) {
+            if (state != State.LISTENING) return
+            frames.offer(frame(3))
+            set(State.THINKING)
+        }
+    }
+
+    fun idle() {
+        synchronized(lock) {
+            if (state == State.LISTENING) frames.offer(frame(3))
+            stopPlayer()
+            set(State.IDLE)
+        }
+        Screen.hideWakeAnimation()
+    }
+
+    /** Abbrechen (Antippen der Animation, Ausschalten): Aufnahme und Wiedergabe sofort beenden. */
+    fun cancel() {
+        if (state == State.IDLE) return
+        AppLog.i("Sprachassistent: abgebrochen")
+        canceled = true
+        if (state != State.SPEAKING) skipPlay = true
+        idle()
+    }
+
+    private fun stopPlayer() {
+        player?.let { try { it.stop() } catch (_: Exception) {}; try { it.release() } catch (_: Exception) {} }
+        player = null
+        playDone?.countDown()
+    }
+
+    /**
+     * Spielt die Antwort (oder eine Durchsage) ab und kehrt erst zurück, wenn sie zu Ende ist.
+     * [then] = "listen": danach gleich wieder zuhören (Rückfrage des Assistenten).
+     */
+    fun play(ctx: Context, url: String, then: String?): Boolean {
+        if (skipPlay) { skipPlay = false; return false }   // die Frage wurde inzwischen abgebrochen
+        val full = if (url.startsWith("/")) "http://127.0.0.1:8123$url" else url
+        val done = CountDownLatch(1)
+        var ok = false
+        val mp = MediaPlayer()
+        synchronized(lock) {
+            stopPlayer()
+            if (state == State.LISTENING) frames.offer(frame(3))
+            canceled = false
+            player = mp; playDone = done
+            set(State.SPEAKING)
+        }
+        Screen.wakeAnimation(MAX_SPEAK_MS)
+        try {
+            mp.setAudioAttributes(AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            mp.setDataSource(full)
+            mp.setOnPreparedListener { try { it.start() } catch (_: Exception) { done.countDown() } }
+            mp.setOnCompletionListener { ok = true; done.countDown() }
+            mp.setOnErrorListener { _, what, extra -> AppLog.i("Sprachassistent: Wiedergabe fehlgeschlagen ($what/$extra)"); done.countDown(); true }
+            mp.prepareAsync()
+            done.await(MAX_SPEAK_MS, TimeUnit.MILLISECONDS)
+        } catch (e: Exception) {
+            AppLog.e("Sprachassistent: Wiedergabe nicht möglich", e)
+        }
+        synchronized(lock) {
+            if (player === mp) { try { mp.release() } catch (_: Exception) {}; player = null; playDone = null }
+        }
+        if (canceled) return false
+        if (then == "wait") {   // die Erweiterung sagt gleich, wie es weitergeht (zuhören oder Schluss)
+            synchronized(lock) { if (state == State.SPEAKING) { state = State.THINKING; since = System.currentTimeMillis() - MAX_THINK_MS + 5000 } }
+            return ok
+        }
+        if (then == "listen" && WakeWord.running) {
+            if (WakeWord.beepOn(ctx)) WakeWord.beep()
+            if (!begin(ctx, "")) idle()
+        } else idle()
+        return ok
+    }
+
+    /** Die Erweiterung holt hier den Ton ab; läuft, bis die Verbindung endet. */
+    fun stream(out: OutputStream) {
+        val me = Any()
+        synchronized(lock) { owner = me; frames.clear(); connected = true }
+        AppLog.i("Sprachassistent: Home Assistant hört mit")
+        val alive = frame(0)
+        try {
+            out.write("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
+            out.flush()
+            while (owner === me) {
+                val f = frames.poll(15, TimeUnit.SECONDS) ?: alive
+                out.write(f)
+                if (frames.isEmpty()) out.flush()
+            }
+        } catch (_: IOException) {
+        } catch (_: InterruptedException) {
+        } finally {
+            var mine = false
+            synchronized(lock) { if (owner === me) { owner = null; connected = false; mine = true } }
+            if (mine) {
+                AppLog.i("Sprachassistent: Verbindung zu Home Assistant beendet")
+                if (state == State.LISTENING || state == State.THINKING) idle()
+            }
+        }
+    }
+
+    fun detach() { synchronized(lock) { owner = null; connected = false } }
+
+    /** Nur zum Prüfen ohne Sprechen: eine Tondatei (16 kHz, 16 Bit, mono, ohne Kopf) statt des Mikrofons schicken. */
+    fun inject(ctx: Context, file: File): Boolean {
+        if (!file.isFile || !begin(ctx, "Test")) return false
+        injecting = true
+        Thread({
+            try {
+                val buf = ByteArray(3200)   // 100 ms
+                file.inputStream().use { ins ->
+                    while (state == State.LISTENING) {
+                        val n = ins.read(buf)
+                        if (n <= 0) break
+                        frames.offer(frame(2, buf, n))
+                        Thread.sleep(100)
+                    }
+                }
+                val quiet = ByteArray(3200)
+                var i = 0
+                while (state == State.LISTENING && i++ < 60) { frames.offer(frame(2, quiet)); Thread.sleep(100) }
+            } catch (_: Exception) {
+            } finally {
+                injecting = false
+                thinking()
+            }
+        }, "voice-inject").apply { isDaemon = true }.start()
+        return true
+    }
+}

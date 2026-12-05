@@ -3,12 +3,12 @@
   "name": "HA-Pocket",
   "codeowners": [],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "dependencies": ["assist_pipeline", "assist_satellite", "frontend", "http", "panel_custom", "websocket_api"],
   "documentation": "https://github.com/DrSilv/HA-Pocket",
   "integration_type": "service",
   "iot_class": "local_polling",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.10.0",
+  "version": "0.11.0",
   "zeroconf": ["_hapocket._tcp.local."]
 }

@@ -82,7 +82,8 @@ object Screen {
     /** Mikrofon-Erlaubnis fürs Weckwort erfragen (geht nur, wenn die App gerade offen ist). */
     fun askMic() { main.post { activity?.askMic() } }
     /** Animation zum Weckwort zeigen (nur sichtbar, wenn die App gerade im Vordergrund ist). */
-    fun wakeAnimation() { main.post { activity?.showWakeAnimation() } }
+    fun wakeAnimation(ms: Long = 6000) { main.post { activity?.showWakeAnimation(ms) } }
+    fun hideWakeAnimation() { main.post { activity?.hideWakeAnimation() } }
     fun inForeground(): Boolean = activity?.hasWindowFocus() == true
 
     fun setStandbyConfig(ctx: Context, auto: Boolean?, afterMin: Int?, style: String?, date: Boolean? = null) {

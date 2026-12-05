@@ -167,6 +167,7 @@ object WakeWord {
             var quietUntil = 0L
             var peak = 0; var best = 0f; var sum = 0L; var count = 0L
             var statsAt = System.currentTimeMillis() + 15_000   // erster Bericht früh, danach jede Minute
+            var busy = false                                    // Sprachassistent nimmt gerade auf oder antwortet
 
             while (!stopping) {
                 var got = 0
@@ -188,6 +189,21 @@ object WakeWord {
                 // Pegel für die Animation: leise Töne anheben, Grundrauschen abziehen
                 val env = ((kotlin.math.sqrt(chunkPeak / 32768f) - 0.1f) / 0.55f).coerceIn(0f, 1f)
                 level = if (env > level) env else level * 0.9f + env * 0.1f
+
+                // Sprachassistent: während der Frage geht der Ton an Home Assistant, während der Antwort
+                // wird nicht aufs Weckwort gehört (das Gerät würde sich sonst selbst hören)
+                if (Voice.state != Voice.State.IDLE) {
+                    Voice.audio(pcm, STEP)
+                    Voice.tick()
+                    busy = true
+                    continue
+                }
+                if (busy) {
+                    busy = false
+                    have = 0; input.rewind(); recentN = 0
+                    runs = minOf(runs, WARMUP - 25)              // kurz neu einschwingen
+                    quietUntil = System.currentTimeMillis() + 800
+                }
 
                 if (MicroFrontend.nativeProcess(frontend, pcm, STEP, feat) != FEATURES) continue
                 for (f in feat) {

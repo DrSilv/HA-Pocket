@@ -47,7 +47,14 @@ const TEXT = {
     animShown: "Läuft jetzt am Gerät",
     ws: { off: "Aus", listening: "Hört zu", nomic: "Mikrofon nicht erlaubt", error: "Fehler", starting: "Startet …" },
     wakeMic: "Das Mikrofon ist noch nicht erlaubt. Öffne HA-Pocket einmal am Gerät – Android fragt dann nach der Erlaubnis.",
-    wakeNote: "Stand heute weckt das Weckwort den Bildschirm und gibt einen Ton. Die gesprochene Antwort über deinen Sprachassistenten folgt in einer der nächsten Versionen.",
+    voice: "Sprachassistent", voiceHint: "Nach dem Weckwort hört das Gerät deine Frage, gibt sie an den gewählten Assistenten von Home Assistant und spricht die Antwort. Erst ab dem Weckwort verlässt Ton das Gerät – wohin, bestimmt der Assistent (Einstellungen → Sprachassistenten).",
+    voiceOn: "Nach dem Weckwort zuhören und antworten", voicePipe: "Assistent", voicePreferred: "Bevorzugter Assistent",
+    voiceEnd: "Ende der Frage erkennen", voiceEndHint: "Wie lange nach dem letzten Wort gewartet wird.",
+    vad: { default: "Normal", aggressive: "Schnell", relaxed: "Geduldig" },
+    voiceState: "Sprachassistent", vs: { off: "Aus", wait: "Verbindet …", idle: "Bereit", listening: "Hört zu", thinking: "Denkt nach", speaking: "Spricht", old: "Braucht eine neuere App" },
+    voiceListen: "Jetzt zuhören", voiceListenHint: "Startet eine Frage ohne Weckwort – zum Ausprobieren.", voiceListening: "Das Gerät hört jetzt zu",
+    voiceNeedsWake: "Dafür muss „Auf das Weckwort hören“ eingeschaltet sein – nur dann ist das Mikrofon offen.",
+    voiceTap: "Antippen der Animation bricht Frage oder Antwort ab.",
     guard: "Akkuschutz",
     guardHint: "Ein Gerät, das dauerhaft am Ladegerät hängt, steht ständig bei 100 % – das lässt den Akku schnell altern und kann ihn aufblähen. Mit einer schaltbaren Steckdose oder einem USB-Relais am Ladegerät lädt HA-Pocket nur noch zwischen zwei Grenzen.",
     guardOn: "Akkuschutz einschalten", guardEntity: "Steckdose am Ladegerät", guardSearch: "Schalter suchen (Name oder ID)",
@@ -103,7 +110,14 @@ const TEXT = {
     animShown: "Playing on the device now",
     ws: { off: "Off", listening: "Listening", nomic: "Microphone not allowed", error: "Error", starting: "Starting …" },
     wakeMic: "The microphone is not allowed yet. Open HA-Pocket once on the device – Android will then ask for permission.",
-    wakeNote: "For now the wake word wakes the screen and plays a tone. The spoken answer through your voice assistant follows in one of the next versions.",
+    voice: "Voice assistant", voiceHint: "After the wake word the device listens to your question, hands it to the chosen Home Assistant assistant and speaks the answer. Audio only leaves the device after the wake word – where it goes is up to the assistant (Settings → Voice assistants).",
+    voiceOn: "Listen and answer after the wake word", voicePipe: "Assistant", voicePreferred: "Preferred assistant",
+    voiceEnd: "Finished speaking detection", voiceEndHint: "How long to wait after the last word.",
+    vad: { default: "Default", aggressive: "Quick", relaxed: "Patient" },
+    voiceState: "Voice assistant", vs: { off: "Off", wait: "Connecting …", idle: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Speaking", old: "Needs a newer app" },
+    voiceListen: "Listen now", voiceListenHint: "Starts a question without the wake word – for trying it out.", voiceListening: "The device is listening now",
+    voiceNeedsWake: "This needs “Listen for the wake word” switched on – only then is the microphone open.",
+    voiceTap: "Tapping the animation cancels the question or the answer.",
     guard: "Battery protection",
     guardHint: "A device that is always on the charger sits at 100 % all the time – that ages the battery quickly and can make it swell. With a switchable plug or USB relay on the charger, HA-Pocket only charges between two limits.",
     guardOn: "Enable battery protection", guardEntity: "Plug on the charger", guardSearch: "Search switch (name or ID)",
@@ -161,6 +175,8 @@ const CSS = `
   input[type=number], input[type=text], input[type=search], input[type=password] { font:inherit; color:inherit; background:var(--secondary-background-color);
       border:1px solid var(--divider-color); border-radius:10px; padding:10px 12px; min-width:0; box-sizing:border-box; }
   input[type=number] { width:88px; text-align:right; }
+  select { font:inherit; color:inherit; background:var(--secondary-background-color); border:1px solid var(--divider-color);
+      border-radius:10px; padding:10px 12px; max-width:60%; min-width:0; }
   input:focus-visible { outline:2px solid var(--hp); outline-offset:0; }
   input[type=range] { flex:1 1 220px; accent-color:var(--hp); }
   .switch { position:relative; width:46px; height:26px; flex:none; }
@@ -286,7 +302,7 @@ class HaPocketPanel extends HTMLElement {
           <section>
             <h2><ha-icon icon="mdi:microphone-message"></ha-icon>${t.wake}</h2><p class="hint">${t.wakeHint}</p>
             <div class="tiles" style="margin-bottom:8px">
-              ${tile("w-state", "mdi:microphone", t.wakeState)}${tile("w-last", "mdi:clock-outline", t.wakeLast)}
+              ${tile("w-state", "mdi:microphone", t.wakeState)}${tile("w-last", "mdi:clock-outline", t.wakeLast)}${tile("v-state", "mdi:account-voice", t.voiceState)}
             </div>
             <p class="bad" id="w-mic" hidden>${t.wakeMic}</p>
             <p class="bad" id="w-err" hidden></p>
@@ -298,7 +314,17 @@ class HaPocketPanel extends HTMLElement {
             <div class="row"><span><b style="font-weight:500">${t.wakeDo}</b></span></div>
             <div class="row first"><span>${t.wakeBeep}</span>${sw("w-beep")}</div>
             <div class="row"><span>${t.wakeScreen}</span>${sw("w-wake")}</div>
-            <p class="hint" style="margin:12px 0 0">${t.wakeNote}</p>
+          </section>
+          <section>
+            <h2><ha-icon icon="mdi:account-voice"></ha-icon>${t.voice}</h2><p class="hint">${t.voiceHint}</p>
+            <p class="bad" id="v-need" hidden>${t.voiceNeedsWake}</p>
+            <div class="row first"><span>${t.voiceOn}</span>${sw("v-on")}</div>
+            <div class="row"><span>${t.voicePipe}</span><select id="v-pipe"></select></div>
+            <div class="row"><span>${t.voiceEnd}<small>${t.voiceEndHint}</small></span><div class="choice" id="v-vad">
+              ${["aggressive", "default", "relaxed"].map((k) =>
+                `<label><input type="radio" name="v-vad" value="${k}"><span>${t.vad[k]}</span></label>`).join("")}</div></div>
+            <div class="row"><span>${t.voiceListen}<small>${t.voiceListenHint}</small></span><button class="act ghost" id="v-listen">${t.voiceListen}</button></div>
+            <p class="hint" style="margin:12px 0 0">${t.voiceTap}</p>
           </section>
           <section>
             <h2><ha-icon icon="mdi:creation"></ha-icon>${t.anim}</h2><p class="hint">${t.animHint}</p>
@@ -402,6 +428,13 @@ class HaPocketPanel extends HTMLElement {
     this._$("#m-lan").addEventListener("change", (e) => this._mqttCall({ type: "hapocket/mqtt/set", lan: e.target.checked }));
     this._$("#g-save").addEventListener("click", () => this._guardSave());
     this._$("#w-on").addEventListener("change", (e) => this._wakeCall({ enabled: e.target.checked }));
+    this._$("#v-on").addEventListener("change", (e) => this._wakeCall({ voice: e.target.checked }));
+    this._$("#v-pipe").addEventListener("change", (e) => this._voiceSelect("pipeline", e.target.value));
+    this._all("input[name=v-vad]").forEach((r) => r.addEventListener("change", () => this._voiceSelect("vad_sensitivity", r.value)));
+    this._$("#v-listen").addEventListener("click", async () => {
+      try { await this._hass.callWS({ type: "hapocket/voice/listen" }); this._toast(this._t.voiceListening); this._wakeCall(null, true); }
+      catch (err) { this._toast(err?.message || this._t.failed); }
+    });
     this._all("input[name=w-anim]").forEach((r) => r.addEventListener("change", () => this._wakeCall({ anim: r.value })));
     this._$("#a-pick").addEventListener("click", () => this._$("#a-input").click());
     this._$("#a-input").addEventListener("change", (e) => { const file = e.target.files[0]; e.target.value = ""; if (file) this._animUpload(file); });
@@ -668,6 +701,42 @@ class HaPocketPanel extends HTMLElement {
     } catch (err) { this._toast(err?.message || t.failed); }
   }
 
+  // Die Auswahl-Einträge der Erweiterung (Assistent, Ende der Frage) über ihren Schlüssel finden
+  _voiceEntity(key) {
+    const all = this._hass?.entities || {};
+    return Object.keys(all).find((id) => id.startsWith("select.") && all[id].platform === "hapocket" && all[id].translation_key === key);
+  }
+
+  async _voiceSelect(key, option) {
+    const id = this._voiceEntity(key);
+    if (!id) { this._toast(this._t.failed); return; }
+    try { await this._hass.callService("select", "select_option", { entity_id: id, option }); this._toast(this._t.saved); }
+    catch (err) { this._toast(err?.message || this._t.failed); }
+  }
+
+  _voiceRender() {
+    const t = this._t, w = this._wake || {}, hass = this._hass;
+    const active = this.shadowRoot.activeElement;
+    const state = !w.voice_supported ? "old" : !w.voice || !w.enabled ? "off" : !w.voice_connected ? "wait" : (w.voice_state || "idle");
+    this._$("#v-state").textContent = t.vs[state] || state;
+    this._$("#v-state-ic").className = "ic " + (state === "old" ? "bad" : state === "off" || state === "wait" ? "" : "good");
+    if (this._$("#v-on") !== active) this._$("#v-on").checked = !!w.voice;
+    this._$("#v-on").disabled = !w.voice_supported;
+    this._$("#v-need").hidden = !(w.voice && w.voice_supported && !w.enabled);
+    this._$("#v-listen").disabled = !(w.voice && w.enabled && w.voice_connected);
+    const pipe = hass?.states?.[this._voiceEntity("pipeline")], sel = this._$("#v-pipe");
+    const opts = pipe?.attributes?.options || [];
+    if (sel.dataset.keys !== opts.join("|")) {
+      sel.dataset.keys = opts.join("|");
+      sel.innerHTML = "";
+      for (const o of opts) sel.append(Object.assign(document.createElement("option"), { value: o, textContent: o === "preferred" ? t.voicePreferred : o }));
+    }
+    sel.disabled = !pipe;
+    if (pipe && sel !== active) sel.value = pipe.state;
+    const vad = hass?.states?.[this._voiceEntity("vad_sensitivity")];
+    this._all("input[name=v-vad]").forEach((r) => { r.checked = r.value === vad?.state; r.disabled = !vad; });
+  }
+
   // change = null: nur den Stand holen
   async _wakeCall(change, quiet = false) {
     const t = this._t;
@@ -712,6 +781,7 @@ class HaPocketPanel extends HTMLElement {
     }
     box.querySelectorAll("input").forEach((r) => (r.checked = r.value === w.model));
     this._all("input[name=w-anim]").forEach((r) => (r.checked = r.value === (w.anim || "eclipse")));
+    this._voiceRender();
     const cut = Number(w.cutoff) || 0;
     this._all("input[name=w-sens]").forEach((r) => (r.checked = Math.abs(parseFloat(r.value) - cut) < 0.005));
   }

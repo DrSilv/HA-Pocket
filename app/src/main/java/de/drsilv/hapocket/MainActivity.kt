@@ -300,12 +300,15 @@ class MainActivity : Activity() {
     fun showWakeAnimation(ms: Long = 6000) {
         val style = WakeWord.animation(this)
         if (style == "none" || !::standbyView.isInitialized) return
-        hideWakeAnimation(fade = false)
+        if (wakeView != null) {   // läuft schon (Frage → Antwort): nur die Zeit verlängern
+            ui.removeCallbacks(hideWake); ui.postDelayed(hideWake, ms)
+            return
+        }
         val dp = resources.displayMetrics.density
         val box = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK); elevation = 24 * dp; isClickable = true; alpha = 0f
             addView(WakeAnimation.build(this@MainActivity, style), FrameLayout.LayoutParams(-1, -1))
-            setOnClickListener { hideWakeAnimation() }
+            setOnClickListener { hideWakeAnimation(); Thread({ Voice.cancel() }, "voice-cancel").start() }
         }
         // Über das ganze Fenster legen, auch über die Knopfleiste außerhalb des Panel-Modus
         findViewById<FrameLayout>(android.R.id.content).addView(box, FrameLayout.LayoutParams(-1, -1))
@@ -316,7 +319,7 @@ class MainActivity : Activity() {
         ui.removeCallbacks(hideWake); ui.postDelayed(hideWake, ms)
     }
 
-    private fun hideWakeAnimation(fade: Boolean = true) {
+    fun hideWakeAnimation(fade: Boolean = true) {
         ui.removeCallbacks(hideWake)
         val box = wakeView ?: return
         wakeView = null

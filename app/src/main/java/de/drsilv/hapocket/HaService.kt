@@ -74,11 +74,12 @@ class HaService : Service() {
             onRestartZigbee = { zigbee?.restartZ2m() },
             updateRunning = { updating },
         ).also { it.start() }
-        // Weckwort (standardmäßig aus): Bildschirm wecken und kurz piepen – die Sprachantwort folgt später
-        WakeWord.onDetected = { _ ->
+        // Weckwort (standardmäßig aus): Bildschirm wecken, kurz piepen und – wenn Home Assistant mithört –
+        // die Frage aufnehmen (Voice). Sonst nur die Animation.
+        WakeWord.onDetected = { label ->
             if (WakeWord.wakeScreen(applicationContext)) Screen.turnOn(applicationContext)
             if (WakeWord.beepOn(applicationContext)) WakeWord.beep()
-            Screen.wakeAnimation()
+            if (!Voice.begin(applicationContext, label)) Screen.wakeAnimation()
         }
         WakeWord.start(applicationContext)
     }
