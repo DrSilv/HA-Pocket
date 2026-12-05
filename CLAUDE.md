@@ -370,3 +370,26 @@ Offene Fehler aus heute:
   (0.1.122 war so ~10 min online). Nie entfernen.
 - **Offen (Schritt 2):** Sprach-Satellit über die Erweiterung (Ton an HA, Antwort abspielen), Reiter
   „Sprache“ auf der HA-Pocket-Seite, eigenes Weckwort.
+
+## 05.12.2026 – Sprachassistent (0.1.129, Erweiterung 0.11.0)
+- **Reiter „Sprache“ + Animation (0.1.127/128):** Einstellungen fürs Weckwort auf der HA-Pocket-Seite, Animation
+  beim Weckwort (`WakeAnimation.kt`: eingebaute „Eclipse“ aus vorgerechneten Bildern, pulsiert mit
+  `WakeWord.level`; oder eigene Datei, hochgeladen über `/api/hapocket/animation` nach `/config/hapocket/`).
+- **Sprach-Satellit:** `Voice.kt` (App) + `assist_satellite.py` (Erweiterung). Nach dem Weckwort reicht die
+  Weckwort-Schleife den Mikrofon-Ton weiter; die Erweiterung hängt dauerhaft an `GET /voice/stream`
+  (Päckchen: 1 Byte Art, 2 Byte Länge; 0 Lebenszeichen alle 15 s, 1 Frage beginnt, 2 Ton 16 kHz/16 Bit/mono,
+  3 Frage zu Ende) und ruft `async_accept_pipeline_from_satellite` ab Stufe STT auf. Steuerung zurück:
+  `POST /voice/state?s=thinking|idle`, `/voice/play?url=…&then=wait|listen|idle` (antwortet erst nach dem
+  Abspielen; relative Adressen holt die App über 127.0.0.1:8123), `/voice/listen` (ohne Weckwort).
+  Antwort wird bei `TTS_END` gespielt, oder schon bei `INTENT_PROGRESS` mit `tts_start_streaming`.
+  Rückfragen (`continue_conversation`), Durchsagen und `start_conversation` gehen. Während Frage und
+  Antwort wird nicht aufs Weckwort gehört. Antippen der Animation bricht ab.
+- Assistent und „Ende der Frage“ sind die üblichen Auswahl-Einträge (`AssistPipelineSelect`,
+  `VadSensitivitySelect`, Kennung `hapocket_assistant`); die Seite schaltet sie nur.
+- **Leise prüfen ohne Sprechen:** rohe Tondatei (16 kHz, 16 Bit, mono) nach `/config` legen,
+  `POST /voice/test?file=<name>` – läuft statt des Mikrofons durch die ganze Kette. Zustand in `/status`
+  (`voice_state`). Am Android-10-Tablet so geprüft: ~4 s zuhören, ~1 s nachdenken, Antwort gespielt.
+  Direkt nach einem HA-Start dauerte die erste Anfrage 53 s (HA noch beschäftigt).
+- **Nicht geprüft:** echte Stimme am Mikrofon, Lautstärke/Verständlichkeit, Rückfrage, Durchsage,
+  Abbrechen per Antippen, Verhalten im Standby/bei dunklem Bildschirm.
+
