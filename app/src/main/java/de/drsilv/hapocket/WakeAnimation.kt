@@ -72,11 +72,13 @@ object WakeAnimation {
 
 /**
  * Eclipse: schwarze Scheibe vor einem pulsierenden, langsam drehenden Lichtkranz in HA-Pocket-Blau,
- * mit hellem Rand, einem wandernden Lichtpunkt („Diamantring“) und einer Welle zu Beginn.
+ * mit weit reichenden Strahlen, hellem Rand, einem wandernden Lichtpunkt („Diamantring“) und einer
+ * Welle zu Beginn. Beim Sprechen schlagen die Strahlen im Takt der Lautstärke aus ([WakeWord.level]).
  *
- * Damit es auch auf schwächeren Tablets flüssig läuft, werden die drei leuchtenden Schichten einmal
- * als Bilder in halber Auflösung vorberechnet (weiches Leuchten verträgt das) und danach je Bild nur
- * noch gedreht und überblendet. Live gezeichnet werden nur der scharfe Rand, der Lichtpunkt und die Scheibe.
+ * Damit es auch auf schwächeren Tablets flüssig läuft, wird das Leuchten einmal als zwei Bilder in
+ * verkleinerter Auflösung vorberechnet (weiches Licht verträgt das) und danach je Bild nur noch
+ * gedreht, vergrößert und überblendet: (1) Lichthof + breite Strahlen, (2) viele feine Strahlen, die
+ * gegenläufig drehen. Live gezeichnet werden nur der scharfe Rand, der Lichtpunkt und die Scheibe.
  */
 class EclipseView(ctx: Context) : View(ctx) {
     private val start = SystemClock.uptimeMillis()
@@ -86,9 +88,9 @@ class EclipseView(ctx: Context) : View(ctx) {
     private val bead = Paint(Paint.ANTI_ALIAS_FLAG)
     private val wave = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private var builtFor = 0f
-    private var glowBmp: android.graphics.Bitmap? = null
     private var coronaBmp: android.graphics.Bitmap? = null
-    private var corona2Bmp: android.graphics.Bitmap? = null
+    private var streakBmp: android.graphics.Bitmap? = null
+    private var voice = 0f
 
     private val cyan = Color.rgb(0x18, 0xbc, 0xf2)
     private val white = Color.rgb(0xf2, 0xfb, 0xff)
@@ -96,22 +98,29 @@ class EclipseView(ctx: Context) : View(ctx) {
     private val violet = Color.rgb(0x7a, 0x5c, 0xff)
 
     private companion object {
-        const val Q = 0.5f          // Auflösung der vorberechneten Schichten
-        const val GLOW = 2.7f       // Reichweiten in Vielfachen des Scheibenradius
-        const val RAYS = 2.3f
-        const val RAYS2 = 1.9f
+        const val Q = 0.4f          // Auflösung der vorberechneten Bilder
+        const val GLOW = 3.0f       // Reichweiten in Vielfachen des Scheibenradius
+        const val RAYS = 3.4f
+        const val RAYS2 = 2.6f
+        const val STREAKS = 4.2f
     }
 
     private fun a(color: Int, alpha: Int) = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
 
-    /** Eine Schicht als Bild backen: Kreis mit Radius [reach]·r und dem Farbverlauf [shader]. */
-    private fun bake(r: Float, reach: Float, shader: Shader): android.graphics.Bitmap {
+    /** Ein Bild backen: mehrere Kreise (Reichweite·r, Farbverlauf, Drehung) übereinander. */
+    private fun bake(r: Float, reach: Float, vararg parts: Triple<Float, Shader, Float>): android.graphics.Bitmap {
         val side = (2f * reach * r * Q).toInt().coerceAtLeast(2)
         val bmp = android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.translate(side / 2f, side / 2f)
         c.scale(Q, Q)
-        c.drawCircle(0f, 0f, reach * r, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader })
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        for ((partReach, shader, deg) in parts) {
+            c.save(); c.rotate(deg)
+            p.shader = shader
+            c.drawCircle(0f, 0f, partReach * r, p)
+            c.restore()
+        }
         return bmp
     }
 
@@ -120,23 +129,34 @@ class EclipseView(ctx: Context) : View(ctx) {
         builtFor = r
         val glow = RadialGradient(
             0f, 0f, r * GLOW,
-            intArrayOf(Color.TRANSPARENT, a(white, 235), a(cyan, 150), a(deep, 60), Color.TRANSPARENT),
-            floatArrayOf(0.34f, 0.375f, 0.47f, 0.68f, 1f), Shader.TileMode.CLAMP,
+            intArrayOf(Color.TRANSPARENT, a(white, 245), a(cyan, 175), a(deep, 80), Color.TRANSPARENT),
+            floatArrayOf(0.31f, 0.34f, 0.44f, 0.66f, 1f), Shader.TileMode.CLAMP,
         )
         // Strahlen: ein Kranz aus hellen und dunklen Abschnitten, nach außen ausgeblendet
-        fun rays(colors: IntArray, reach: Float): Shader {
+        fun rays(colors: IntArray, reach: Float, mid: Int): Shader {
             val sweep = SweepGradient(0f, 0f, colors, null)
             val fade = RadialGradient(
                 0f, 0f, r * reach,
-                intArrayOf(Color.TRANSPARENT, Color.WHITE, a(Color.WHITE, 90), Color.TRANSPARENT),
-                floatArrayOf(0.96f / reach, 1.02f / reach, 0.5f + 0.5f / reach, 1f), Shader.TileMode.CLAMP,
+                intArrayOf(Color.TRANSPARENT, Color.WHITE, a(Color.WHITE, mid), Color.TRANSPARENT),
+                floatArrayOf(0.96f / reach, 1.02f / reach, 0.42f + 0.58f / reach, 1f), Shader.TileMode.CLAMP,
             )
             return try { ComposeShader(sweep, fade, PorterDuff.Mode.MULTIPLY) } catch (_: Exception) { fade }
         }
         val t = Color.TRANSPARENT
-        glowBmp = bake(r, GLOW, glow)
-        coronaBmp = bake(r, RAYS, rays(intArrayOf(a(cyan, 200), t, a(white, 170), t, a(cyan, 120), a(violet, 150), t, a(white, 190), t, a(cyan, 200)), RAYS))
-        corona2Bmp = bake(r, RAYS2, rays(intArrayOf(t, a(deep, 170), t, a(cyan, 150), t, t, a(white, 130), t, a(violet, 110), t), RAYS2))
+        val wide = rays(intArrayOf(a(cyan, 255), t, a(white, 230), t, a(cyan, 170), a(violet, 210), t, a(white, 245), t, a(cyan, 255)), RAYS, 150)
+        val wide2 = rays(intArrayOf(t, a(deep, 220), t, a(cyan, 200), t, t, a(white, 180), t, a(violet, 160), t), RAYS2, 140)
+        coronaBmp = bake(r, RAYS, Triple(GLOW, glow, 0f), Triple(RAYS, wide, 0f), Triple(RAYS2, wide2, 40f))
+
+        // Viele feine Strahlen unterschiedlicher Helligkeit (fester Zufall, damit es immer gleich aussieht)
+        val rnd = java.util.Random(11)
+        val n = 96
+        val fine = IntArray(n + 1) {
+            if (rnd.nextFloat() < 0.5f) t
+            else a(if (rnd.nextFloat() < 0.35f) white else cyan, 110 + rnd.nextInt(146))
+        }
+        fine[n] = fine[0]   // nahtlos schließen
+        streakBmp = bake(r, STREAKS, Triple(STREAKS, rays(fine, STREAKS, 120), 0f))
+
         rim.strokeWidth = r * 0.045f
         rim.shader = SweepGradient(0f, 0f, intArrayOf(white, a(cyan, 255), white, a(cyan, 220), white), null)
         bead.shader = RadialGradient(
@@ -147,19 +167,19 @@ class EclipseView(ctx: Context) : View(ctx) {
     }
 
     private fun release() {
-        glowBmp?.recycle(); coronaBmp?.recycle(); corona2Bmp?.recycle()
-        glowBmp = null; coronaBmp = null; corona2Bmp = null
+        coronaBmp?.recycle(); streakBmp?.recycle()
+        coronaBmp = null; streakBmp = null
         builtFor = 0f
     }
 
     override fun onDetachedFromWindow() { super.onDetachedFromWindow(); release() }
 
-    /** Zeichnet eine gebackene Schicht um den Nullpunkt, gedreht um [deg] und mit Deckkraft [alpha] (0–1). */
-    private fun drawLayer(canvas: Canvas, bmp: android.graphics.Bitmap?, deg: Float, alpha: Float) {
+    /** Zeichnet ein gebackenes Bild um den Nullpunkt: gedreht um [deg], vergrößert um [grow], Deckkraft [alpha] (0–1). */
+    private fun drawLayer(canvas: Canvas, bmp: android.graphics.Bitmap?, deg: Float, alpha: Float, grow: Float = 1f) {
         bmp ?: return
         canvas.save()
         canvas.rotate(deg)
-        canvas.scale(1f / Q, 1f / Q)
+        canvas.scale(grow / Q, grow / Q)
         layer.alpha = (255 * alpha).toInt().coerceIn(0, 255)
         canvas.drawBitmap(bmp, -bmp.width / 2f, -bmp.height / 2f, layer)
         canvas.restore()
@@ -174,7 +194,10 @@ class EclipseView(ctx: Context) : View(ctx) {
 
         val intro = (t / 0.45f).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) * (1f - it) }   // weich einblenden
         val pulse = 0.5f + 0.5f * sin(t * 2f * PI.toFloat() / 2.6f)                                // langsames Atmen
-        val scale = (0.72f + 0.28f * intro) * (1f + 0.035f * pulse)
+        // Stimme: schnell ansteigen, weich abklingen
+        val target = WakeWord.level
+        voice += (target - voice) * (if (target > voice) 0.5f else 0.12f)
+        val scale = (0.72f + 0.28f * intro) * (1f + 0.035f * pulse + 0.07f * voice)
 
         canvas.save()
         canvas.translate(width / 2f, height / 2f)
@@ -188,9 +211,8 @@ class EclipseView(ctx: Context) : View(ctx) {
             canvas.drawCircle(0f, 0f, base * (1f + 2.4f * k), wave)
         }
 
-        drawLayer(canvas, glowBmp, 0f, intro * (0.72f + 0.28f * pulse))
-        drawLayer(canvas, coronaBmp, t * 9f, intro * (0.6f + 0.4f * pulse))
-        drawLayer(canvas, corona2Bmp, -t * 14f + 40f, intro * (0.85f - 0.35f * pulse))
+        drawLayer(canvas, streakBmp, -t * 6f, intro * (0.4f + 0.2f * pulse + 0.6f * voice), 0.86f + 0.05f * pulse + 0.22f * voice)
+        drawLayer(canvas, coronaBmp, t * 9f, intro * (0.78f + 0.22f * pulse), 1f + 0.06f * voice)
 
         canvas.save(); canvas.rotate(t * 30f)
         rim.alpha = (255 * intro).toInt()
@@ -201,7 +223,7 @@ class EclipseView(ctx: Context) : View(ctx) {
         val ang = -0.9f + t * 0.35f
         canvas.save()
         canvas.translate(cos(ang) * base, sin(ang) * base)
-        val s = 0.8f + 0.5f * pulse
+        val s = 0.8f + 0.5f * pulse + 0.4f * voice
         canvas.scale(s, s)
         bead.alpha = (255 * intro).toInt()
         canvas.drawCircle(0f, 0f, base * 0.34f, bead)

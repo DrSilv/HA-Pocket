@@ -43,6 +43,8 @@ object WakeWord {
     @Volatile var running = false; private set
     @Volatile var lastDetected = 0L; private set
     @Volatile var lastError: String? = null; private set
+    /** Lautstärke am Mikrofon, 0–1, schnell folgend – für die Animation (pulsiert beim Sprechen). */
+    @Volatile var level = 0f; private set
     @Volatile private var stopping = false
     private var thread: Thread? = null
     /** Wird bei jeder Erkennung aufgerufen (Hintergrund-Thread). */
@@ -174,13 +176,18 @@ object WakeWord {
                     got += n
                 }
                 if (stopping) break
+                var chunkPeak = 0
                 for (i in pcm.indices) {
                     var v = pcm[i].toInt()
                     if (gain != 1f) { v = (v * gain).toInt().coerceIn(-32768, 32767); pcm[i] = v.toShort() }
                     val a = if (v < 0) -v else v
                     if (a > peak) peak = a
+                    if (a > chunkPeak) chunkPeak = a
                     sum += a; count++
                 }
+                // Pegel für die Animation: leise Töne anheben, Grundrauschen abziehen
+                val env = ((kotlin.math.sqrt(chunkPeak / 32768f) - 0.1f) / 0.55f).coerceIn(0f, 1f)
+                level = if (env > level) env else level * 0.9f + env * 0.1f
 
                 if (MicroFrontend.nativeProcess(frontend, pcm, STEP, feat) != FEATURES) continue
                 for (f in feat) {
@@ -220,6 +227,7 @@ object WakeWord {
             try { rec.stop() } catch (_: Exception) {}
             rec.release()
             MicroFrontend.nativeDestroy(frontend)
+            level = 0f
             interp.close()
             AppLog.i("Weckwort: hört nicht mehr zu")
         }
