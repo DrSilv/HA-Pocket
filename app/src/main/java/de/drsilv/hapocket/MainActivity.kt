@@ -307,7 +307,8 @@ class MainActivity : Activity() {
             addView(WakeAnimation.build(this@MainActivity, style), FrameLayout.LayoutParams(-1, -1))
             setOnClickListener { hideWakeAnimation() }
         }
-        (standbyView.parent as FrameLayout).addView(box, FrameLayout.LayoutParams(-1, -1))
+        // Über das ganze Fenster legen, auch über die Knopfleiste außerhalb des Panel-Modus
+        findViewById<FrameLayout>(android.R.id.content).addView(box, FrameLayout.LayoutParams(-1, -1))
         box.animate().alpha(1f).setDuration(220).start()
         wakeView = box
         wakeLit = true

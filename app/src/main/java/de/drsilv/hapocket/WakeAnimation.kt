@@ -73,32 +73,53 @@ object WakeAnimation {
 /**
  * Eclipse: schwarze Scheibe vor einem pulsierenden, langsam drehenden Lichtkranz in HA-Pocket-Blau,
  * mit hellem Rand, einem wandernden Lichtpunkt („Diamantring“) und einer Welle zu Beginn.
- * Nur Farbverläufe auf der Grafikkarte, keine Bilder – läuft auch auf schwächeren Tablets flüssig.
+ *
+ * Damit es auch auf schwächeren Tablets flüssig läuft, werden die drei leuchtenden Schichten einmal
+ * als Bilder in halber Auflösung vorberechnet (weiches Leuchten verträgt das) und danach je Bild nur
+ * noch gedreht und überblendet. Live gezeichnet werden nur der scharfe Rand, der Lichtpunkt und die Scheibe.
  */
 class EclipseView(ctx: Context) : View(ctx) {
     private val start = SystemClock.uptimeMillis()
-    private val glow = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val corona = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val corona2 = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val layer = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val disc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK }
     private val bead = Paint(Paint.ANTI_ALIAS_FLAG)
     private val wave = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private var builtFor = 0f
+    private var glowBmp: android.graphics.Bitmap? = null
+    private var coronaBmp: android.graphics.Bitmap? = null
+    private var corona2Bmp: android.graphics.Bitmap? = null
 
     private val cyan = Color.rgb(0x18, 0xbc, 0xf2)
     private val white = Color.rgb(0xf2, 0xfb, 0xff)
     private val deep = Color.rgb(0x1b, 0x4d, 0xd8)
     private val violet = Color.rgb(0x7a, 0x5c, 0xff)
 
+    private companion object {
+        const val Q = 0.5f          // Auflösung der vorberechneten Schichten
+        const val GLOW = 2.7f       // Reichweiten in Vielfachen des Scheibenradius
+        const val RAYS = 2.3f
+        const val RAYS2 = 1.9f
+    }
+
     private fun a(color: Int, alpha: Int) = Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color))
 
-    /** Farbverläufe einmal für den Grundradius bauen (um den Nullpunkt; gezeichnet wird verschoben). */
-    private fun buildShaders(r: Float) {
+    /** Eine Schicht als Bild backen: Kreis mit Radius [reach]·r und dem Farbverlauf [shader]. */
+    private fun bake(r: Float, reach: Float, shader: Shader): android.graphics.Bitmap {
+        val side = (2f * reach * r * Q).toInt().coerceAtLeast(2)
+        val bmp = android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.translate(side / 2f, side / 2f)
+        c.scale(Q, Q)
+        c.drawCircle(0f, 0f, reach * r, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader })
+        return bmp
+    }
+
+    private fun build(r: Float) {
+        release()
         builtFor = r
-        val outer = r * 2.7f
-        glow.shader = RadialGradient(
-            0f, 0f, outer,
+        val glow = RadialGradient(
+            0f, 0f, r * GLOW,
             intArrayOf(Color.TRANSPARENT, a(white, 235), a(cyan, 150), a(deep, 60), Color.TRANSPARENT),
             floatArrayOf(0.34f, 0.375f, 0.47f, 0.68f, 1f), Shader.TileMode.CLAMP,
         )
@@ -113,8 +134,9 @@ class EclipseView(ctx: Context) : View(ctx) {
             return try { ComposeShader(sweep, fade, PorterDuff.Mode.MULTIPLY) } catch (_: Exception) { fade }
         }
         val t = Color.TRANSPARENT
-        corona.shader = rays(intArrayOf(a(cyan, 200), t, a(white, 170), t, a(cyan, 120), a(violet, 150), t, a(white, 190), t, a(cyan, 200)), 2.3f)
-        corona2.shader = rays(intArrayOf(t, a(deep, 170), t, a(cyan, 150), t, t, a(white, 130), t, a(violet, 110), t), 1.9f)
+        glowBmp = bake(r, GLOW, glow)
+        coronaBmp = bake(r, RAYS, rays(intArrayOf(a(cyan, 200), t, a(white, 170), t, a(cyan, 120), a(violet, 150), t, a(white, 190), t, a(cyan, 200)), RAYS))
+        corona2Bmp = bake(r, RAYS2, rays(intArrayOf(t, a(deep, 170), t, a(cyan, 150), t, t, a(white, 130), t, a(violet, 110), t), RAYS2))
         rim.strokeWidth = r * 0.045f
         rim.shader = SweepGradient(0f, 0f, intArrayOf(white, a(cyan, 255), white, a(cyan, 220), white), null)
         bead.shader = RadialGradient(
@@ -124,21 +146,38 @@ class EclipseView(ctx: Context) : View(ctx) {
         )
     }
 
+    private fun release() {
+        glowBmp?.recycle(); coronaBmp?.recycle(); corona2Bmp?.recycle()
+        glowBmp = null; coronaBmp = null; corona2Bmp = null
+        builtFor = 0f
+    }
+
+    override fun onDetachedFromWindow() { super.onDetachedFromWindow(); release() }
+
+    /** Zeichnet eine gebackene Schicht um den Nullpunkt, gedreht um [deg] und mit Deckkraft [alpha] (0–1). */
+    private fun drawLayer(canvas: Canvas, bmp: android.graphics.Bitmap?, deg: Float, alpha: Float) {
+        bmp ?: return
+        canvas.save()
+        canvas.rotate(deg)
+        canvas.scale(1f / Q, 1f / Q)
+        layer.alpha = (255 * alpha).toInt().coerceIn(0, 255)
+        canvas.drawBitmap(bmp, -bmp.width / 2f, -bmp.height / 2f, layer)
+        canvas.restore()
+    }
+
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(Color.BLACK)
         val t = (SystemClock.uptimeMillis() - start) / 1000f
         val base = min(width, height) * 0.2f
         if (base <= 0f) return
-        if (builtFor != base) buildShaders(base)
+        if (builtFor != base) build(base)
 
         val intro = (t / 0.45f).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) * (1f - it) }   // weich einblenden
         val pulse = 0.5f + 0.5f * sin(t * 2f * PI.toFloat() / 2.6f)                                // langsames Atmen
         val scale = (0.72f + 0.28f * intro) * (1f + 0.035f * pulse)
-        val cx = width / 2f
-        val cy = height / 2f
 
         canvas.save()
-        canvas.translate(cx, cy)
+        canvas.translate(width / 2f, height / 2f)
         canvas.scale(scale, scale)
 
         // Welle zu Beginn
@@ -149,18 +188,9 @@ class EclipseView(ctx: Context) : View(ctx) {
             canvas.drawCircle(0f, 0f, base * (1f + 2.4f * k), wave)
         }
 
-        glow.alpha = (255 * intro * (0.72f + 0.28f * pulse)).toInt()
-        canvas.drawCircle(0f, 0f, base * 2.7f, glow)
-
-        canvas.save(); canvas.rotate(t * 9f)
-        corona.alpha = (255 * intro * (0.6f + 0.4f * pulse)).toInt()
-        canvas.drawCircle(0f, 0f, base * 2.3f, corona)
-        canvas.restore()
-
-        canvas.save(); canvas.rotate(-t * 14f + 40f)
-        corona2.alpha = (255 * intro * (0.85f - 0.35f * pulse)).toInt()
-        canvas.drawCircle(0f, 0f, base * 1.9f, corona2)
-        canvas.restore()
+        drawLayer(canvas, glowBmp, 0f, intro * (0.72f + 0.28f * pulse))
+        drawLayer(canvas, coronaBmp, t * 9f, intro * (0.6f + 0.4f * pulse))
+        drawLayer(canvas, corona2Bmp, -t * 14f + 40f, intro * (0.85f - 0.35f * pulse))
 
         canvas.save(); canvas.rotate(t * 30f)
         rim.alpha = (255 * intro).toInt()
