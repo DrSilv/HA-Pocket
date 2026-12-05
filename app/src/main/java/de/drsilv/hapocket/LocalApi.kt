@@ -181,6 +181,8 @@ class LocalApi(
             .put("wakeword_cutoff", WakeWord.cutoff(ctx).toDouble())
             .put("wakeword_beep", WakeWord.beepOn(ctx))
             .put("wakeword_wake", WakeWord.wakeScreen(ctx))
+            .put("wakeword_anim", WakeWord.animation(ctx))
+            .put("wakeword_anim_custom", WakeAnimation.customFile(paths) != null)
     }
 
     // ---------------------------------------------------------------- kleiner HTTP-Server
@@ -281,11 +283,17 @@ class LocalApi(
             }
             // MQTT im Netzwerk (Seite „HA-Pocket“ in Home Assistant): /mqtt/lan?on=1|0,
             // /mqtt/user?name=…&password=… (anlegen/ändern), /mqtt/user?name=…&delete=1
+            // Animation zum Weckwort ohne Ton zeigen (zum Ausprobieren von der Seite „HA-Pocket“ aus)
+            method == "POST" && path == "/wakeword/test" -> {
+                if (WakeWord.wakeScreen(ctx)) Screen.turnOn(ctx)
+                Screen.wakeAnimation()
+                reply(200, JSONObject().put("ok", true).put("visible", Screen.inForeground()))
+            }
             // Weckwort: /wakeword?on=1|0&model=hey_jarvis
             method == "POST" && path == "/wakeword" -> {
                 WakeWord.configure(ctx, query["on"]?.let { it == "1" }, query["model"],
                     query["source"]?.toIntOrNull(), query["gain"]?.toFloatOrNull(), query["cutoff"]?.toFloatOrNull(),
-                    query["beep"]?.let { it == "1" }, query["wake"]?.let { it == "1" })
+                    query["beep"]?.let { it == "1" }, query["wake"]?.let { it == "1" }, query["anim"])
                 Thread.sleep(300)
                 reply(200, status())
             }

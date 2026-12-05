@@ -13,10 +13,11 @@ import logging
 from pathlib import Path
 
 import aiohttp
+from aiohttp import web
 import voluptuous as vol
 
 from homeassistant.components import frontend, panel_custom, websocket_api
-from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.http import KEY_HASS, HomeAssistantView, StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import Event, HomeAssistant, callback
@@ -36,7 +37,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT,
 ]
-PANEL_VERSION = "0.9.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.10.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -203,6 +204,81 @@ def _mqtt_view(status: dict) -> dict:
     }
 
 
+ANIMATION_TYPES = ("gif", "webp", "png", "jpg", "jpeg", "mp4", "webm")
+ANIMATION_MAX_BYTES = 15 * 1024 * 1024
+
+
+def _animation_dir(hass: HomeAssistant) -> Path:
+    return Path(hass.config.path("hapocket"))
+
+
+def _animation_info(hass: HomeAssistant) -> dict | None:
+    """Eigene Animation zum Weckwort: liegt als /config/hapocket/animation.<endung>, die App liest sie dort."""
+    folder = _animation_dir(hass)
+    for ext in ANIMATION_TYPES:
+        file = folder / f"animation.{ext}"
+        if file.is_file():
+            name = file.name
+            try:
+                name = (folder / "animation.name").read_text(encoding="utf-8").strip() or name
+            except OSError:
+                pass
+            return {"name": name, "size": file.stat().st_size}
+    return None
+
+
+def _animation_remove(hass: HomeAssistant) -> None:
+    folder = _animation_dir(hass)
+    for ext in (*ANIMATION_TYPES, "name"):
+        (folder / f"animation.{ext}").unlink(missing_ok=True)
+
+
+def _animation_save(hass: HomeAssistant, ext: str, name: str, data: bytes) -> None:
+    folder = _animation_dir(hass)
+    folder.mkdir(parents=True, exist_ok=True)
+    _animation_remove(hass)
+    (folder / f"animation.{ext}").write_bytes(data)
+    (folder / "animation.name").write_text(name[:120], encoding="utf-8")
+
+
+class AnimationView(HomeAssistantView):
+    """Hochladen/Entfernen der eigenen Animation (Seite „HA-Pocket“ → „Sprache“). Nur für Administratoren."""
+
+    url = "/api/hapocket/animation"
+    name = "api:hapocket:animation"
+
+    async def post(self, request: web.Request) -> web.Response:
+        if not request["hass_user"].is_admin:
+            return self.json_message("Nur für Administratoren", 403)
+        hass = request.app[KEY_HASS]
+        reader = await request.multipart()
+        field = await reader.next()
+        while field is not None and field.name != "file":
+            field = await reader.next()
+        if field is None:
+            return self.json_message("Keine Datei erhalten", 400)
+        name = (field.filename or "animation").replace("\\", "/").rsplit("/", 1)[-1]
+        ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+        if ext not in ANIMATION_TYPES:
+            return self.json_message("Dieser Dateityp geht nicht. Möglich sind GIF, WebP, PNG, JPG, MP4 und WebM.", 400)
+        data = bytearray()
+        while chunk := await field.read_chunk(65536):
+            data.extend(chunk)
+            if len(data) > ANIMATION_MAX_BYTES:
+                return self.json_message("Die Datei ist zu groß (höchstens 15 MB).", 413)
+        if not data:
+            return self.json_message("Die Datei ist leer", 400)
+        await hass.async_add_executor_job(_animation_save, hass, ext, name, bytes(data))
+        return self.json({"name": name, "size": len(data)})
+
+    async def delete(self, request: web.Request) -> web.Response:
+        if not request["hass_user"].is_admin:
+            return self.json_message("Nur für Administratoren", 403)
+        hass = request.app[KEY_HASS]
+        await hass.async_add_executor_job(_animation_remove, hass)
+        return self.json({"ok": True})
+
+
 def _wake_view(status: dict) -> dict:
     return {
         "enabled": bool(status.get("wakeword")),
@@ -215,6 +291,7 @@ def _wake_view(status: dict) -> dict:
         "cutoff": status.get("wakeword_cutoff") or 0,
         "beep": bool(status.get("wakeword_beep", True)),
         "wake": bool(status.get("wakeword_wake", True)),
+        "anim": status.get("wakeword_anim") or "eclipse",
     }
 
 
@@ -334,6 +411,7 @@ async def _ws_wake_get(hass: HomeAssistant, connection: websocket_api.ActiveConn
     vol.Optional("cutoff"): vol.All(vol.Coerce(float), vol.Range(min=0, max=0.99)),
     vol.Optional("beep"): bool,
     vol.Optional("wake"): bool,
+    vol.Optional("anim"): vol.In(["none", "eclipse", "custom"]),
 })
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -349,7 +427,24 @@ async def _ws_wake_set(hass: HomeAssistant, connection: websocket_api.ActiveConn
         params["beep"] = int(msg["beep"])
     if "wake" in msg:
         params["wake"] = int(msg["wake"])
+    if "anim" in msg:
+        params["anim"] = msg["anim"]
     await _mqtt_call(hass, connection, msg, "POST", "/wakeword", params, view=_wake_view)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/wakeword/test"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_wake_test(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Zeigt die Animation am Gerät, ohne Ton (zum Ausprobieren)."""
+    await _mqtt_call(hass, connection, msg, "POST", "/wakeword/test", view=lambda body: {"visible": bool(body.get("visible"))})
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/animation/get"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_animation_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    connection.send_result(msg["id"], {"custom": await hass.async_add_executor_job(_animation_info, hass)})
 
 
 async def _async_register_panel(hass: HomeAssistant) -> None:
@@ -368,6 +463,9 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_battery_set)
         websocket_api.async_register_command(hass, _ws_wake_get)
         websocket_api.async_register_command(hass, _ws_wake_set)
+        websocket_api.async_register_command(hass, _ws_wake_test)
+        websocket_api.async_register_command(hass, _ws_animation_get)
+        hass.http.register_view(AnimationView())
     if DOMAIN not in hass.data.get(frontend.DATA_PANELS, {}):
         await panel_custom.async_register_panel(
             hass,

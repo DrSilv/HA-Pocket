@@ -39,6 +39,12 @@ const TEXT = {
     sensHint: "Empfindlicher heißt: Das Gerät reagiert leichter, aber auch öfter aus Versehen.",
     wakeDo: "Beim Weckwort", wakeBeep: "Kurzer Ton", wakeScreen: "Bildschirm wecken (beendet auch den Standby)",
     wakeState: "Zustand", wakeLast: "Zuletzt erkannt", never: "noch nie",
+    anim: "Animation", animHint: "Läuft auf dem Bildschirm, sobald das Weckwort erkannt wird – wenn HA-Pocket am Gerät im Vordergrund ist (zum Beispiel im Panel-Modus). Antippen schließt sie.",
+    animKind: "Was soll laufen?", animNone: "Nichts", animEclipse: "Eclipse", animCustom: "Eigene Datei",
+    animFile: "Eigene Datei", animPick: "Datei wählen …", animTypes: "GIF, WebP, PNG, JPG, MP4 oder WebM, höchstens 15 MB. Videos laufen ohne Ton in Schleife.",
+    animNoFile: "noch keine hochgeladen", animRemove: "Entfernen", animTest: "Animation jetzt zeigen",
+    animUploading: "Lade hoch …", animUploaded: "Hochgeladen", animHidden: "Am Gerät ist HA-Pocket gerade nicht im Vordergrund – dort einmal öffnen.",
+    animShown: "Läuft jetzt am Gerät",
     ws: { off: "Aus", listening: "Hört zu", nomic: "Mikrofon nicht erlaubt", error: "Fehler", starting: "Startet …" },
     wakeMic: "Das Mikrofon ist noch nicht erlaubt. Öffne HA-Pocket einmal am Gerät – Android fragt dann nach der Erlaubnis.",
     wakeNote: "Stand heute weckt das Weckwort den Bildschirm und gibt einen Ton. Die gesprochene Antwort über deinen Sprachassistenten folgt in einer der nächsten Versionen.",
@@ -89,6 +95,12 @@ const TEXT = {
     sensHint: "More sensitive means the device reacts more easily, but also more often by mistake.",
     wakeDo: "On wake word", wakeBeep: "Short tone", wakeScreen: "Wake the screen (also ends standby)",
     wakeState: "State", wakeLast: "Last heard", never: "never",
+    anim: "Animation", animHint: "Plays on the screen as soon as the wake word is heard – when HA-Pocket is in the foreground on the device (in panel mode, for example). A tap closes it.",
+    animKind: "What should play?", animNone: "Nothing", animEclipse: "Eclipse", animCustom: "Own file",
+    animFile: "Own file", animPick: "Choose file …", animTypes: "GIF, WebP, PNG, JPG, MP4 or WebM, 15 MB at most. Videos loop without sound.",
+    animNoFile: "none uploaded yet", animRemove: "Remove", animTest: "Show animation now",
+    animUploading: "Uploading …", animUploaded: "Uploaded", animHidden: "HA-Pocket is not in the foreground on the device right now – open it there once.",
+    animShown: "Playing on the device now",
     ws: { off: "Off", listening: "Listening", nomic: "Microphone not allowed", error: "Error", starting: "Starting …" },
     wakeMic: "The microphone is not allowed yet. Open HA-Pocket once on the device – Android will then ask for permission.",
     wakeNote: "For now the wake word wakes the screen and plays a tone. The spoken answer through your voice assistant follows in one of the next versions.",
@@ -288,6 +300,19 @@ class HaPocketPanel extends HTMLElement {
             <div class="row"><span>${t.wakeScreen}</span>${sw("w-wake")}</div>
             <p class="hint" style="margin:12px 0 0">${t.wakeNote}</p>
           </section>
+          <section>
+            <h2><ha-icon icon="mdi:creation"></ha-icon>${t.anim}</h2><p class="hint">${t.animHint}</p>
+            <div class="row first"><span>${t.animKind}</span><div class="choice" id="w-anim">
+              ${[["none", t.animNone], ["eclipse", t.animEclipse], ["custom", t.animCustom]].map(([k, v]) =>
+                `<label><input type="radio" name="w-anim" value="${k}"><span>${v}</span></label>`).join("")}</div></div>
+            <div class="row"><span>${t.animFile}<small id="a-file"></small><small>${t.animTypes}</small></span>
+              <span style="flex:none;display:flex;gap:8px;align-items:center">
+                <button class="plain" id="a-remove" hidden>${t.animRemove}</button>
+                <button class="act ghost" id="a-pick">${t.animPick}</button>
+                <input type="file" id="a-input" accept=".gif,.webp,.png,.jpg,.jpeg,.mp4,.webm,image/gif,image/webp,image/png,image/jpeg,video/mp4,video/webm" hidden>
+              </span></div>
+            <div class="row"><span></span><button class="act" id="a-test">${t.animTest}</button></div>
+          </section>
         </div>
 
         <div class="page" data-page="battery">
@@ -377,6 +402,11 @@ class HaPocketPanel extends HTMLElement {
     this._$("#m-lan").addEventListener("change", (e) => this._mqttCall({ type: "hapocket/mqtt/set", lan: e.target.checked }));
     this._$("#g-save").addEventListener("click", () => this._guardSave());
     this._$("#w-on").addEventListener("change", (e) => this._wakeCall({ enabled: e.target.checked }));
+    this._all("input[name=w-anim]").forEach((r) => r.addEventListener("change", () => this._wakeCall({ anim: r.value })));
+    this._$("#a-pick").addEventListener("click", () => this._$("#a-input").click());
+    this._$("#a-input").addEventListener("change", (e) => { const file = e.target.files[0]; e.target.value = ""; if (file) this._animUpload(file); });
+    this._$("#a-remove").addEventListener("click", () => this._animRemove());
+    this._$("#a-test").addEventListener("click", () => this._animTest());
     this._$("#w-beep").addEventListener("change", (e) => this._wakeCall({ beep: e.target.checked }));
     this._$("#w-wake").addEventListener("change", (e) => this._wakeCall({ wake: e.target.checked }));
     this._all("input[name=w-sens]").forEach((r) => r.addEventListener("change", () => this._wakeCall({ cutoff: parseFloat(r.value) })));
@@ -582,11 +612,60 @@ class HaPocketPanel extends HTMLElement {
   // ---- Weckwort ---------------------------------------------------------------------------------
   async _wakeLoad() {
     await this._wakeCall(null, true);
+    this._animLoad();
     clearInterval(this._wakeTimer);
     this._wakeTimer = setInterval(() => {
       if (this._tab !== "voice" || !this.isConnected) { clearInterval(this._wakeTimer); return; }
       this._wakeCall(null, true);
     }, 10000);
+  }
+
+  async _animLoad() {
+    try { this._animCustom = (await this._hass.callWS({ type: "hapocket/animation/get" })).custom; } catch (e) { /* bleibt wie es ist */ }
+    this._animRender();
+  }
+
+  _animRender() {
+    const t = this._t, c = this._animCustom;
+    const mb = (b) => (b / 1048576).toLocaleString(this._hass?.language || "en", { maximumFractionDigits: 1 }) + " MB";
+    this._$("#a-file").textContent = c ? `${c.name} (${mb(c.size)})` : t.animNoFile;
+    this._$("#a-remove").hidden = !c;
+  }
+
+  async _animUpload(file) {
+    const t = this._t;
+    if (file.size > 15 * 1024 * 1024) { this._toast(t.animTypes); return; }
+    this._toast(t.animUploading);
+    try {
+      const body = new FormData();
+      body.append("file", file, file.name);
+      const resp = await this._hass.fetchWithAuth("/api/hapocket/animation", { method: "POST", body });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.message || `HTTP ${resp.status}`);
+      this._animCustom = data;
+      this._animRender();
+      await this._wakeCall({ anim: "custom" }, true);   // hochgeladen = gewollt: gleich auswählen
+      this._toast(t.animUploaded);
+    } catch (err) { this._toast(err?.message || t.failed); }
+  }
+
+  async _animRemove() {
+    try {
+      const resp = await this._hass.fetchWithAuth("/api/hapocket/animation", { method: "DELETE" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      this._animCustom = null;
+      this._animRender();
+      if (this._wake?.anim === "custom") await this._wakeCall({ anim: "eclipse" }, true);
+      this._toast(this._t.saved);
+    } catch (err) { this._toast(err?.message || this._t.failed); }
+  }
+
+  async _animTest() {
+    const t = this._t;
+    try {
+      const res = await this._hass.callWS({ type: "hapocket/wakeword/test" });
+      this._toast(res.visible ? t.animShown : t.animHidden);
+    } catch (err) { this._toast(err?.message || t.failed); }
   }
 
   // change = null: nur den Stand holen
@@ -632,6 +711,7 @@ class HaPocketPanel extends HTMLElement {
       }
     }
     box.querySelectorAll("input").forEach((r) => (r.checked = r.value === w.model));
+    this._all("input[name=w-anim]").forEach((r) => (r.checked = r.value === (w.anim || "eclipse")));
     const cut = Number(w.cutoff) || 0;
     this._all("input[name=w-sens]").forEach((r) => (r.checked = Math.abs(parseFloat(r.value) - cut) < 0.005));
   }

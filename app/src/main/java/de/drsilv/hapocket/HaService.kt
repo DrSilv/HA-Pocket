@@ -78,6 +78,7 @@ class HaService : Service() {
         WakeWord.onDetected = { _ ->
             if (WakeWord.wakeScreen(applicationContext)) Screen.turnOn(applicationContext)
             if (WakeWord.beepOn(applicationContext)) WakeWord.beep()
+            Screen.wakeAnimation()
         }
         WakeWord.start(applicationContext)
     }

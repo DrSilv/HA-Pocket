@@ -292,6 +292,42 @@ class MainActivity : Activity() {
     }
 
     /** Android 12+: Bluetooth zum ESP braucht die Erlaubnis „Geräte in der Nähe“. */
+    // --- Animation zum Weckwort ------------------------------------------------------------------
+    private var wakeView: FrameLayout? = null
+    private val hideWake = Runnable { hideWakeAnimation() }
+
+    /** Zeigt die Animation über allem (auch über dem Standby) und blendet sie nach [ms] wieder aus. Antippen schließt sie. */
+    fun showWakeAnimation(ms: Long = 6000) {
+        val style = WakeWord.animation(this)
+        if (style == "none" || !::standbyView.isInitialized) return
+        hideWakeAnimation(fade = false)
+        val dp = resources.displayMetrics.density
+        val box = FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK); elevation = 24 * dp; isClickable = true; alpha = 0f
+            addView(WakeAnimation.build(this@MainActivity, style), FrameLayout.LayoutParams(-1, -1))
+            setOnClickListener { hideWakeAnimation() }
+        }
+        (standbyView.parent as FrameLayout).addView(box, FrameLayout.LayoutParams(-1, -1))
+        box.animate().alpha(1f).setDuration(220).start()
+        wakeView = box
+        wakeLit = true
+        applyScreenSettings()
+        ui.removeCallbacks(hideWake); ui.postDelayed(hideWake, ms)
+    }
+
+    private fun hideWakeAnimation(fade: Boolean = true) {
+        ui.removeCallbacks(hideWake)
+        val box = wakeView ?: return
+        wakeView = null
+        wakeLit = false
+        val remove = Runnable { (box.parent as? FrameLayout)?.removeView(box) }
+        if (fade) box.animate().alpha(0f).setDuration(350).withEndAction(remove).start() else remove.run()
+        applyScreenSettings(); armIdle()
+    }
+
+    /** Solange die Animation läuft, volle eingestellte Helligkeit – auch wenn darunter der Standby liegt. */
+    private var wakeLit = false
+
     /** Weckwort eingeschaltet, aber Mikrofon noch nicht erlaubt → Android fragen. */
     fun askMic() {
         if (!WakeWord.enabled(this) || WakeWord.hasMic(this)) return
@@ -397,7 +433,7 @@ class MainActivity : Activity() {
         val lp = window.attributes
         val b = Screen.brightness(this)
         lp.screenBrightness = when {
-            panel && Screen.standby -> 0.01f // kleinste Stufe; 0 schaltet bei manchen Geräten ganz ab
+            panel && Screen.standby && !wakeLit -> 0.01f // kleinste Stufe; 0 schaltet bei manchen Geräten ganz ab
             panel && b > 0 -> b / 255f
             else -> android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         }

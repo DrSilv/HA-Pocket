@@ -59,6 +59,8 @@ object WakeWord {
     fun cutoff(ctx: Context): Float = prefs(ctx).getFloat("wakeword_cutoff", 0f)
     fun beepOn(ctx: Context): Boolean = prefs(ctx).getBoolean("wakeword_beep", true)
     fun wakeScreen(ctx: Context): Boolean = prefs(ctx).getBoolean("wakeword_wake", true)
+    /** Animation beim Weckwort: "none", "eclipse" (eingebaut) oder "custom" (eigene Datei). */
+    fun animation(ctx: Context): String = prefs(ctx).getString("wakeword_anim", "eclipse") ?: "eclipse"
 
     /** Modell → gesprochenes Weckwort, z. B. hey_jarvis → „Hey Jarvis“. */
     fun labels(ctx: Context): Map<String, String> = models(ctx).associateWith { m ->
@@ -73,7 +75,7 @@ object WakeWord {
     } catch (_: Exception) { emptyList() }
 
     fun configure(ctx: Context, on: Boolean?, model: String?, source: Int? = null, gain: Float? = null,
-                  cutoff: Float? = null, beep: Boolean? = null, wake: Boolean? = null) {
+                  cutoff: Float? = null, beep: Boolean? = null, wake: Boolean? = null, anim: String? = null) {
         prefs(ctx).edit().apply {
             on?.let { putBoolean("wakeword", it) }
             model?.let { if (it in models(ctx)) putString("wakeword_model", it) }
@@ -82,6 +84,7 @@ object WakeWord {
             cutoff?.let { putFloat("wakeword_cutoff", if (it <= 0f) 0f else it.coerceIn(0.5f, 0.99f)) }
             beep?.let { putBoolean("wakeword_beep", it) }
             wake?.let { putBoolean("wakeword_wake", it) }
+            anim?.let { if (it in setOf("none", "eclipse", "custom")) putString("wakeword_anim", it) }
         }.apply()
         // Piepton und Bildschirm wirken sofort; alles andere braucht einen Neustart des Zuhörens
         if (on == null && model == null && source == null && gain == null && cutoff == null) return
