@@ -80,6 +80,9 @@ einen Blick, wie es dem Gerät geht, und stellst alles ein, was das Tablet an de
 
 ## Was noch drin ist
 
+- **Sprachassistent mit Weckwort (Beta):** „Hey Jarvis, …“ – das Weckwort erkennt das Gerät selbst, ohne
+  Internet; auch ein eigenes lässt sich hochladen. Die Antwort kommt von der KI deiner Wahl: Google Gemini,
+  OpenAI, Claude, OpenRouter oder Mistral – Schlüssel einfügen, Modell wählen, fertig.
 - **Wandpanel-Modus:** Vollbild ohne Leisten – das Tablet an der Wand zeigt nur dein Dashboard.
   Bildschirm an/aus, Helligkeit und Standby lassen sich aus Home Assistant steuern.
 - **Eigene Erweiterung in Home Assistant:** wird automatisch entdeckt („Entdeckt: HA-Pocket“) und

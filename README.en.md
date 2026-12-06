@@ -78,6 +78,9 @@ glance and holds every setting for the tablet on your wall.
 
 ## What else is inside
 
+- **Voice assistant with wake word (beta):** “Hey Jarvis, …” – the device detects the wake word itself,
+  without internet; you can upload your own, too. Answers come from the AI of your choice: Google Gemini,
+  OpenAI, Claude, OpenRouter or Mistral – paste a key, pick a model, done.
 - **Wall panel mode:** full screen without bars – the tablet on the wall shows just your
   dashboard. Screen on/off, brightness and standby can be controlled from Home Assistant.
 - **Its own Home Assistant integration:** discovered automatically (“Discovered: HA-Pocket”),

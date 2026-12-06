@@ -177,6 +177,30 @@ Ladegerät dann selbst – eine eigene Automation brauchst du nicht.
 - Lädt das Gerät trotz eingeschalteter Steckdose nicht, erscheint eine Warnung (falsche Steckdose?).
 - Hat dein Gerät einen eigenen Ladeschutz (etwa „nur bis 60 %“), lege die obere Grenze darunter.
 
+### Sprachassistent mit Weckwort (Beta)
+
+Das Gerät kann auf ein Weckwort hören und dann deine Frage beantworten – wie ein smarter Lautsprecher.
+Alles stellst du auf der Seite „HA-Pocket“ im Bereich **Sprache** ein:
+
+1. **Weckwort:** „Auf das Weckwort hören“ einschalten und ein Weckwort wählen („Hey Jarvis“, „Okay Nabu“,
+   „Hey Mycroft“). Das Weckwort wird direkt auf dem Gerät erkannt, ohne Internet. Beim ersten Mal fragt
+   Android am Gerät nach dem Mikrofon.
+2. **Eigenes Weckwort (optional):** Unter „Eigenes Weckwort“ → **„Hochladen …“** wählst du die `.tflite`-Datei
+   und die `.json` dazu zusammen aus (ein microWakeWord-Modell, wie es auch ESPHome nutzt). Es wird gleich
+   ausgewählt und lässt sich wieder entfernen.
+3. **KI-Assistent:** Anbieter wählen (**Google Gemini, OpenAI, Claude, OpenRouter oder Mistral**),
+   API-Schlüssel einfügen, **„Modelle laden“**, Modell wählen, **„Einrichten“**. HA-Pocket richtet die passende
+   Einbindung in Home Assistant ein und legt den Assistenten **„HA-Pocket“** an. Beim ersten Mal kann das ein
+   paar Minuten dauern. Der Schlüssel bleibt in deinem Home Assistant.
+4. Darunter wählst du, wer **antwortet**, wer **hört** (Sprache → Text) und wer **spricht** (Text → Sprache).
+   Gemini und OpenAI können alles drei; Claude, OpenRouter und Mistral nur antworten – richte für Hören und
+   Sprechen dann zusätzlich Gemini oder OpenAI ein.
+5. **„Nach dem Weckwort zuhören und antworten“** einschalten. Mit **„Jetzt zuhören“** kannst du ohne Weckwort
+   ausprobieren.
+
+Einfache Befehle wie „Schalte das Licht an“ erledigt Home Assistant selbst, ohne die KI zu fragen – das geht
+schneller. Mit dem Weckwort lässt sich eine laufende Antwort unterbrechen, Antippen bricht ab.
+
 ## 8. Updates
 
 - **Home Assistant:** Beim Gerät „HA-Pocket“ gibt es den Update-Eintrag **„Home Assistant“**.

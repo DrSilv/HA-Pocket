@@ -165,6 +165,28 @@ itself – no automation needed.
 - If the device does not charge although the plug is on, you get a warning (wrong plug?).
 - If your device has its own charge protection (“only up to 60 %”), set the upper limit below it.
 
+### Voice assistant with wake word (beta)
+
+The device can listen for a wake word and then answer your question – like a smart speaker. You set
+everything up on the “HA-Pocket” page in the **Voice** section:
+
+1. **Wake word:** turn on “Listen for the wake word” and pick one (“Hey Jarvis”, “Okay Nabu”, “Hey Mycroft”).
+   It is detected on the device itself, without internet. The first time, Android asks for the microphone
+   on the device.
+2. **Own wake word (optional):** under “Own wake word” → **“Upload …”** select the `.tflite` file and its
+   `.json` together (a microWakeWord model, as ESPHome uses). It is selected right away and can be removed again.
+3. **AI assistant:** pick a provider (**Google Gemini, OpenAI, Claude, OpenRouter or Mistral**), paste your
+   API key, **“Load models”**, choose a model, **“Set up”**. HA-Pocket sets up the matching integration in Home
+   Assistant and creates the **“HA-Pocket”** assistant. The first time this can take a few minutes. The key
+   stays in your Home Assistant.
+4. Below that you choose who **answers**, who **listens** (speech → text) and who **speaks** (text → speech).
+   Gemini and OpenAI can do all three; Claude, OpenRouter and Mistral only answer – for listening and speaking,
+   also set up Gemini or OpenAI.
+5. Turn on **“Listen and answer after the wake word”**. **“Listen now”** lets you try it without the wake word.
+
+Simple commands like “turn on the light” are handled by Home Assistant itself without asking the AI – that
+is faster. Saying the wake word interrupts an answer, a tap cancels it.
+
 ## 8. Updates
 
 - **Home Assistant:** the device “HA-Pocket” has the update entry **“Home Assistant”**. Tap
