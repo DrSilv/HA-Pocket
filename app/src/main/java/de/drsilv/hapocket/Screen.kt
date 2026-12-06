@@ -81,6 +81,8 @@ object Screen {
     fun requestStandby(on: Boolean) { main.post { activity?.setStandby(on) } }
     /** Mikrofon-Erlaubnis fürs Weckwort erfragen (geht nur, wenn die App gerade offen ist). */
     fun askMic() { main.post { activity?.askMic() } }
+    /** Kamera-Erlaubnis für den Bewegungsmelder erfragen. */
+    fun askCamera() { main.post { activity?.askCamera() } }
     /** Animation zum Weckwort zeigen (nur sichtbar, wenn die App gerade im Vordergrund ist). */
     fun wakeAnimation(ms: Long = 6000) { main.post { activity?.showWakeAnimation(ms) } }
     fun hideWakeAnimation() { main.post { activity?.hideWakeAnimation() } }

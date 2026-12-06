@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Weckwort (standardmäßig aus): hört nur auf dem Gerät mit, es wird nichts aufgezeichnet oder gesendet -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Kamera nur als Bewegungsmelder (standardmäßig aus, nichts wird gespeichert) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <!-- Bluetooth LE zum ESP32-C6 (Zigbee). Verbindung nur zu bekannter Adresse, kein Suchen. -->
     <uses-permission android:name="android.permission.BLUETOOTH" />

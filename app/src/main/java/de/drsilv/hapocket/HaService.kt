@@ -83,6 +83,8 @@ class HaService : Service() {
             if (!asking) Screen.wakeAnimation()
         }
         WakeWord.start(applicationContext)
+        try { Motion.init(applicationContext) } catch (e: Exception) { AppLog.e("Bewegungsmelder: Start fehlgeschlagen", e) }
+        try { LightSensor.start(applicationContext) } catch (e: Exception) { AppLog.e("Helligkeit: Sensor nicht verfügbar", e) }
         try { Clock.schedule(applicationContext) } catch (e: Exception) { AppLog.e("Wecker: Planen fehlgeschlagen", e) }
     }
 
@@ -290,6 +292,7 @@ class HaService : Service() {
         try { api?.stop() } catch (_: Exception) {}
         try { WakeWord.stop() } catch (_: Exception) {}
         try { WriteMeter.save(this) } catch (_: Exception) {}
+        try { Motion.stop() } catch (_: Exception) {}
         AppLog.unlistenStatus(statusListener)
         releaseLocks()
         super.onDestroy()

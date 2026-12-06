@@ -135,6 +135,8 @@ class PocketSatellite(PocketEntity, AssistSatelliteEntity):
 
     async def _control(self, msg: dict) -> None:
         """Nachricht der App über den Ton-Strom (Art 4)."""
+        if msg.get("refresh"):  # z. B. Bewegung erkannt: Zustand sofort holen statt beim nächsten Abruf
+            await self.coordinator.async_request_refresh()
         timer_id = msg.get("timer_cancel")
         manager = self.hass.data.get(TIMER_DATA)
         if timer_id and manager is not None:

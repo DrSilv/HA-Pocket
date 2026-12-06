@@ -2,18 +2,29 @@
 
 **Deutsch**
 
+- **Neu: Timer per Sprache:** „Stell einen Timer auf 5 Minuten“ – der Timer läuft sichtbar oben im Bild mit, ✕ bricht ihn ab, beim Ablauf klingelt es.
+- **Neu: Wecker:** Weckzeiten mit Wochentagen auf der Seite „HA-Pocket“ → „Wecker“. Der Weckton beginnt leise und wird langsam lauter, mit Schlummern. Klingelt auf dem Gerät selbst – auch ohne Internet.
+- **Neu: Kamera als Bewegungsmelder (standardmäßig aus):** Die Frontkamera meldet Bewegung an Home Assistant und weckt auf Wunsch das Display aus dem Standby. Es werden keine Bilder gespeichert oder gesendet. Ein-/Ausschalten unter „Display“.
+- **Neu: Helligkeitssensor:** Der Lichtsensor des Geräts erscheint als Sensor in Home Assistant (z. B. für Licht-Automationen).
+- Weniger Schreiblast auf den Speicher (Zähler und Statistik schreiben nur noch alle 15 Minuten).
 - **Seite „HA-Pocket“ in Home Assistant:** eigener Eintrag in der Seitenleiste – Übersicht (Akku, Speicher, Zigbee-Funkstick, Updates), Display, Akku, Zigbee & MQTT.
 - **Standby fürs Wandpanel:** Bildschirm wird schwarz und ganz dunkel, ein Antippen weckt ihn. Wahlweise mit stark gedimmter Uhr, Datum und bis zu drei eigenen Infos.
 - **Akkuschutz:** Mit einer schaltbaren Steckdose am Ladegerät lädt das Gerät nur noch zwischen zwei Grenzen (z. B. 30–80 %) – ohne eigene Automation.
 - **Neu: KI-Assistent mit einem Klick:** Auf der Seite „Sprache“ Anbieter wählen (Google Gemini, OpenAI, Claude, OpenRouter oder Mistral), API-Schlüssel einfügen, Modell aussuchen, „Einrichten“ – HA-Pocket richtet den Rest in Home Assistant ein. Wer antwortet, hört und spricht, ist frei kombinierbar (z. B. Claude antwortet, Gemini hört und spricht).
 - **Neu: eigenes Weckwort:** ein microWakeWord-Modell (.tflite + .json) hochladen, zum Beispiel ein selbst trainiertes.
-- **Sprachassistent mit Weckwort (Beta, standardmäßig aus):** Das Gerät hört auf „Hey Jarvis“, „Okay Nabu“ oder „Hey Mycroft“ – das Weckwort wird direkt auf dem Gerät erkannt, ohne Internet. Danach nimmt es deine Frage auf, gibt sie an deinen Sprachassistenten in Home Assistant und spricht die Antwort. Dazu eine Animation auf dem Bildschirm (eingebaut oder eine eigene Datei). Auch Durchsagen aus Home Assistant kommen am Gerät an. Einstellen unter „HA-Pocket“ → „Sprache“.- **MQTT im Netzwerk:** Der eingebaute MQTT-Server lässt sich für andere Geräte im WLAN öffnen, nur mit Benutzer und Passwort.
+- **Sprachassistent mit Weckwort (Beta, standardmäßig aus):** Das Gerät hört auf „Hey Jarvis“, „Okay Nabu“ oder „Hey Mycroft“ – das Weckwort wird direkt auf dem Gerät erkannt, ohne Internet. Danach nimmt es deine Frage auf, gibt sie an deinen Sprachassistenten in Home Assistant und spricht die Antwort. Dazu eine Animation auf dem Bildschirm (eingebaut oder eine eigene Datei). Auch Durchsagen aus Home Assistant kommen am Gerät an. Einstellen unter „HA-Pocket“ → „Sprache“.
+- **MQTT im Netzwerk:** Der eingebaute MQTT-Server lässt sich für andere Geräte im WLAN öffnen, nur mit Benutzer und Passwort.
 - Neue Zigbee-Netze starten auf Kanal 25 (weniger WLAN-Störungen); App-Update läuft jetzt auch auf Android 12 und älter.
 
 ![Übersicht](https://raw.githubusercontent.com/DrSilv/HA-Pocket/main/docs/img/seite-uebersicht.jpg)
 
 **English**
 
+- **New: timers by voice:** “Set a timer for 5 minutes” – the timer counts down at the top of the screen, ✕ cancels it, and it rings when done.
+- **New: alarm clock:** alarm times with weekdays on the “HA-Pocket” → “Alarm & timer” page. The tone starts quietly and slowly gets louder, with snooze. Rings on the device itself – even without internet.
+- **New: camera as motion sensor (off by default):** the front camera reports motion to Home Assistant and can wake the display from standby. No pictures are stored or sent. Switch it on under “Display”.
+- **New: illuminance sensor:** the device's light sensor shows up as a sensor in Home Assistant (e.g. for lighting automations).
+- Less writing to storage (counters and statistics are saved every 15 minutes only).
 - **“HA-Pocket” page in Home Assistant:** its own sidebar entry – overview (battery, storage, Zigbee radio, updates), display, battery, Zigbee & MQTT.
 - **Standby for the wall panel:** the screen turns black and very dim, a tap wakes it. Optionally with a heavily dimmed clock, date and up to three values of your choice.
 - **Battery protection:** with a switchable plug on the charger the device only charges between two limits (e.g. 30–80 %) – no automation needed.

@@ -76,6 +76,11 @@ const TEXT = {
     cTimers: "Timer", cTimersHint: "Per Sprache: „Stell einen Timer auf 5 Minuten“, „Wie lange läuft der Timer noch?“, „Brich den Timer ab“. Braucht den Sprachassistenten.",
     cShow: "Laufende Timer oben im Bild zeigen", cTimerSound: "Ton, wenn ein Timer abläuft", cNoTimers: "Gerade läuft kein Timer.",
     cTestTimer: "Timer-Ton probieren",
+    mot: "Bewegungsmelder (Kamera)", motHint: "Die Frontkamera erkennt, ob sich etwas bewegt – direkt auf dem Gerät. Es werden keine Bilder gespeichert oder gesendet, Home Assistant bekommt nur „Bewegung ja/nein“.",
+    motOn: "Bewegungsmelder an", motSens: "Empfindlichkeit", motLevels: ["sehr wenig", "wenig", "normal", "viel", "sehr viel"],
+    motWake: "Bei Bewegung aus dem Standby aufwachen", motState: "Zustand", motNow: "Bewegung", motQuiet: "keine Bewegung", motOff: "aus",
+    motPerm: "Die App braucht die Kamera-Erlaubnis: einmal HA-Pocket am Gerät öffnen und „Erlauben“ tippen.",
+    motNoCam: "Dieses Gerät hat keine Kamera.", motErr: "Kamera nicht verfügbar ({e}) – neuer Versuch in einer Minute.",
     ws: { off: "Aus", listening: "Hört zu", nomic: "Mikrofon nicht erlaubt", error: "Fehler", starting: "Startet …" },
     wakeMic: "Das Mikrofon ist noch nicht erlaubt. Öffne HA-Pocket einmal am Gerät – Android fragt dann nach der Erlaubnis.",
     voice: "Sprachassistent", voiceHint: "Nach dem Weckwort hört das Gerät deine Frage, gibt sie an den gewählten Assistenten von Home Assistant und spricht die Antwort. Erst ab dem Weckwort verlässt Ton das Gerät – wohin, bestimmt der Assistent (Einstellungen → Sprachassistenten).",
@@ -161,6 +166,11 @@ const TEXT = {
     cTimers: "Timers", cTimersHint: "By voice: “Set a timer for 5 minutes”, “How much time is left?”, “Cancel the timer”. Needs the voice assistant.",
     cShow: "Show running timers on screen", cTimerSound: "Sound when a timer ends", cNoTimers: "No timer running.",
     cTestTimer: "Try timer sound",
+    mot: "Motion sensor (camera)", motHint: "The front camera detects movement – right on the device. No pictures are stored or sent; Home Assistant only gets “motion yes/no”.",
+    motOn: "Motion sensor on", motSens: "Sensitivity", motLevels: ["very low", "low", "normal", "high", "very high"],
+    motWake: "Wake from standby on motion", motState: "State", motNow: "Motion", motQuiet: "no motion", motOff: "off",
+    motPerm: "The app needs camera permission: open HA-Pocket on the device once and tap “Allow”.",
+    motNoCam: "This device has no camera.", motErr: "Camera not available ({e}) – trying again in a minute.",
     ws: { off: "Off", listening: "Listening", nomic: "Microphone not allowed", error: "Error", starting: "Starting …" },
     wakeMic: "The microphone is not allowed yet. Open HA-Pocket once on the device – Android will then ask for permission.",
     voice: "Voice assistant", voiceHint: "After the wake word the device listens to your question, hands it to the chosen Home Assistant assistant and speaks the answer. Audio only leaves the device after the wake word – where it goes is up to the assistant (Settings → Voice assistants).",
@@ -349,6 +359,15 @@ class HaPocketPanel extends HTMLElement {
             <div class="row first"><span>${t.screenOn}</span>${sw("scr")}</div>
             <div class="row"><label for="bright">${t.brightness}</label><input type="range" id="bright" min="1" max="255" step="1"></div>
             <div class="row"><span>${t.keepOn}</span>${sw("keep")}</div>
+          </section>
+          <section>
+            <h2><ha-icon icon="mdi:motion-sensor"></ha-icon>${t.mot}</h2><p class="hint">${t.motHint}</p>
+            <p class="bad" id="mo-msg" hidden></p>
+            <div class="row first"><span>${t.motOn}</span>${sw("mo-on")}</div>
+            <div class="row"><span>${t.motState}</span><b id="mo-state" style="font-weight:500">–</b></div>
+            <div class="row"><span>${t.motSens}</span><div class="choice">
+              ${t.motLevels.map((v, i) => `<label><input type="radio" name="mo-sens" value="${i + 1}"><span>${v}</span></label>`).join("")}</div></div>
+            <div class="row"><span>${t.motWake}</span>${sw("mo-wake")}</div>
           </section>
         </div>
 
@@ -561,6 +580,9 @@ class HaPocketPanel extends HTMLElement {
     this._$("#w-wake").addEventListener("change", (e) => this._wakeCall({ wake: e.target.checked }));
     this._all("input[name=w-sens]").forEach((r) => r.addEventListener("change", () => this._wakeCall({ cutoff: parseFloat(r.value) })));
     this._$("#g-on").addEventListener("change", () => this._guardSave());
+    this._$("#mo-on").addEventListener("change", (e) => this._motionCall({ type: "hapocket/motion/set", enabled: e.target.checked }));
+    this._$("#mo-wake").addEventListener("change", (e) => this._motionCall({ type: "hapocket/motion/set", wake: e.target.checked }));
+    this._all("input[name=mo-sens]").forEach((r) => r.addEventListener("change", () => this._motionCall({ type: "hapocket/motion/set", sensitivity: parseInt(r.value, 10) })));
     this._all("input[name=c-sound]").forEach((r) => r.addEventListener("change", () => this._clockCall({ type: "hapocket/clock/set", sound: r.value })));
     this._all("input[name=c-ramp]").forEach((r) => r.addEventListener("change", () => this._clockCall({ type: "hapocket/clock/set", ramp: parseInt(r.value, 10) })));
     this._$("#c-vol").addEventListener("input", (e) => { this._$("#c-vol-v").textContent = e.target.value + " %"; });
@@ -604,10 +626,29 @@ class HaPocketPanel extends HTMLElement {
     if (tab === "battery" && this._hass) this._guardLoad();
     if (tab === "voice" && this._hass) this._wakeLoad();
     clearInterval(this._clockPoll);
+    if (tab === "display" && this._hass) {
+      this._motionCall({ type: "hapocket/motion/get" }, true);
+      this._clockPoll = setInterval(() => { if (this.isConnected) this._motionCall({ type: "hapocket/motion/get" }, true); }, 5000);
+    }
     if (tab === "clock" && this._hass) {
       this._clockCall({ type: "hapocket/clock/get" }, true);
       this._clockPoll = setInterval(() => { if (this.isConnected) this._clockCall({ type: "hapocket/clock/get" }, true); }, 5000);
     }
+  }
+
+  // --- Bewegungsmelder -------------------------------------------------------------------------------
+  async _motionCall(msg, quiet = false) {
+    try {
+      const m = await this._hass.callWS(msg);
+      const t = this._t;
+      this._$("#mo-on").checked = !!m.enabled; this._$("#mo-wake").checked = !!m.wake;
+      this._all("input[name=mo-sens]").forEach((r) => { r.checked = r.value === String(m.sensitivity); });
+      this._$("#mo-state").textContent = !m.enabled ? t.motOff : m.running ? (m.motion ? t.motNow : t.motQuiet) : "–";
+      const box = this._$("#mo-msg");
+      const text = !m.available ? t.motNoCam : m.enabled && !m.permission ? t.motPerm : m.enabled && m.error ? t.motErr.replace("{e}", m.error) : "";
+      box.hidden = !text; box.textContent = text;
+      if (!quiet) this._toast(t.saved);
+    } catch (err) { if (!quiet) this._toast(err?.message || this._t.failed); }
   }
 
   // --- Wecker und Timer ------------------------------------------------------------------------------

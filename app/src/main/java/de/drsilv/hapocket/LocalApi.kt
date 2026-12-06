@@ -190,6 +190,9 @@ class LocalApi(
             .put("voice_volume", Voice.volume(ctx))
             .put("wakeword_anim_custom", WakeAnimation.customFile(paths) != null)
             .put("clock", Clock.status(ctx))
+            .put("motion", Motion.status(ctx))
+            .put("light_available", LightSensor.available)
+            .put("light_lux", LightSensor.rounded() ?: JSONObject.NULL)
     }
 
     // ---------------------------------------------------------------- kleiner HTTP-Server
@@ -269,6 +272,10 @@ class LocalApi(
                 reply(200, JSONObject().put("ok", true))
             }
             method == "GET" && path == "/clock" -> reply(200, Clock.status(ctx))
+            method == "POST" && path == "/motion" -> {
+                Motion.configure(ctx, query["on"]?.let { it == "1" }, query["sens"]?.toIntOrNull(), query["wake"]?.let { it == "1" })
+                reply(200, Motion.status(ctx))
+            }
             method == "POST" && path == "/clock" -> {
                 Clock.configure(ctx, query["sound"], query["ramp"]?.toIntOrNull(), query["volume"]?.toIntOrNull(),
                     query["snooze"]?.toIntOrNull(), query["timer_sound"]?.let { it == "1" }, query["timer_show"]?.let { it == "1" })

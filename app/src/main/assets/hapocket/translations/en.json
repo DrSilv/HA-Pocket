@@ -38,6 +38,12 @@
       },
       "storage_free": {
         "name": "Free storage"
+      },
+      "illuminance": {
+        "name": "Illuminance"
+      },
+      "next_alarm": {
+        "name": "Next alarm"
       }
     },
     "binary_sensor": {
@@ -46,6 +52,9 @@
       },
       "esp_connected": {
         "name": "Zigbee radio"
+      },
+      "motion": {
+        "name": "Motion"
       }
     },
     "light": {

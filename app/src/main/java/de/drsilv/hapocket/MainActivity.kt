@@ -187,7 +187,7 @@ class MainActivity : Activity() {
         if (savedInstanceState == null && OnboardingActivity.shouldShow(this)) OnboardingActivity.start(this)
         else askBatteryExemption(force = false)
         askBluetooth()
-        askMic()
+        if (WakeWord.enabled(this) && !WakeWord.hasMic(this)) askMic() else askCamera()   // nacheinander, nicht gleichzeitig
         offerAppUpdate(fromNotification = intent?.getBooleanExtra("app_update", false) == true)
     }
 
@@ -453,11 +453,21 @@ class MainActivity : Activity() {
         requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), 3)
     }
 
+    fun askCamera() {
+        if (!Motion.enabled(this) || Motion.hasPermission(this)) return
+        requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 4)
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 4) {
+            if (Motion.hasPermission(this)) Motion.start(applicationContext)
+            else AppLog.i("Bewegungsmelder: ohne Kamera-Erlaubnis geht es nicht")
+        }
         if (requestCode == 3) {
             if (WakeWord.hasMic(this)) WakeWord.start(applicationContext)
             else AppLog.i("Weckwort: ohne Mikrofon-Erlaubnis kann die App nicht zuhören")
+            askCamera()
         }
     }
 

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfInformation, UnitOfTemperature
+from datetime import datetime, timezone
+
+from homeassistant.const import LIGHT_LUX, PERCENTAGE, EntityCategory, UnitOfInformation, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -20,7 +22,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         PocketWritten(c, "written_per_day"),
         PocketWritten(c, "written_total"),
         PocketStorageFree(c, "storage_free"),
+        PocketNextAlarm(c, "next_alarm"),
     ])
+    if (c.data or {}).get("light_available"):
+        async_add_entities([PocketLight(c, "illuminance")])
 
 
 class PocketBattery(PocketEntity, SensorEntity):
@@ -80,3 +85,26 @@ class PocketStorageFree(PocketEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         return {"gesamt_gb": self.data.get("storage_total_gb")}
+
+
+class PocketLight(PocketEntity, SensorEntity):
+    """Helligkeitssensor des Geräts (gerundet, damit die Datenbank nicht volläuft)."""
+
+    _attr_device_class = SensorDeviceClass.ILLUMINANCE
+    _attr_native_unit_of_measurement = LIGHT_LUX
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_value(self):
+        return self.data.get("light_lux")
+
+
+class PocketNextAlarm(PocketEntity, SensorEntity):
+    """Nächster Wecker auf dem Gerät (Reiter „Wecker“ der HA-Pocket-Seite)."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    @property
+    def native_value(self):
+        ts = (self.data.get("clock") or {}).get("next_alarm")
+        return datetime.fromtimestamp(ts, timezone.utc) if ts else None

@@ -38,6 +38,12 @@
       },
       "storage_free": {
         "name": "Freier Speicher"
+      },
+      "illuminance": {
+        "name": "Helligkeit"
+      },
+      "next_alarm": {
+        "name": "Nächster Wecker"
       }
     },
     "binary_sensor": {
@@ -46,6 +52,9 @@
       },
       "esp_connected": {
         "name": "Zigbee-Funkstick"
+      },
+      "motion": {
+        "name": "Bewegung"
       }
     },
     "light": {

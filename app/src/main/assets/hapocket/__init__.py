@@ -40,7 +40,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT, Platform.ASSIST_SATELLITE,
 ]
-PANEL_VERSION = "0.15.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.16.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -497,6 +497,38 @@ async def _ws_clock_action(hass: HomeAssistant, connection: websocket_api.Active
                          {"kind": "alarm" if action == "test_alarm" else "timer"}, view=_clock_view)
 
 
+# --- Bewegungsmelder (Kamera) ----------------------------------------------------------------------------
+
+def _motion_view(body: dict) -> dict:
+    return body.get("motion", body) if isinstance(body, dict) else {}
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/motion/set",
+    vol.Optional("enabled"): bool,
+    vol.Optional("sensitivity"): vol.All(int, vol.Range(min=1, max=5)),
+    vol.Optional("wake"): bool,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_motion_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    params = {}
+    if "enabled" in msg:
+        params["on"] = int(msg["enabled"])
+    if "sensitivity" in msg:
+        params["sens"] = msg["sensitivity"]
+    if "wake" in msg:
+        params["wake"] = int(msg["wake"])
+    await _mqtt_call(hass, connection, msg, "POST", "/motion", params, view=_motion_view)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/motion/get"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_motion_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    await _mqtt_call(hass, connection, msg, "GET", "/status", view=_motion_view)
+
+
 @websocket_api.websocket_command({vol.Required("type"): "hapocket/mqtt/set", vol.Required("lan"): bool})
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -692,6 +724,8 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_clock_get)
         websocket_api.async_register_command(hass, _ws_clock_set)
         websocket_api.async_register_command(hass, _ws_clock_action)
+        websocket_api.async_register_command(hass, _ws_motion_get)
+        websocket_api.async_register_command(hass, _ws_motion_set)
         hass.http.register_view(AnimationView())
         hass.http.register_view(WakeWordView())
     if DOMAIN not in hass.data.get(frontend.DATA_PANELS, {}):
