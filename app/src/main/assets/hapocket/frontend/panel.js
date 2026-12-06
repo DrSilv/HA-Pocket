@@ -45,6 +45,8 @@ const TEXT = {
     animNoFile: "noch keine hochgeladen", animRemove: "Entfernen", animTest: "Animation jetzt zeigen",
     animUploading: "Lade hoch …", animUploaded: "Hochgeladen", animHidden: "Am Gerät ist HA-Pocket gerade nicht im Vordergrund – dort einmal öffnen.",
     animShown: "Läuft jetzt am Gerät",
+    ownWake: "Eigenes Weckwort", ownWakeHint: "Ein microWakeWord-Modell: die .tflite-Datei und die .json dazu zusammen auswählen – fertige gibt es zum Beispiel bei ESPHome, eigene lassen sich trainieren.",
+    ownWakePick: "Hochladen …", ownWakeNone: "noch keins hochgeladen", ownWakeUploaded: "Weckwort hochgeladen und ausgewählt",
     ws: { off: "Aus", listening: "Hört zu", nomic: "Mikrofon nicht erlaubt", error: "Fehler", starting: "Startet …" },
     wakeMic: "Das Mikrofon ist noch nicht erlaubt. Öffne HA-Pocket einmal am Gerät – Android fragt dann nach der Erlaubnis.",
     voice: "Sprachassistent", voiceHint: "Nach dem Weckwort hört das Gerät deine Frage, gibt sie an den gewählten Assistenten von Home Assistant und spricht die Antwort. Erst ab dem Weckwort verlässt Ton das Gerät – wohin, bestimmt der Assistent (Einstellungen → Sprachassistenten).",
@@ -109,6 +111,8 @@ const TEXT = {
     animNoFile: "none uploaded yet", animRemove: "Remove", animTest: "Show animation now",
     animUploading: "Uploading …", animUploaded: "Uploaded", animHidden: "HA-Pocket is not in the foreground on the device right now – open it there once.",
     animShown: "Playing on the device now",
+    ownWake: "Own wake word", ownWakeHint: "A microWakeWord model: select the .tflite file and its .json together – ready-made ones come from ESPHome, for example, or train your own.",
+    ownWakePick: "Upload …", ownWakeNone: "none uploaded yet", ownWakeUploaded: "Wake word uploaded and selected",
     ws: { off: "Off", listening: "Listening", nomic: "Microphone not allowed", error: "Error", starting: "Starting …" },
     wakeMic: "The microphone is not allowed yet. Open HA-Pocket once on the device – Android will then ask for permission.",
     voice: "Voice assistant", voiceHint: "After the wake word the device listens to your question, hands it to the chosen Home Assistant assistant and speaks the answer. Audio only leaves the device after the wake word – where it goes is up to the assistant (Settings → Voice assistants).",
@@ -310,6 +314,11 @@ class HaPocketPanel extends HTMLElement {
             <p class="bad" id="w-err" hidden></p>
             <div class="row first"><span>${t.wakeOn}</span>${sw("w-on")}</div>
             <div class="row"><span>${t.wakeModel}</span><div class="choice" id="w-models"></div></div>
+            <div class="row"><span>${t.ownWake}<small>${t.ownWakeHint}</small><span id="w-own" style="display:flex;flex-direction:column;gap:4px;margin-top:6px"></span></span>
+              <span style="flex:none;display:flex;gap:8px;align-items:center">
+                <button class="act ghost" id="w-pick">${t.ownWakePick}</button>
+                <input type="file" id="w-input" accept=".tflite,.json" multiple hidden>
+              </span></div>
             <div class="row"><span>${t.wakeSens}<small>${t.sensHint}</small></span><div class="choice" id="w-sens">
               ${[["strict", 0.99], ["normal", 0], ["high", 0.9], ["max", 0.8]].map(([k, v]) =>
                 `<label><input type="radio" name="w-sens" value="${v}"><span>${t.sens[k]}</span></label>`).join("")}</div></div>
@@ -443,6 +452,8 @@ class HaPocketPanel extends HTMLElement {
     });
     this._all("input[name=w-anim]").forEach((r) => r.addEventListener("change", () => this._wakeCall({ anim: r.value })));
     this._$("#a-pick").addEventListener("click", () => this._$("#a-input").click());
+    this._$("#w-pick").addEventListener("click", () => this._$("#w-input").click());
+    this._$("#w-input").addEventListener("change", (e) => { const files = [...e.target.files]; e.target.value = ""; if (files.length) this._ownWakeUpload(files); });
     this._$("#a-input").addEventListener("change", (e) => { const file = e.target.files[0]; e.target.value = ""; if (file) this._animUpload(file); });
     this._$("#a-remove").addEventListener("click", () => this._animRemove());
     this._$("#a-test").addEventListener("click", () => this._animTest());
@@ -699,6 +710,31 @@ class HaPocketPanel extends HTMLElement {
     } catch (err) { this._toast(err?.message || this._t.failed); }
   }
 
+  async _ownWakeUpload(files) {
+    const t = this._t;
+    if (files.some((f) => f.size > 5 * 1024 * 1024)) { this._toast(t.failed); return; }
+    this._toast(t.animUploading);
+    try {
+      const body = new FormData();
+      for (const f of files) body.append("file", f, f.name);
+      const resp = await this._hass.fetchWithAuth("/api/hapocket/wakeword", { method: "POST", body });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.message || `HTTP ${resp.status}`);
+      await this._wakeCall({ model: data.id }, true);   // hochgeladen = gewollt: gleich auswählen
+      this._toast(t.ownWakeUploaded);
+    } catch (err) { this._toast(err?.message || t.failed); }
+  }
+
+  async _ownWakeRemove(id) {
+    try {
+      const resp = await this._hass.fetchWithAuth(`/api/hapocket/wakeword?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      // war es das gewählte, hört die App wieder auf „Hey Jarvis“ – neu setzen startet das Zuhören neu
+      await this._wakeCall(this._wake?.model === id ? { model: "hey_jarvis" } : null, true);
+      this._toast(this._t.saved);
+    } catch (err) { this._toast(err?.message || this._t.failed); }
+  }
+
   async _animTest() {
     const t = this._t;
     try {
@@ -789,6 +825,19 @@ class HaPocketPanel extends HTMLElement {
       }
     }
     box.querySelectorAll("input").forEach((r) => (r.checked = r.value === w.model));
+    const own = this._$("#w-own"), ownKeys = (w.custom || []).join(",");
+    if (own.dataset.keys !== ownKeys + "|" + keys.map((k) => w.models[k]).join(",")) {
+      own.dataset.keys = ownKeys + "|" + keys.map((k) => w.models[k]).join(",");
+      own.innerHTML = "";
+      if (!(w.custom || []).length) own.append(Object.assign(document.createElement("small"), { textContent: t.ownWakeNone }));
+      for (const id of w.custom || []) {
+        const line = Object.assign(document.createElement("span"), { style: "display:flex;gap:8px;align-items:center" });
+        const del = Object.assign(document.createElement("button"), { className: "plain", textContent: t.animRemove });
+        del.addEventListener("click", () => this._ownWakeRemove(id));
+        line.append(Object.assign(document.createElement("small"), { textContent: `${w.models?.[id] || id} (${id})` }), del);
+        own.append(line);
+      }
+    }
     this._all("input[name=w-anim]").forEach((r) => (r.checked = r.value === (w.anim || "eclipse")));
     this._voiceRender();
     const cut = Number(w.cutoff) || 0;

@@ -403,5 +403,10 @@ Offene Fehler aus heute:
   („höre zu“, „Frage zu Ende nach … s“, „verstanden (n Zeichen)“, „spreche“, Fehlercode).
   Stumm geprüft (Testdatei): 3 s zuhören, verstanden, Antwort gespielt. Der Rest wie oben ungeprüft,
   dazu neu ungeprüft: Text-Anzeige am Gerät, Fehlerfall, Unterbrechen per Stimme, Lautstärke-Wahl.
-- **Zettel:** eigenes/deutsches Weckwort (microWakeWord-Modell selbst trainieren oder hochladen lassen).
+- **Eigenes Weckwort (Erweiterung 0.13.0):** Seite „Sprache“ → „Eigenes Weckwort“ → `.tflite` + `.json`
+  (microWakeWord v2) zusammen hochladen → `POST /api/hapocket/wakeword` (prüft TFL3-Kennung und `micro`-Block,
+  Name aus der .json, max. 5 MB) legt sie als `/config/hapocket/wakeword/<id>.*` ab und wählt sie gleich aus.
+  `WakeWord.models()` = eingebaute + eigene (eigene gewinnen bei gleichem Namen), `/status` → `wakeword_custom`.
+  `feature_step_size` ≠ 10 (alte v1-Modelle) → Fehler auf der Seite. Entfernen per `DELETE …?id=`; war es das
+  gewählte, gilt wieder hey_jarvis. Offen: deutsches Weckwort („Mr Lefferson“) selbst trainieren.
 

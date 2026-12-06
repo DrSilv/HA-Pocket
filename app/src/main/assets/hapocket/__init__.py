@@ -9,8 +9,10 @@ Infos unter der Uhr, Helligkeit.
 from __future__ import annotations
 
 from datetime import timedelta
+import json
 import logging
 from pathlib import Path
+import re
 
 import aiohttp
 from aiohttp import web
@@ -37,7 +39,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT, Platform.ASSIST_SATELLITE,
 ]
-PANEL_VERSION = "0.12.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.13.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -288,12 +290,98 @@ class AnimationView(HomeAssistantView):
         return self.json({"ok": True})
 
 
+WAKEWORD_MAX_BYTES = 5 * 1024 * 1024  # microWakeWord-Modelle sind meist unter 100 KB
+
+
+def _wakeword_id(filename: str) -> str:
+    """Dateiname → Kennung des Weckworts (klein, nur a–z, 0–9, _)."""
+    stem = filename.replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0].lower()
+    return re.sub(r"_+", "_", re.sub(r"[^a-z0-9_]", "_", stem)).strip("_")[:40] or "eigenes_weckwort"
+
+
+def _wakeword_save(hass: HomeAssistant, wid: str, model: bytes | None, meta: dict | None) -> None:
+    folder = Path(hass.config.path("hapocket", "wakeword"))
+    folder.mkdir(parents=True, exist_ok=True)
+    if model is not None:
+        (folder / f"{wid}.json").unlink(missing_ok=True)  # alte Beschreibung gehört nicht zum neuen Modell
+        (folder / f"{wid}.tflite").write_bytes(model)
+    if meta is not None:
+        (folder / f"{wid}.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+
+
+def _wakeword_remove(hass: HomeAssistant, wid: str) -> None:
+    folder = Path(hass.config.path("hapocket", "wakeword"))
+    for ext in ("tflite", "json"):
+        (folder / f"{wid}.{ext}").unlink(missing_ok=True)
+
+
+class WakeWordView(HomeAssistantView):
+    """Eigenes Weckwort hochladen/entfernen (microWakeWord: .tflite + .json). Nur für Administratoren."""
+
+    url = "/api/hapocket/wakeword"
+    name = "api:hapocket:wakeword"
+
+    async def post(self, request: web.Request) -> web.Response:
+        if not request["hass_user"].is_admin:
+            return self.json_message("Nur für Administratoren", 403)
+        hass = request.app[KEY_HASS]
+        model: tuple[str, bytes] | None = None
+        meta: tuple[str, dict] | None = None
+        reader = await request.multipart()
+        while (field := await reader.next()) is not None:
+            if field.name != "file":
+                continue
+            fname = field.filename or ""
+            ext = fname.rsplit(".", 1)[-1].lower() if "." in fname else ""
+            if ext not in ("tflite", "json"):
+                return self.json_message(f"„{fname}“ passt nicht – gebraucht wird die .tflite-Datei (und die .json dazu).", 400)
+            data = bytearray()
+            while chunk := await field.read_chunk(65536):
+                data.extend(chunk)
+                if len(data) > WAKEWORD_MAX_BYTES:
+                    return self.json_message("Die Datei ist zu groß (höchstens 5 MB).", 413)
+            if ext == "tflite":
+                if len(data) < 16 or data[4:8] != b"TFL3":
+                    return self.json_message(f"„{fname}“ ist keine TensorFlow-Lite-Datei.", 400)
+                model = (fname, bytes(data))
+            else:
+                try:
+                    parsed = json.loads(bytes(data).decode("utf-8"))
+                except ValueError:
+                    return self.json_message(f"„{fname}“ lässt sich nicht lesen (kein gültiges JSON).", 400)
+                if not isinstance(parsed, dict) or not isinstance(parsed.get("micro"), dict):
+                    return self.json_message(
+                        f"„{fname}“ ist keine microWakeWord-Beschreibung. openWakeWord-Modelle gehen hier nicht.", 400)
+                meta = (fname, parsed)
+        if model is None and meta is None:
+            return self.json_message("Keine Datei erhalten", 400)
+        # Kennung: aus der Beschreibung (sonst aus dem Modell) – beide Dateien landen unter demselben Namen
+        wid = _wakeword_id(meta[0] if meta else model[0])
+        folder = Path(hass.config.path("hapocket", "wakeword"))
+        if model is None and not await hass.async_add_executor_job((folder / f"{wid}.tflite").is_file):
+            return self.json_message("Die .tflite-Datei fehlt – bitte beide Dateien zusammen auswählen.", 400)
+        await hass.async_add_executor_job(
+            _wakeword_save, hass, wid, model[1] if model else None, meta[1] if meta else None)
+        label = str((meta[1] if meta else {}).get("wake_word") or wid)
+        return self.json({"id": wid, "name": label})
+
+    async def delete(self, request: web.Request) -> web.Response:
+        if not request["hass_user"].is_admin:
+            return self.json_message("Nur für Administratoren", 403)
+        wid = request.query.get("id", "")
+        if not re.fullmatch(r"[a-z0-9_]{1,40}", wid):
+            return self.json_message("Unbekanntes Weckwort", 400)
+        await request.app[KEY_HASS].async_add_executor_job(_wakeword_remove, request.app[KEY_HASS], wid)
+        return self.json({"ok": True})
+
+
 def _wake_view(status: dict) -> dict:
     return {
         "enabled": bool(status.get("wakeword")),
         "running": bool(status.get("wakeword_running")),
         "model": status.get("wakeword_model"),
         "models": dict(status.get("wakeword_labels") or {}),
+        "custom": list(status.get("wakeword_custom") or []),
         "mic": bool(status.get("wakeword_mic")),
         "error": status.get("wakeword_error"),
         "last": status.get("wakeword_last"),
@@ -495,6 +583,7 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_voice_listen)
         websocket_api.async_register_command(hass, _ws_animation_get)
         hass.http.register_view(AnimationView())
+        hass.http.register_view(WakeWordView())
     if DOMAIN not in hass.data.get(frontend.DATA_PANELS, {}):
         await panel_custom.async_register_panel(
             hass,

@@ -179,6 +179,7 @@ class LocalApi(
             .put("wakeword_error", WakeWord.lastError ?: JSONObject.NULL)
             .put("wakeword_last", if (WakeWord.lastDetected > 0) WakeWord.lastDetected / 1000 else JSONObject.NULL)
             .put("wakeword_labels", JSONObject(WakeWord.labels(ctx)))
+            .put("wakeword_custom", org.json.JSONArray(WakeWord.customModels(ctx)))
             .put("wakeword_cutoff", WakeWord.cutoff(ctx).toDouble())
             .put("wakeword_beep", WakeWord.beepOn(ctx))
             .put("wakeword_wake", WakeWord.wakeScreen(ctx))

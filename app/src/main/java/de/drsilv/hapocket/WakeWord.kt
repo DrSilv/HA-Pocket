@@ -11,6 +11,7 @@ import android.media.ToneGenerator
 import org.json.JSONObject
 import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.roundToInt
@@ -52,7 +53,30 @@ object WakeWord {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun enabled(ctx: Context): Boolean = prefs(ctx).getBoolean("wakeword", false)
-    fun model(ctx: Context): String = prefs(ctx).getString("wakeword_model", "hey_jarvis") ?: "hey_jarvis"
+    /** Gewähltes Weckwort; ist es nicht mehr da (eigenes entfernt), gilt wieder „Hey Jarvis“. */
+    fun model(ctx: Context): String {
+        val m = prefs(ctx).getString("wakeword_model", DEFAULT) ?: DEFAULT
+        return if (m == DEFAULT || m in models(ctx)) m else DEFAULT
+    }
+    private const val DEFAULT = "hey_jarvis"
+
+    /** Eigene Weckwörter (microWakeWord): /config/hapocket/wakeword/<name>.tflite (+ <name>.json), legt die Erweiterung ab. */
+    fun customDir(ctx: Context): File = File(Paths(ctx).config, "hapocket/wakeword")
+    fun customModels(ctx: Context): List<String> =
+        (customDir(ctx).listFiles() ?: emptyArray())
+            .filter { it.isFile && it.extension == "tflite" && it.nameWithoutExtension.matches(Regex("[a-z0-9_]{1,40}")) }
+            .map { it.nameWithoutExtension }.sorted()
+
+    /** Datei eines Weckworts: eigenes zuerst, sonst das eingebaute. null, wenn es sie nicht gibt. */
+    private fun modelFile(ctx: Context, name: String, ext: String): ByteArray? {
+        val own = File(customDir(ctx), "$name.$ext")
+        if (own.isFile) return own.readBytes()
+        if (own.parentFile?.let { File(it, "$name.tflite").isFile } == true) return null  // eigenes ohne Beschreibung
+        return try { ctx.assets.open("wakeword/$name.$ext").use { it.readBytes() } } catch (_: Exception) { null }
+    }
+    private fun meta(ctx: Context, name: String): JSONObject =
+        modelFile(ctx, name, "json")?.let { try { JSONObject(it.toString(Charsets.UTF_8)) } catch (_: Exception) { null } }
+            ?: JSONObject()
     /** Aufnahme-Art von Android (MediaRecorder.AudioSource): 6 = Spracherkennung, 1 = Mikrofon, 5 = Camcorder, 9 = unbearbeitet. */
     fun source(ctx: Context): Int = prefs(ctx).getInt("wakeword_source", MediaRecorder.AudioSource.VOICE_RECOGNITION)
     /** Verstärkung des Tons vor der Erkennung (1 = unverändert). */
@@ -66,15 +90,14 @@ object WakeWord {
 
     /** Modell → gesprochenes Weckwort, z. B. hey_jarvis → „Hey Jarvis“. */
     fun labels(ctx: Context): Map<String, String> = models(ctx).associateWith { m ->
-        try { JSONObject(ctx.assets.open("wakeword/$m.json").use { it.readBytes().toString(Charsets.UTF_8) }).optString("wake_word", m) }
-        catch (_: Exception) { m }
+        meta(ctx, m).optString("wake_word", "").ifBlank { m }
     }
     fun hasMic(ctx: Context): Boolean =
         ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-    fun models(ctx: Context): List<String> = try {
-        (ctx.assets.list("wakeword") ?: emptyArray()).filter { it.endsWith(".tflite") }.map { it.removeSuffix(".tflite") }.sorted()
-    } catch (_: Exception) { emptyList() }
+    fun models(ctx: Context): List<String> = (try {
+        (ctx.assets.list("wakeword") ?: emptyArray()).filter { it.endsWith(".tflite") }.map { it.removeSuffix(".tflite") }
+    } catch (_: Exception) { emptyList() } + customModels(ctx)).distinct().sorted()
 
     fun configure(ctx: Context, on: Boolean?, model: String?, source: Int? = null, gain: Float? = null,
                   cutoff: Float? = null, beep: Boolean? = null, wake: Boolean? = null, anim: String? = null) {
@@ -122,13 +145,15 @@ object WakeWord {
 
     private fun listen(ctx: Context) {
         val name = model(ctx)
-        val meta = JSONObject(ctx.assets.open("wakeword/$name.json").use { it.readBytes().toString(Charsets.UTF_8) })
-        val label = meta.optString("wake_word", name)
-        val micro = meta.getJSONObject("micro")
+        val meta = meta(ctx, name)
+        val label = meta.optString("wake_word", "").ifBlank { name }
+        val micro = meta.optJSONObject("micro") ?: JSONObject()
         val cutoff = cutoff(ctx).takeIf { it > 0f } ?: micro.optDouble("probability_cutoff", 0.97).toFloat()
-        val window = micro.optInt("sliding_window_size", 5).coerceAtLeast(1)
+        val window = micro.optInt("sliding_window_size", micro.optInt("sliding_window_average_size", 5)).coerceAtLeast(1)
+        val step = micro.optInt("feature_step_size", 10)
+        if (step != 10) throw IllegalStateException("„$label“ ist für $step ms Schrittweite gebaut – hier geht nur 10 ms (microWakeWord 2)")
 
-        val bytes = ctx.assets.open("wakeword/$name.tflite").use { it.readBytes() }
+        val bytes = modelFile(ctx, name, "tflite") ?: throw IllegalStateException("Weckwort „$label“ nicht gefunden")
         val modelBuf = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).apply { put(bytes); rewind() }
         val interp = Interpreter(modelBuf, Interpreter.Options().setNumThreads(1))
         val frontend = MicroFrontend.nativeCreate()
