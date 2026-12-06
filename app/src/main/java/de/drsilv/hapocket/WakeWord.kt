@@ -261,7 +261,7 @@ object WakeWord {
                     try { onDetected?.invoke(label) } catch (e: Exception) { AppLog.e("Weckwort: Reaktion fehlgeschlagen", e) }
                 }
                 if (now >= statsAt) {
-                    statsAt = now + 60_000
+                    statsAt = now + 15 * 60_000                 // selten: jede Zeile im Protokoll ist ein Schreibvorgang
                     AppLog.i("Weckwort: höre zu – lautester Ton $peak von 32768, im Mittel ${if (count > 0) sum / count else 0}, " +
                         "höchste Übereinstimmung ${(best * 100).roundToInt()} %")
                     peak = 0; best = 0f; sum = 0; count = 0

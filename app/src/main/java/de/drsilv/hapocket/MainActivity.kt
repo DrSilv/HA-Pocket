@@ -238,6 +238,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (appUpdatePending && (android.os.Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls())) startAppUpdate()
+        updateClock()
     }
 
     /** Neue App-Version? Kurz nachfragen (im Hintergrund prüfen, Dialog nur wenn wirklich neuer). */
@@ -351,6 +352,96 @@ class MainActivity : Activity() {
         val remove = Runnable { (box.parent as? FrameLayout)?.removeView(box) }
         if (fade) box.animate().alpha(0f).setDuration(350).withEndAction(remove).start() else remove.run()
         applyScreenSettings(); armIdle()
+    }
+
+    // --- Timer und Wecker ------------------------------------------------------------------------------
+    private var timerBar: LinearLayout? = null
+    private var ringView: FrameLayout? = null
+    private val clockTick = object : Runnable {
+        override fun run() { updateClock() }   // plant sich selbst neu, solange etwas läuft
+    }
+
+    /** Zeichnet die laufenden Timer (oben, klein) und das Klingeln (ganzer Bildschirm). */
+    fun updateClock() {
+        if (!::standbyView.isInitialized) return
+        val dp = resources.displayMetrics.density
+        val root = findViewById<FrameLayout>(android.R.id.content)
+        // Klingeln
+        val title = Clock.ringing
+        if (title != null && ringView == null) {
+            if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
+            val box = FrameLayout(this).apply {
+                setBackgroundColor(Color.argb(245, 8, 12, 20)); elevation = 30 * dp; isClickable = true
+                val col = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+                col.addView(TextView(this@MainActivity).apply {
+                    tag = "time"; textSize = 72f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                    typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+                })
+                col.addView(TextView(this@MainActivity).apply {
+                    tag = "title"; textSize = 24f; setTextColor(Color.argb(220, 200, 215, 230)); gravity = Gravity.CENTER
+                    setPadding(0, (4 * dp).toInt(), 0, (36 * dp).toInt())
+                })
+                fun btn(text: String, main: Boolean, onClick: () -> Unit) = Button(this@MainActivity).apply {
+                    this.text = text; textSize = 22f; isAllCaps = false
+                    setTextColor(if (main) Color.BLACK else Color.WHITE)
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 40 * dp
+                        if (main) setColor(Color.rgb(3, 169, 244)) else { setColor(Color.TRANSPARENT); setStroke((2 * dp).toInt(), Color.argb(160, 255, 255, 255)) }
+                    }
+                    setPadding((40 * dp).toInt(), (14 * dp).toInt(), (40 * dp).toInt(), (14 * dp).toInt())
+                    setOnClickListener { onClick() }
+                }
+                val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                row.addView(btn("Stopp", true) { Thread({ Clock.stop(this@MainActivity) }, "clock-stop").start() })
+                if (Clock.ringKind == "alarm") row.addView(btn("Schlummern", false) { Thread({ Clock.stop(this@MainActivity, snooze = true) }, "clock-snooze").start() },
+                    LinearLayout.LayoutParams(-2, -2).apply { leftMargin = (16 * dp).toInt() })
+                col.addView(row)
+                addView(col, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER))
+            }
+            root.addView(box, FrameLayout.LayoutParams(-1, -1))
+            ringView = box
+            if (Screen.standby) setStandby(false)
+        } else if (title == null && ringView != null) {
+            ringView?.let { root.removeView(it) }; ringView = null
+            if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); setTurnScreenOn(false) }
+            armIdle()
+        }
+        ringView?.let { v ->
+            v.findViewWithTag<TextView>("time")?.text = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+            v.findViewWithTag<TextView>("title")?.text = title
+        }
+        // Laufende Timer: kleine Leiste oben in der Mitte, ✕ bricht ab
+        val list = Clock.timers.values.sortedBy { Clock.timerLeft(it) }
+        if (list.isEmpty() || !Clock.timerShow(this)) {
+            timerBar?.let { root.removeView(it) }; timerBar = null
+        } else {
+            val bar = timerBar ?: LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; elevation = 28 * dp
+                root.addView(this, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = (10 * dp).toInt() })
+                timerBar = this
+            }
+            if (bar.childCount != list.size || bar.tag != list.joinToString { it.id }) {
+                bar.removeAllViews(); bar.tag = list.joinToString { it.id }
+                for (t in list) {
+                    val pill = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                        background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 24 * dp; setColor(Color.argb(215, 17, 24, 39)) }
+                        setPadding((16 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt())
+                    }
+                    pill.addView(TextView(this).apply { tag = t.id; textSize = 20f; setTextColor(Color.WHITE) })
+                    pill.addView(TextView(this).apply {
+                        text = "✕"; textSize = 18f; setTextColor(Color.argb(200, 255, 255, 255)); gravity = Gravity.CENTER
+                        setPadding((14 * dp).toInt(), (2 * dp).toInt(), (10 * dp).toInt(), (2 * dp).toInt())
+                        setOnClickListener { Thread({ Clock.cancelTimer(t.id) }, "timer-cancel").start() }
+                    })
+                    bar.addView(pill, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = (6 * dp).toInt(); gravity = Gravity.CENTER_HORIZONTAL })
+                }
+            }
+            for (t in list) bar.findViewWithTag<TextView>(t.id)?.text =
+                "⏱ " + Clock.fmt(Clock.timerLeft(t)) + (if (!t.active) " ⏸" else "") + (if (t.name.isNotBlank()) "  ${t.name}" else "")
+        }
+        ui.removeCallbacks(clockTick)
+        if (list.isNotEmpty() || title != null) ui.postDelayed(clockTick, 1000)
     }
 
     /** Solange die Animation läuft, volle eingestellte Helligkeit – auch wenn darunter der Standby liegt. */

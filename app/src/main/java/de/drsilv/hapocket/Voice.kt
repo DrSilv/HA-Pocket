@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.ToneGenerator
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -290,6 +291,12 @@ object Voice {
     }
 
     fun detach() { synchronized(lock) { owner = null; connected = false } }
+
+    /** Nachricht an die Erweiterung (Päckchen-Art 4, JSON), z. B. {"timer_cancel": id}. */
+    fun control(msg: JSONObject) {
+        if (!connected) { AppLog.i("Sprachassistent: Home Assistant hört gerade nicht mit – Nachricht verworfen"); return }
+        frames.offer(frame(4, msg.toString().toByteArray(Charsets.UTF_8)))
+    }
 
     /** Nur zum Prüfen ohne Sprechen: eine Tondatei (16 kHz, 16 Bit, mono, ohne Kopf) statt des Mikrofons schicken. */
     fun inject(ctx: Context, file: File): Boolean {

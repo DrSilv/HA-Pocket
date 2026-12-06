@@ -86,6 +86,8 @@ object Screen {
     fun hideWakeAnimation() { main.post { activity?.hideWakeAnimation() } }
     /** Text unter der Animation neu setzen (verstandene Frage, Antwort). */
     fun voiceText() { main.post { activity?.updateVoiceText() } }
+    /** Timer-Anzeige / Klingeln neu zeichnen. */
+    fun timersChanged() { main.post { activity?.updateClock() } }
     fun inForeground(): Boolean = activity?.hasWindowFocus() == true
 
     fun setStandbyConfig(ctx: Context, auto: Boolean?, afterMin: Int?, style: String?, date: Boolean? = null) {

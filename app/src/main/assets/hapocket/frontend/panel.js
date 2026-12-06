@@ -16,7 +16,7 @@ const PIPELINE_NAME = "HA-Pocket";
 
 const TEXT = {
   de: {
-    tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", battery: "Akku", zigbee: "Zigbee & MQTT" },
+    tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", clock: "Wecker", battery: "Akku", zigbee: "Zigbee & MQTT" },
     sub: "Home Assistant auf diesem Gerät",
     ok: "Alles in Ordnung", upd: "Update verfügbar", off: "App antwortet nicht",
     battery: "Akku", charging: "lädt", discharging: "auf Akku", temp: "Akku-Temperatur", free: "Freier Speicher",
@@ -66,6 +66,16 @@ const TEXT = {
     aiUses: "Assistent „HA-Pocket“", aiAnswer: "Antwortet", aiStt: "Hört", aiTts: "Spricht", aiNone: "– nichts –",
     aiNeedStt: "Zum Hören fehlt noch etwas: richte Google Gemini oder OpenAI ein.",
     aiNoPipe: "Noch nicht eingerichtet.", aiCount: "{n} Modelle gefunden",
+    cAlarms: "Wecker", cAlarmsHint: "Klingelt auf diesem Gerät – auch ohne Internet und wenn Home Assistant gerade neu startet. Ohne Wochentage klingelt ein Wecker einmal und schaltet sich dann aus.",
+    cAdd: "Wecker hinzufügen", cNone: "Noch kein Wecker.", cLabel: "Name (optional)", cNext: "Nächster Wecker", cNoNext: "keiner geplant",
+    cDays: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"], cOnce: "einmalig",
+    cRing: "Klingeln", cSound: "Ton", cSoundAlarm: "Weckton", cSoundBeep: "Piepen",
+    cRamp: "Langsam lauter werden", cRampHint: "Startet leise und wird in dieser Zeit voll laut.", cRampOff: "sofort laut",
+    cVol: "Lautstärke", cSnooze: "Schlummern (Minuten)",
+    cTest: "Probe (8 s)", cStop: "Klingeln stoppen", cRinging: "Klingelt gerade: {t}", cSnoozeUntil: "Schlummert bis {t}",
+    cTimers: "Timer", cTimersHint: "Per Sprache: „Stell einen Timer auf 5 Minuten“, „Wie lange läuft der Timer noch?“, „Brich den Timer ab“. Braucht den Sprachassistenten.",
+    cShow: "Laufende Timer oben im Bild zeigen", cTimerSound: "Ton, wenn ein Timer abläuft", cNoTimers: "Gerade läuft kein Timer.",
+    cTestTimer: "Timer-Ton probieren",
     ws: { off: "Aus", listening: "Hört zu", nomic: "Mikrofon nicht erlaubt", error: "Fehler", starting: "Startet …" },
     wakeMic: "Das Mikrofon ist noch nicht erlaubt. Öffne HA-Pocket einmal am Gerät – Android fragt dann nach der Erlaubnis.",
     voice: "Sprachassistent", voiceHint: "Nach dem Weckwort hört das Gerät deine Frage, gibt sie an den gewählten Assistenten von Home Assistant und spricht die Antwort. Erst ab dem Weckwort verlässt Ton das Gerät – wohin, bestimmt der Assistent (Einstellungen → Sprachassistenten).",
@@ -91,7 +101,7 @@ const TEXT = {
     missing: "Die HA-Pocket-App antwortet nicht. Läuft Home Assistant in HA-Pocket?",
   },
   en: {
-    tabs: { overview: "Overview", display: "Display", voice: "Voice", battery: "Battery", zigbee: "Zigbee & MQTT" },
+    tabs: { overview: "Overview", display: "Display", voice: "Voice", clock: "Alarm & timer", battery: "Battery", zigbee: "Zigbee & MQTT" },
     sub: "Home Assistant on this device",
     ok: "All good", upd: "Update available", off: "App does not answer",
     battery: "Battery", charging: "charging", discharging: "on battery", temp: "Battery temperature", free: "Free storage",
@@ -141,6 +151,16 @@ const TEXT = {
     aiUses: "“HA-Pocket” assistant", aiAnswer: "Answers", aiStt: "Listens", aiTts: "Speaks", aiNone: "– none –",
     aiNeedStt: "Listening still needs a provider: set up Google Gemini or OpenAI.",
     aiNoPipe: "Not set up yet.", aiCount: "{n} models found",
+    cAlarms: "Alarms", cAlarmsHint: "Rings on this device – even without internet and while Home Assistant restarts. An alarm without weekdays rings once and then switches itself off.",
+    cAdd: "Add alarm", cNone: "No alarm yet.", cLabel: "Name (optional)", cNext: "Next alarm", cNoNext: "none planned",
+    cDays: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], cOnce: "once",
+    cRing: "Ringing", cSound: "Sound", cSoundAlarm: "Alarm tone", cSoundBeep: "Beeps",
+    cRamp: "Get louder slowly", cRampHint: "Starts quietly and reaches full volume within this time.", cRampOff: "full volume",
+    cVol: "Volume", cSnooze: "Snooze (minutes)",
+    cTest: "Try (8 s)", cStop: "Stop ringing", cRinging: "Ringing now: {t}", cSnoozeUntil: "Snoozing until {t}",
+    cTimers: "Timers", cTimersHint: "By voice: “Set a timer for 5 minutes”, “How much time is left?”, “Cancel the timer”. Needs the voice assistant.",
+    cShow: "Show running timers on screen", cTimerSound: "Sound when a timer ends", cNoTimers: "No timer running.",
+    cTestTimer: "Try timer sound",
     ws: { off: "Off", listening: "Listening", nomic: "Microphone not allowed", error: "Error", starting: "Starting …" },
     wakeMic: "The microphone is not allowed yet. Open HA-Pocket once on the device – Android will then ask for permission.",
     voice: "Voice assistant", voiceHint: "After the wake word the device listens to your question, hands it to the chosen Home Assistant assistant and speaks the answer. Audio only leaves the device after the wake word – where it goes is up to the assistant (Settings → Voice assistants).",
@@ -401,6 +421,35 @@ class HaPocketPanel extends HTMLElement {
           </section>
         </div>
 
+        <div class="page" data-page="clock">
+          <section>
+            <h2><ha-icon icon="mdi:alarm"></ha-icon>${t.cAlarms}</h2><p class="hint">${t.cAlarmsHint}</p>
+            <div class="row first"><span>${t.cNext}</span><b id="c-next" style="font-weight:500">–</b></div>
+            <div id="c-alarms" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"></div>
+            <div class="row"><span></span><button class="act ghost" id="c-add">${t.cAdd}</button></div>
+          </section>
+          <section>
+            <h2><ha-icon icon="mdi:bell-ring-outline"></ha-icon>${t.cRing}</h2>
+            <p class="bad" id="c-ringing" hidden></p>
+            <div class="row first"><span>${t.cSound}</span><div class="choice">
+              <label><input type="radio" name="c-sound" value="alarm"><span>${t.cSoundAlarm}</span></label>
+              <label><input type="radio" name="c-sound" value="beep"><span>${t.cSoundBeep}</span></label></div></div>
+            <div class="row"><span>${t.cRamp}<small>${t.cRampHint}</small></span><div class="choice">
+              ${[0, 15, 30, 60, 120].map((v) => `<label><input type="radio" name="c-ramp" value="${v}"><span>${v ? v + " s" : t.cRampOff}</span></label>`).join("")}</div></div>
+            <div class="row"><label for="c-vol">${t.cVol} <span id="c-vol-v"></span></label><input type="range" id="c-vol" min="10" max="100" step="5"></div>
+            <div class="row"><label for="c-snooze">${t.cSnooze}</label><input type="number" id="c-snooze" min="1" max="60" step="1" inputmode="numeric"></div>
+            <div class="row"><span></span><span style="flex:none;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+              <button class="act ghost" id="c-test">${t.cTest}</button><button class="act" id="c-stop" hidden>${t.cStop}</button></span></div>
+          </section>
+          <section>
+            <h2><ha-icon icon="mdi:timer-outline"></ha-icon>${t.cTimers}</h2><p class="hint">${t.cTimersHint}</p>
+            <div id="c-timers" style="display:flex;flex-direction:column;gap:6px"></div>
+            <div class="row first"><span>${t.cShow}</span>${sw("c-show")}</div>
+            <div class="row"><span>${t.cTimerSound}</span>${sw("c-tsound")}</div>
+            <div class="row"><span></span><button class="act ghost" id="c-ttest">${t.cTestTimer}</button></div>
+          </section>
+        </div>
+
         <div class="page" data-page="battery">
           <section>
             <h2><ha-icon icon="mdi:battery-heart-variant"></ha-icon>${t.guard}</h2><p class="hint">${t.guardHint}</p>
@@ -512,6 +561,26 @@ class HaPocketPanel extends HTMLElement {
     this._$("#w-wake").addEventListener("change", (e) => this._wakeCall({ wake: e.target.checked }));
     this._all("input[name=w-sens]").forEach((r) => r.addEventListener("change", () => this._wakeCall({ cutoff: parseFloat(r.value) })));
     this._$("#g-on").addEventListener("change", () => this._guardSave());
+    this._all("input[name=c-sound]").forEach((r) => r.addEventListener("change", () => this._clockCall({ type: "hapocket/clock/set", sound: r.value })));
+    this._all("input[name=c-ramp]").forEach((r) => r.addEventListener("change", () => this._clockCall({ type: "hapocket/clock/set", ramp: parseInt(r.value, 10) })));
+    this._$("#c-vol").addEventListener("input", (e) => { this._$("#c-vol-v").textContent = e.target.value + " %"; });
+    this._$("#c-vol").addEventListener("change", (e) => this._clockCall({ type: "hapocket/clock/set", volume: parseInt(e.target.value, 10) }));
+    this._$("#c-snooze").addEventListener("change", (e) => {
+      const v = Math.min(60, Math.max(1, parseInt(e.target.value, 10) || 9)); e.target.value = v;
+      this._clockCall({ type: "hapocket/clock/set", snooze: v });
+    });
+    this._$("#c-show").addEventListener("change", (e) => this._clockCall({ type: "hapocket/clock/set", timer_show: e.target.checked }));
+    this._$("#c-tsound").addEventListener("change", (e) => this._clockCall({ type: "hapocket/clock/set", timer_sound: e.target.checked }));
+    this._$("#c-test").addEventListener("click", () => this._clockCall({ type: "hapocket/clock/action", action: "test_alarm" }));
+    this._$("#c-ttest").addEventListener("click", () => this._clockCall({ type: "hapocket/clock/action", action: "test_timer" }));
+    this._$("#c-stop").addEventListener("click", () => this._clockCall({ type: "hapocket/clock/action", action: "stop" }));
+    this._$("#c-add").addEventListener("click", () => {
+      const list = this._alarms || [];
+      if (list.length >= 10) return;
+      const id = Math.max(0, ...list.map((a) => a.id)) + 1;
+      list.push({ id, hour: 7, minute: 0, days: 31, label: "", enabled: true });
+      this._alarms = list; this._clockRenderAlarms(); this._clockSaveAlarms(0);
+    });
     this._$("#g-entity").addEventListener("input", () => this._guardName());
     this._$("#m-form").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -522,7 +591,7 @@ class HaPocketPanel extends HTMLElement {
     this._clock = setInterval(() => this._preview(), 10000);
   }
 
-  disconnectedCallback() { clearInterval(this._clock); }
+  disconnectedCallback() { clearInterval(this._clock); clearInterval(this._clockPoll); }
   connectedCallback() { if (this._built) { clearInterval(this._clock); this._clock = setInterval(() => this._preview(), 10000); } }
 
   _show(tab) {
@@ -534,6 +603,97 @@ class HaPocketPanel extends HTMLElement {
     if (tab === "zigbee" && this._hass) this._mqttCall({ type: "hapocket/mqtt/get" }, true);
     if (tab === "battery" && this._hass) this._guardLoad();
     if (tab === "voice" && this._hass) this._wakeLoad();
+    clearInterval(this._clockPoll);
+    if (tab === "clock" && this._hass) {
+      this._clockCall({ type: "hapocket/clock/get" }, true);
+      this._clockPoll = setInterval(() => { if (this.isConnected) this._clockCall({ type: "hapocket/clock/get" }, true); }, 5000);
+    }
+  }
+
+  // --- Wecker und Timer ------------------------------------------------------------------------------
+  async _clockCall(msg, quiet = false) {
+    try {
+      const st = await this._hass.callWS(msg);
+      this._clockRender(st);
+      if (!quiet && msg.type !== "hapocket/clock/get") this._toast(this._t.saved);
+      return true;
+    } catch (err) {
+      if (!quiet) this._toast(err?.message || this._t.failed);
+      return false;
+    }
+  }
+
+  _clockRender(st) {
+    if (!st) return;
+    const t = this._t, lang = this._hass?.language || "en";
+    const fmtTime = (sec) => new Date(sec * 1000).toLocaleString(lang, { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+    this._$("#c-next").textContent = st.next_alarm ? fmtTime(st.next_alarm) : t.cNoNext;
+    const ring = this._$("#c-ringing");
+    ring.hidden = !st.ringing && !st.snooze_until;
+    ring.textContent = st.ringing ? t.cRinging.replace("{t}", st.ringing) : st.snooze_until ? t.cSnoozeUntil.replace("{t}", fmtTime(st.snooze_until)) : "";
+    this._$("#c-stop").hidden = !st.ringing;
+    const set = (name, v) => this._all(`input[name=${name}]`).forEach((r) => { r.checked = r.value === String(v); });
+    set("c-sound", st.sound); set("c-ramp", st.ramp);
+    const vol = this._$("#c-vol");
+    if (this.shadowRoot.activeElement !== vol) { vol.value = st.volume; this._$("#c-vol-v").textContent = st.volume + " %"; }
+    const sn = this._$("#c-snooze"); if (this.shadowRoot.activeElement !== sn) sn.value = st.snooze;
+    this._$("#c-show").checked = !!st.timer_show; this._$("#c-tsound").checked = !!st.timer_sound;
+    // Timer
+    const box = this._$("#c-timers"); box.innerHTML = "";
+    if (!(st.timers || []).length) box.innerHTML = `<small style="color:var(--secondary-text-color)">${t.cNoTimers}</small>`;
+    for (const tm of st.timers || []) {
+      const s = tm.left, h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      const txt = (h ? `${h}:${String(m).padStart(2, "0")}` : `${m}`) + `:${String(sec).padStart(2, "0")}`;
+      const row = document.createElement("div"); row.className = "row first";
+      row.innerHTML = `<span><b style="font-weight:500;font-variant-numeric:tabular-nums">⏱ ${txt}${tm.active ? "" : " ⏸"}</b> <small></small></span><button class="plain" aria-label="${t.remove}">✕</button>`;
+      row.querySelector("small").textContent = tm.name || "";
+      row.querySelector("button").addEventListener("click", () => this._clockCall({ type: "hapocket/clock/action", action: "cancel_timer", timer_id: tm.id }, true));
+      box.appendChild(row);
+    }
+    // Wecker nur neu zeichnen, wenn gerade nichts bearbeitet wird
+    if (!this._alarmEditing) { this._alarms = (st.alarms || []).map((a) => ({ ...a })); this._clockRenderAlarms(); }
+  }
+
+  _clockRenderAlarms() {
+    const t = this._t, box = this._$("#c-alarms");
+    box.innerHTML = "";
+    if (!(this._alarms || []).length) { box.innerHTML = `<small style="color:var(--secondary-text-color)">${t.cNone}</small>`; return; }
+    this._alarms.forEach((a, idx) => {
+      const el = document.createElement("div");
+      el.style.cssText = "display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--divider-color)";
+      el.innerHTML = `<input type="time" class="c-time" style="font-size:20px;padding:4px 6px" value="${String(a.hour).padStart(2, "0")}:${String(a.minute).padStart(2, "0")}">
+        <div class="choice c-days" style="gap:4px">${t.cDays.map((d, i) =>
+          `<label style="padding:6px 9px"><input type="checkbox" value="${i}" ${(a.days >> i) & 1 ? "checked" : ""}><span>${d}</span></label>`).join("")}</div>
+        <input type="text" class="c-lab" maxlength="40" placeholder="${t.cLabel}" style="flex:1 1 120px">
+        <small class="c-once" style="color:var(--secondary-text-color)"></small>
+        <label class="switch"><input type="checkbox" class="c-en" ${a.enabled ? "checked" : ""}><i></i></label>
+        <button class="plain" aria-label="${t.remove}">✕</button>`;
+      el.querySelector(".c-lab").value = a.label || "";
+      el.querySelector(".c-once").textContent = a.days ? "" : t.cOnce;
+      const save = (ms) => { this._alarmEditing = true; this._clockSaveAlarms(ms); };
+      el.querySelector(".c-time").addEventListener("change", (e) => {
+        const [h, m] = (e.target.value || "07:00").split(":").map((x) => parseInt(x, 10));
+        a.hour = h || 0; a.minute = m || 0; a.enabled = true; el.querySelector(".c-en").checked = true; save(0);
+      });
+      el.querySelectorAll(".c-days input").forEach((c) => c.addEventListener("change", () => {
+        a.days = [...el.querySelectorAll(".c-days input")].reduce((s, x) => s | (x.checked ? 1 << parseInt(x.value, 10) : 0), 0);
+        el.querySelector(".c-once").textContent = a.days ? "" : t.cOnce; save(800);
+      }));
+      el.querySelector(".c-lab").addEventListener("input", (e) => { a.label = e.target.value; save(800); });
+      el.querySelector(".c-en").addEventListener("change", (e) => { a.enabled = e.target.checked; save(0); });
+      el.querySelector("button").addEventListener("click", () => { this._alarms.splice(idx, 1); this._clockRenderAlarms(); save(0); });
+      box.appendChild(el);
+    });
+  }
+
+  _clockSaveAlarms(ms) {
+    clearTimeout(this._alarmTimer);
+    this._alarmEditing = true;
+    this._alarmTimer = setTimeout(async () => {
+      await this._clockCall({ type: "hapocket/clock/set", alarms: (this._alarms || []).map((a) => ({
+        id: a.id, hour: a.hour, minute: a.minute, days: a.days, label: a.label || "", enabled: !!a.enabled })) });
+      this._alarmEditing = false;
+    }, ms);
   }
 
   async _load() {

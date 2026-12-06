@@ -40,7 +40,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT, Platform.ASSIST_SATELLITE,
 ]
-PANEL_VERSION = "0.14.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.15.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -433,6 +433,70 @@ async def _ws_mqtt_get(hass: HomeAssistant, connection: websocket_api.ActiveConn
     await _mqtt_call(hass, connection, msg, "GET", "/status")
 
 
+# --- Wecker und Timer (Reiter „Wecker“) ------------------------------------------------------------------
+
+def _clock_view(body: dict) -> dict:
+    return body.get("clock", body) if isinstance(body, dict) else {}
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/clock/get"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_clock_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    await _mqtt_call(hass, connection, msg, "GET", "/clock", view=_clock_view)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/clock/set",
+    vol.Optional("sound"): vol.In(["alarm", "beep"]),
+    vol.Optional("ramp"): vol.All(int, vol.Range(min=0, max=300)),
+    vol.Optional("volume"): vol.All(int, vol.Range(min=10, max=100)),
+    vol.Optional("snooze"): vol.All(int, vol.Range(min=1, max=60)),
+    vol.Optional("timer_sound"): bool,
+    vol.Optional("timer_show"): bool,
+    vol.Optional("alarms"): [{
+        vol.Required("id"): int,
+        vol.Required("hour"): vol.All(int, vol.Range(min=0, max=23)),
+        vol.Required("minute"): vol.All(int, vol.Range(min=0, max=59)),
+        vol.Optional("days", default=0): vol.All(int, vol.Range(min=0, max=127)),
+        vol.Optional("label", default=""): vol.All(str, vol.Length(max=40)),
+        vol.Optional("enabled", default=True): bool,
+    }],
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_clock_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    if "alarms" in msg:
+        await _mqtt_call(hass, connection, msg, "POST", "/clock/alarms",
+                         {"list": json.dumps(msg["alarms"][:10])}, view=_clock_view)
+        return
+    params = {k: (int(v) if isinstance(v, bool) else v) for k, v in msg.items()
+              if k in ("sound", "ramp", "volume", "snooze", "timer_sound", "timer_show")}
+    await _mqtt_call(hass, connection, msg, "POST", "/clock", params, view=_clock_view)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/clock/action",
+    vol.Required("action"): vol.In(["stop", "snooze", "test_alarm", "test_timer", "cancel_timer"]),
+    vol.Optional("timer_id"): str,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_clock_action(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    action = msg["action"]
+    if action in ("stop", "snooze"):
+        await _mqtt_call(hass, connection, msg, "POST", "/clock/stop", {"snooze": int(action == "snooze")}, view=_clock_view)
+    elif action == "cancel_timer":
+        manager = hass.data.get("intent.timer")
+        tid = msg.get("timer_id", "")
+        if manager is not None and tid in manager.timers:
+            await manager.async_cancel_timer(tid)
+        await _mqtt_call(hass, connection, msg, "GET", "/clock", view=_clock_view)
+    else:
+        await _mqtt_call(hass, connection, msg, "POST", "/clock/test",
+                         {"kind": "alarm" if action == "test_alarm" else "timer"}, view=_clock_view)
+
+
 @websocket_api.websocket_command({vol.Required("type"): "hapocket/mqtt/set", vol.Required("lan"): bool})
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -625,6 +689,9 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_ai_list)
         websocket_api.async_register_command(hass, _ws_ai_models)
         websocket_api.async_register_command(hass, _ws_ai_setup)
+        websocket_api.async_register_command(hass, _ws_clock_get)
+        websocket_api.async_register_command(hass, _ws_clock_set)
+        websocket_api.async_register_command(hass, _ws_clock_action)
         hass.http.register_view(AnimationView())
         hass.http.register_view(WakeWordView())
     if DOMAIN not in hass.data.get(frontend.DATA_PANELS, {}):

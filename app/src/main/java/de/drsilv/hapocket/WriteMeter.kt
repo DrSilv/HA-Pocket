@@ -18,7 +18,10 @@ import java.util.Locale
 object WriteMeter {
     private const val PREFS = "write_meter"
     private const val MB = 1024.0 * 1024.0
+    private const val SAVE_EVERY_MS = 15 * 60_000L
     private val last = HashMap<Int, Long>()
+    @Volatile private var pending = 0L      // gezählt, aber noch nicht gespeichert
+    @Volatile private var savedAt = 0L
     private val dayFmt = SimpleDateFormat("yyyyMMdd", Locale.ROOT)
 
     /** Einmal je Minute aufrufen (blockiert kurz, nicht im UI-Thread). */
@@ -46,29 +49,45 @@ object WriteMeter {
             }
         }
         last.clear(); last.putAll(now)
-        if (delta == 0L && now.isNotEmpty()) return
-
-        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        pending += delta
+        // Der Zähler soll selbst kaum schreiben: nur alle 15 Minuten und beim Tageswechsel speichern
         val today = dayFmt.format(Date())
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val newDay = p.getString("day", today) != today
+        if (!newDay && System.currentTimeMillis() - savedAt < SAVE_EVERY_MS) return
+        save(ctx, today)
+    }
+
+    /** Ungespeicherte Zuwächse sichern (alle 15 min, beim Tageswechsel und wenn der Dienst endet). */
+    @Synchronized
+    fun save(ctx: Context, today: String = dayFmt.format(Date())) {
+        savedAt = System.currentTimeMillis()
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val e = p.edit()
         if (!p.contains("since")) e.putLong("since", System.currentTimeMillis())
-        if (p.getString("day", today) != today) {
-            val y = p.getLong("today", 0)
-            AppLog.i("Speicher: gestern %.0f MB geschrieben".format(y / MB))
-            e.putLong("yesterday", y).putLong("today", 0)
+        val day = p.getString("day", today) ?: today
+        var todayBytes = p.getLong("today", 0)
+        if (day != today) {
+            // „today“ gehört noch zum letzten gezählten Tag – das muss nicht gestern gewesen sein
+            val label = try { SimpleDateFormat("dd.MM.", Locale.ROOT).format(dayFmt.parse(day)!!) } catch (_: Exception) { day }
+            AppLog.i("Speicher: am $label %.0f MB geschrieben".format(todayBytes / MB))
+            e.putLong("yesterday", todayBytes)
+            todayBytes = 0
         }
         e.putString("day", today)
-            .putLong("today", (if (p.getString("day", today) != today) 0 else p.getLong("today", 0)) + delta)
-            .putLong("total", p.getLong("total", 0) + delta)
+            .putLong("today", todayBytes + pending)
+            .putLong("total", p.getLong("total", 0) + pending)
             .apply()
+        pending = 0
     }
 
     fun todayMb(ctx: Context): Double {
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return if (p.getString("day", "") == dayFmt.format(Date())) p.getLong("today", 0) / MB else 0.0
+        val saved = if (p.getString("day", "") == dayFmt.format(Date())) p.getLong("today", 0) else 0L
+        return (saved + pending) / MB
     }
 
-    fun totalMb(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("total", 0) / MB
+    fun totalMb(ctx: Context) = (ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("total", 0) + pending) / MB
 
     /** Durchschnitt je Tag seit Beginn der Zählung (erst nach 6 h aussagekräftig, vorher null). */
     fun perDayMb(ctx: Context): Double? {

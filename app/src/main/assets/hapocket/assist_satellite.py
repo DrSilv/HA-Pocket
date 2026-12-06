@@ -11,11 +11,14 @@ Der Strom besteht aus Päckchen: 1 Byte Art, 2 Byte Länge, Inhalt.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from urllib.parse import urlparse
 
 import aiohttp
 
+from homeassistant.components import intent
+from homeassistant.components.intent.const import TIMER_DATA
 from homeassistant.components.assist_pipeline import PipelineEvent, PipelineEventType, PipelineStage
 from homeassistant.components.assist_satellite import (
     AssistSatelliteAnnouncement,
@@ -99,6 +102,46 @@ class PocketSatellite(PocketEntity, AssistSatelliteEntity):
         self._stream_task = self.platform.config_entry.async_create_background_task(
             self.hass, self._listen(), "hapocket_voice_stream"
         )
+        # Timer per Sprache („Stell einen Timer auf 5 Minuten“): HA zählt, die App zeigt an und klingelt
+        if self.device_entry is not None:
+            try:
+                self.async_on_remove(
+                    intent.async_register_timer_handler(self.hass, self.device_entry.id, self._timer_event)
+                )
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("Timer: Anmeldung nicht möglich: %s", err)
+
+    # --- Timer ---------------------------------------------------------------------------------------
+
+    @callback
+    def _timer_event(self, event_type: intent.TimerEventType, timer: intent.TimerInfo) -> None:
+        self._fire("/timer", {
+            "event": event_type.value, "id": timer.id, "name": timer.name or "",
+            "total": int(timer.seconds), "left": int(timer.seconds_left), "active": "1" if timer.is_active else "0",
+        })
+
+    def _timers(self) -> list[intent.TimerInfo]:
+        manager = self.hass.data.get(TIMER_DATA)
+        if manager is None or self.device_entry is None:
+            return []
+        return [t for t in manager.timers.values() if t.device_id == self.device_entry.id]
+
+    async def _sync_timers(self) -> None:
+        items = [
+            {"id": t.id, "name": t.name or "", "total": int(t.seconds), "left": int(t.seconds_left), "active": t.is_active}
+            for t in self._timers()
+        ]
+        await self._post("/timer/sync", {"list": json.dumps(items)})
+
+    async def _control(self, msg: dict) -> None:
+        """Nachricht der App über den Ton-Strom (Art 4)."""
+        timer_id = msg.get("timer_cancel")
+        manager = self.hass.data.get(TIMER_DATA)
+        if timer_id and manager is not None:
+            try:
+                await manager.async_cancel_timer(timer_id)
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.debug("Timer %s: Abbrechen nicht möglich: %s", timer_id, err)
 
     async def async_will_remove_from_hass(self) -> None:
         if self._stream_task is not None:
@@ -138,6 +181,7 @@ class PocketSatellite(PocketEntity, AssistSatelliteEntity):
                     if resp.status == 404:  # ältere App ohne Sprachassistent
                         wait = 300
                     resp.raise_for_status()
+                    self.hass.async_create_background_task(self._sync_timers(), "hapocket_timer_sync")
                     while True:
                         head = await resp.content.readexactly(3)
                         size = int.from_bytes(head[1:], "big")
@@ -156,6 +200,12 @@ class PocketSatellite(PocketEntity, AssistSatelliteEntity):
                             self._queue.put_nowait(payload)
                         elif kind == 3:
                             self._end_question()
+                        elif kind == 4:
+                            try:
+                                msg = json.loads(payload.decode("utf-8"))
+                            except ValueError:
+                                msg = {}
+                            self.hass.async_create_background_task(self._control(msg), "hapocket_voice_control")
             except asyncio.CancelledError:
                 raise
             except Exception as err:  # noqa: BLE001

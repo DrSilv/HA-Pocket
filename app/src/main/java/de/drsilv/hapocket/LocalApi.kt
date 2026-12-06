@@ -189,6 +189,7 @@ class LocalApi(
             .put("voice_state", Voice.state.name.lowercase())
             .put("voice_volume", Voice.volume(ctx))
             .put("wakeword_anim_custom", WakeAnimation.customFile(paths) != null)
+            .put("clock", Clock.status(ctx))
     }
 
     // ---------------------------------------------------------------- kleiner HTTP-Server
@@ -251,6 +252,41 @@ class LocalApi(
                 AppUpdater.downloadAndInstall(ctx)
             }
             method == "POST" && path == "/check" -> { checkNow(); reply(200, status()) }
+            // ---- Timer (von HA) und Wecker
+            method == "POST" && path == "/timer" -> {
+                val dec = { k: String -> query[k]?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty() }
+                Clock.timerEvent(ctx, dec("event"), dec("id"), dec("name"), dec("total").toIntOrNull() ?: 0,
+                    dec("left").toIntOrNull() ?: 0, query["active"] != "0")
+                reply(200, JSONObject().put("ok", true))
+            }
+            method == "POST" && path == "/timer/sync" -> {
+                val arr = org.json.JSONArray(java.net.URLDecoder.decode(query["list"] ?: "[]", "UTF-8"))
+                val now = System.currentTimeMillis()
+                Clock.timerSync((0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i); val left = o.optInt("left")
+                    Clock.Timer(o.getString("id"), o.optString("name"), o.optInt("total"), now + left * 1000L, o.optBoolean("active", true), left)
+                })
+                reply(200, JSONObject().put("ok", true))
+            }
+            method == "GET" && path == "/clock" -> reply(200, Clock.status(ctx))
+            method == "POST" && path == "/clock" -> {
+                Clock.configure(ctx, query["sound"], query["ramp"]?.toIntOrNull(), query["volume"]?.toIntOrNull(),
+                    query["snooze"]?.toIntOrNull(), query["timer_sound"]?.let { it == "1" }, query["timer_show"]?.let { it == "1" })
+                Screen.timersChanged()
+                reply(200, Clock.status(ctx))
+            }
+            method == "POST" && path == "/clock/alarms" -> {
+                val arr = org.json.JSONArray(java.net.URLDecoder.decode(query["list"] ?: "[]", "UTF-8"))
+                Clock.setAlarms(ctx, (0 until arr.length()).map { Clock.Alarm.from(arr.getJSONObject(it)) })
+                reply(200, Clock.status(ctx))
+            }
+            method == "POST" && path == "/clock/stop" -> { Clock.stop(ctx, snooze = query["snooze"] == "1"); reply(200, Clock.status(ctx)) }
+            method == "POST" && path == "/clock/test" -> {
+                Clock.ring(ctx, query["kind"] ?: "alarm", "Test", test = true); reply(200, Clock.status(ctx))
+            }
+            method == "POST" && path == "/timer/cancel" -> {
+                Clock.cancelTimer(java.net.URLDecoder.decode(query["id"] ?: "", "UTF-8")); reply(200, JSONObject().put("ok", true))
+            }
             method == "POST" && path == "/zigbee/restart" -> {
                 AppLog.i("Erweiterung: Neustart von Zigbee2MQTT angefordert")
                 reply(200, JSONObject().put("ok", true))

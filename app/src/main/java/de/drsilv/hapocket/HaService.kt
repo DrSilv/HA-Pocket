@@ -83,6 +83,7 @@ class HaService : Service() {
             if (!asking) Screen.wakeAnimation()
         }
         WakeWord.start(applicationContext)
+        try { Clock.schedule(applicationContext) } catch (e: Exception) { AppLog.e("Wecker: Planen fehlgeschlagen", e) }
     }
 
     private var api: LocalApi? = null
@@ -288,6 +289,7 @@ class HaService : Service() {
     override fun onDestroy() {
         try { api?.stop() } catch (_: Exception) {}
         try { WakeWord.stop() } catch (_: Exception) {}
+        try { WriteMeter.save(this) } catch (_: Exception) {}
         AppLog.unlistenStatus(statusListener)
         releaseLocks()
         super.onDestroy()

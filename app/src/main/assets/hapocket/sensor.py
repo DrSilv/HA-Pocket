@@ -61,7 +61,9 @@ class PocketWritten(PocketEntity, SensorEntity):
 
     @property
     def native_value(self):
-        return self.data.get(self._field)
+        # ganze MB: jede Änderung ist ein Eintrag in der Datenbank – und der wäre selbst wieder Schreiblast
+        value = self.data.get(self._field)
+        return round(value) if isinstance(value, (int, float)) else value
 
 
 class PocketStorageFree(PocketEntity, SensorEntity):
