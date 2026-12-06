@@ -409,4 +409,15 @@ Offene Fehler aus heute:
   `WakeWord.models()` = eingebaute + eigene (eigene gewinnen bei gleichem Namen), `/status` → `wakeword_custom`.
   `feature_step_size` ≠ 10 (alte v1-Modelle) → Fehler auf der Seite. Entfernen per `DELETE …?id=`; war es das
   gewählte, gilt wieder hey_jarvis. Offen: deutsches Weckwort („Mr Lefferson“) selbst trainieren.
+- **KI-Assistent einrichten (0.1.132, Erweiterung 0.14.0):** Seite „Sprache“ → „KI-Assistent“. `ai_setup.py`:
+  Anbieter gemini/openai/claude/openrouter/mistral → HA-Einbindungen google_generative_ai_conversation /
+  openai_conversation / anthropic / open_router / litellm (URL `https://api.mistral.ai/v1`). Modell-Liste direkt
+  vom Anbieter (`hapocket/ai/models`, Schlüssel bleibt in HA). `hapocket/ai/setup` startet den Einrichtungs-
+  Ablauf der Einbindung mit dem Schlüssel; Modell: bei gemini/openai/claude Unter-Eintrag „conversation“ auf
+  `recommended: False, chat_model` setzen, bei open_router/litellm Unter-Eintrag per Ablauf anlegen (model,
+  prompt, llm_hass_api assist). Die Seite legt dann die Pipeline „HA-Pocket“ an (Antwortet/Hört/Spricht wählbar,
+  prefer_local_intents) und wählt sie in der Satelliten-Auswahl. Claude/OpenRouter/Mistral können nicht hören/
+  sprechen → dafür Gemini oder OpenAI zusätzlich. Getestet: falscher Schlüssel wird bei claude/openrouter/
+  mistral/gemini abgelehnt, Listen füllen sich. **Ungetestet: Einrichtung mit echtem Schlüssel.**
+  Hinweis: Nach einem HA-Start ist die Seite /hapocket erst da, wenn die Erweiterung geladen ist (~30 s später).
 
