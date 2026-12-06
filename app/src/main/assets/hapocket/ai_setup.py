@@ -184,7 +184,8 @@ def _flow_error(result: dict) -> str:
         code, f"Home Assistant meldet: {code}")
 
 
-async def _wait_loaded(hass: HomeAssistant, entry_id: str, seconds: int = 45) -> ConfigEntry:
+async def _wait_loaded(hass: HomeAssistant, entry_id: str, seconds: int = 240) -> ConfigEntry:
+    # Beim ersten Mal lädt Home Assistant die Bibliothek des Anbieters – auf einem Handy dauert das Minuten
     for _ in range(seconds * 2):
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None:
@@ -266,7 +267,7 @@ async def async_setup(hass: HomeAssistant, provider: str, api_key: str | None, m
             hass.config_entries.async_schedule_reload(entry.entry_id)
 
     # warten, bis die Gesprächs-Einheit da ist (entsteht beim Neuladen)
-    for _ in range(60):
+    for _ in range(240):
         await asyncio.sleep(0.5)
         entry = hass.config_entries.async_get_entry(entry.entry_id)
         if entry and entry.state is ConfigEntryState.LOADED and (engines := _engines(hass, entry))["conversation"]:

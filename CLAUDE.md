@@ -417,7 +417,7 @@ Offene Fehler aus heute:
   `recommended: False, chat_model` setzen, bei open_router/litellm Unter-Eintrag per Ablauf anlegen (model,
   prompt, llm_hass_api assist). Die Seite legt dann die Pipeline „HA-Pocket“ an (Antwortet/Hört/Spricht wählbar,
   prefer_local_intents) und wählt sie in der Satelliten-Auswahl. Claude/OpenRouter/Mistral können nicht hören/
-  sprechen → dafür Gemini oder OpenAI zusätzlich. Getestet: falscher Schlüssel wird bei claude/openrouter/
-  mistral/gemini abgelehnt, Listen füllen sich. **Ungetestet: Einrichtung mit echtem Schlüssel.**
+  sprechen → dafür Gemini oder OpenAI zusätzlich. Getestet: Gemini mit echtem Schlüssel (erster Start dauerte am ZTE >45 s → Wartezeit 240 s), Antwort in 3 s; falscher Schlüssel wird bei claude/openrouter/
+  mistral/gemini abgelehnt, Listen füllen sich. **Ungetestet: OpenAI, Claude, OpenRouter, Mistral mit echtem Schlüssel.**
   Hinweis: Nach einem HA-Start ist die Seite /hapocket erst da, wenn die Erweiterung geladen ist (~30 s später).
 
