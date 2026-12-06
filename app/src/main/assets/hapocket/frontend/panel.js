@@ -4,6 +4,16 @@
 // Bewusst ohne Bausteine aus dem HA-Frontend, die erst nachgeladen werden müssten – so läuft die Seite
 // mit jeder HA-Version. Farben kommen aus dem Theme, dazu das HA-Pocket-Blau.
 
+// KI-Anbieter für den Sprachassistenten (Einrichtung in ai_setup.py); speech = kann auch hören und sprechen
+const AI_PROVIDERS = {
+  gemini: { name: "Google Gemini", key: "aistudio.google.com/apikey", speech: true },
+  openai: { name: "OpenAI (ChatGPT)", key: "platform.openai.com/api-keys", speech: true },
+  claude: { name: "Claude (Anthropic)", key: "console.anthropic.com/settings/keys", speech: false },
+  openrouter: { name: "OpenRouter", key: "openrouter.ai/keys", speech: false },
+  mistral: { name: "Mistral", key: "console.mistral.ai/api-keys", speech: false },
+};
+const PIPELINE_NAME = "HA-Pocket";
+
 const TEXT = {
   de: {
     tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", battery: "Akku", zigbee: "Zigbee & MQTT" },
@@ -47,6 +57,15 @@ const TEXT = {
     animShown: "Läuft jetzt am Gerät",
     ownWake: "Eigenes Weckwort", ownWakeHint: "Ein microWakeWord-Modell: die .tflite-Datei und die .json dazu zusammen auswählen – fertige gibt es zum Beispiel bei ESPHome, eigene lassen sich trainieren.",
     ownWakePick: "Hochladen …", ownWakeNone: "noch keins hochgeladen", ownWakeUploaded: "Weckwort hochgeladen und ausgewählt",
+    ai: "KI-Assistent", aiHint: "Wohin deine Frage geht. Anbieter wählen, API-Schlüssel einfügen, Modell aussuchen – HA-Pocket richtet den Rest in Home Assistant ein und nutzt ihn als Assistenten „HA-Pocket“. Der Schlüssel bleibt in deinem Home Assistant.",
+    aiProvider: "Anbieter", aiKey: "API-Schlüssel", aiKeyKeep: "eingerichtet – leer lassen, um den vorhandenen zu nutzen",
+    aiKeyWhere: "Schlüssel gibt es bei", aiModel: "Modell", aiLoad: "Modelle laden", aiLoading: "Frage Modelle ab …",
+    aiSetup: "Einrichten", aiWorking: "Richte ein … (bis zu einer Minute)", aiDone: "Fertig – der Assistent „HA-Pocket“ ist eingestellt",
+    aiRecommended: "empfohlen", aiCurrent: "aktuell",
+    aiNoSpeech: "Dieser Anbieter kann nicht hören und sprechen. Dafür zusätzlich Google Gemini oder OpenAI einrichten (unten auswählen).",
+    aiUses: "Assistent „HA-Pocket“", aiAnswer: "Antwortet", aiStt: "Hört", aiTts: "Spricht", aiNone: "– nichts –",
+    aiNeedStt: "Zum Hören fehlt noch etwas: richte Google Gemini oder OpenAI ein.",
+    aiNoPipe: "Noch nicht eingerichtet.", aiCount: "{n} Modelle gefunden",
     ws: { off: "Aus", listening: "Hört zu", nomic: "Mikrofon nicht erlaubt", error: "Fehler", starting: "Startet …" },
     wakeMic: "Das Mikrofon ist noch nicht erlaubt. Öffne HA-Pocket einmal am Gerät – Android fragt dann nach der Erlaubnis.",
     voice: "Sprachassistent", voiceHint: "Nach dem Weckwort hört das Gerät deine Frage, gibt sie an den gewählten Assistenten von Home Assistant und spricht die Antwort. Erst ab dem Weckwort verlässt Ton das Gerät – wohin, bestimmt der Assistent (Einstellungen → Sprachassistenten).",
@@ -113,6 +132,15 @@ const TEXT = {
     animShown: "Playing on the device now",
     ownWake: "Own wake word", ownWakeHint: "A microWakeWord model: select the .tflite file and its .json together – ready-made ones come from ESPHome, for example, or train your own.",
     ownWakePick: "Upload …", ownWakeNone: "none uploaded yet", ownWakeUploaded: "Wake word uploaded and selected",
+    ai: "AI assistant", aiHint: "Where your question goes. Pick a provider, paste your API key, choose a model – HA-Pocket sets up the rest in Home Assistant and uses it as the “HA-Pocket” assistant. The key stays in your Home Assistant.",
+    aiProvider: "Provider", aiKey: "API key", aiKeyKeep: "set up – leave empty to keep the existing one",
+    aiKeyWhere: "Get a key at", aiModel: "Model", aiLoad: "Load models", aiLoading: "Fetching models …",
+    aiSetup: "Set up", aiWorking: "Setting up … (up to a minute)", aiDone: "Done – the “HA-Pocket” assistant is set",
+    aiRecommended: "recommended", aiCurrent: "current",
+    aiNoSpeech: "This provider cannot listen or speak. For that, also set up Google Gemini or OpenAI (choose below).",
+    aiUses: "“HA-Pocket” assistant", aiAnswer: "Answers", aiStt: "Listens", aiTts: "Speaks", aiNone: "– none –",
+    aiNeedStt: "Listening still needs a provider: set up Google Gemini or OpenAI.",
+    aiNoPipe: "Not set up yet.", aiCount: "{n} models found",
     ws: { off: "Off", listening: "Listening", nomic: "Microphone not allowed", error: "Error", starting: "Starting …" },
     wakeMic: "The microphone is not allowed yet. Open HA-Pocket once on the device – Android will then ask for permission.",
     voice: "Voice assistant", voiceHint: "After the wake word the device listens to your question, hands it to the chosen Home Assistant assistant and speaks the answer. Audio only leaves the device after the wake word – where it goes is up to the assistant (Settings → Voice assistants).",
@@ -341,6 +369,24 @@ class HaPocketPanel extends HTMLElement {
             <p class="hint" style="margin:12px 0 0">${t.voiceTap}</p>
           </section>
           <section>
+            <h2><ha-icon icon="mdi:robot-outline"></ha-icon>${t.ai}</h2><p class="hint">${t.aiHint}</p>
+            <div class="row first"><span>${t.aiProvider}</span><select id="ai-prov">
+              ${Object.entries(AI_PROVIDERS).map(([k, p]) => `<option value="${k}">${p.name}</option>`).join("")}</select></div>
+            <div class="row"><span>${t.aiKey}<small id="ai-where"></small></span>
+              <input type="password" id="ai-key" autocomplete="off" spellcheck="false" style="flex:0 1 260px"></div>
+            <div class="row"><span>${t.aiModel}</span>
+              <span style="flex:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+                <select id="ai-model" style="max-width:260px" disabled></select>
+                <button class="act ghost" id="ai-load">${t.aiLoad}</button></span></div>
+            <p class="hint" id="ai-nospeech" hidden style="margin:8px 0 0">${t.aiNoSpeech}</p>
+            <div class="row"><span></span><button class="act" id="ai-setup" disabled>${t.aiSetup}</button></div>
+            <div class="row"><span><b style="font-weight:500">${t.aiUses}</b><small id="ai-pipe-state"></small></span></div>
+            <div class="row first"><span>${t.aiAnswer}</span><select id="ai-conv" style="max-width:260px"></select></div>
+            <div class="row"><span>${t.aiStt}</span><select id="ai-stt" style="max-width:260px"></select></div>
+            <div class="row"><span>${t.aiTts}</span><select id="ai-tts" style="max-width:260px"></select></div>
+            <p class="bad" id="ai-need-stt" hidden>${t.aiNeedStt}</p>
+          </section>
+          <section>
             <h2><ha-icon icon="mdi:creation"></ha-icon>${t.anim}</h2><p class="hint">${t.animHint}</p>
             <div class="row first"><span>${t.animKind}</span><div class="choice" id="w-anim">
               ${[["none", t.animNone], ["eclipse", t.animEclipse], ["custom", t.animCustom]].map(([k, v]) =>
@@ -453,6 +499,11 @@ class HaPocketPanel extends HTMLElement {
     this._all("input[name=w-anim]").forEach((r) => r.addEventListener("change", () => this._wakeCall({ anim: r.value })));
     this._$("#a-pick").addEventListener("click", () => this._$("#a-input").click());
     this._$("#w-pick").addEventListener("click", () => this._$("#w-input").click());
+    this._$("#ai-prov").addEventListener("change", () => this._aiProvider());
+    this._$("#ai-key").addEventListener("input", () => { this._$("#ai-model").disabled = true; this._$("#ai-setup").disabled = true; });
+    this._$("#ai-load").addEventListener("click", () => this._aiModels());
+    this._$("#ai-setup").addEventListener("click", () => this._aiSetup());
+    for (const k of ["conv", "stt", "tts"]) this._$(`#ai-${k}`).addEventListener("change", () => this._aiPipeline({}));
     this._$("#w-input").addEventListener("change", (e) => { const files = [...e.target.files]; e.target.value = ""; if (files.length) this._ownWakeUpload(files); });
     this._$("#a-input").addEventListener("change", (e) => { const file = e.target.files[0]; e.target.value = ""; if (file) this._animUpload(file); });
     this._$("#a-remove").addEventListener("click", () => this._animRemove());
@@ -663,6 +714,7 @@ class HaPocketPanel extends HTMLElement {
   async _wakeLoad() {
     await this._wakeCall(null, true);
     this._animLoad();
+    this._aiLoad();
     clearInterval(this._wakeTimer);
     this._wakeTimer = setInterval(() => {
       if (this._tab !== "voice" || !this.isConnected) { clearInterval(this._wakeTimer); return; }
@@ -733,6 +785,149 @@ class HaPocketPanel extends HTMLElement {
       await this._wakeCall(this._wake?.model === id ? { model: "hey_jarvis" } : null, true);
       this._toast(this._t.saved);
     } catch (err) { this._toast(err?.message || this._t.failed); }
+  }
+
+  // ---- KI-Assistent -----------------------------------------------------------------------------
+  async _aiLoad() {
+    try { this._ai = (await this._hass.callWS({ type: "hapocket/ai/list" })).providers; } catch (e) { this._ai = []; }
+    if (!this._aiInit) {   // beim ersten Mal den schon eingerichteten Anbieter vorwählen
+      this._aiInit = true;
+      if (this._ai.length) this._$("#ai-prov").value = this._ai[this._ai.length - 1].provider;
+    }
+    this._aiProvider(true);
+    await this._aiEngines();
+  }
+
+  _aiProvider(keepModels = false) {
+    const t = this._t, prov = this._$("#ai-prov").value, info = AI_PROVIDERS[prov];
+    const have = (this._ai || []).find((p) => p.provider === prov);
+    const key = this._$("#ai-key");
+    key.placeholder = have ? t.aiKeyKeep : "";
+    if (!keepModels) key.value = "";
+    this._$("#ai-where").textContent = `${t.aiKeyWhere} ${info.key}`;
+    this._$("#ai-nospeech").hidden = info.speech;
+    if (!keepModels || this._aiModelsFor !== prov) {
+      const sel = this._$("#ai-model");
+      sel.innerHTML = "";
+      if (have?.model) sel.append(Object.assign(document.createElement("option"), { value: have.model, textContent: `${have.model} (${t.aiCurrent})` }));
+      sel.disabled = !have; this._$("#ai-setup").disabled = !have;
+      this._aiModelsFor = null;
+    }
+  }
+
+  async _aiModels() {
+    const t = this._t, prov = this._$("#ai-prov").value;
+    this._toast(t.aiLoading);
+    try {
+      const res = await this._hass.callWS({ type: "hapocket/ai/models", provider: prov, api_key: this._$("#ai-key").value.trim() });
+      const sel = this._$("#ai-model");
+      sel.innerHTML = "";
+      for (const m of res.models) {
+        const tags = [m.id === res.recommended && t.aiRecommended, m.id === res.current && t.aiCurrent].filter(Boolean);
+        sel.append(Object.assign(document.createElement("option"), { value: m.id, textContent: m.name + (tags.length ? ` (${tags.join(", ")})` : "") }));
+      }
+      sel.value = res.current || res.recommended || res.models[0].id;
+      sel.disabled = false; this._$("#ai-setup").disabled = false;
+      this._aiModelsFor = prov;
+      this._toast(t.aiCount.replace("{n}", res.models.length));
+    } catch (err) { this._toast(err?.message || t.failed); }
+  }
+
+  async _aiSetup() {
+    const t = this._t, prov = this._$("#ai-prov").value, btn = this._$("#ai-setup");
+    btn.disabled = true;
+    this._toast(t.aiWorking);
+    try {
+      const res = await this._hass.callWS({
+        type: "hapocket/ai/setup", provider: prov, model: this._$("#ai-model").value, api_key: this._$("#ai-key").value.trim(),
+      });
+      this._$("#ai-key").value = "";
+      await this._aiLoad();
+      // Hören/Sprechen: vom selben Anbieter, sonst das, was schon eingestellt ist, sonst das erste vorhandene
+      await this._aiPipeline({ conversation: res.conversation, stt: res.stt, tts: res.tts });
+      this._toast(t.aiDone);
+    } catch (err) { this._toast(err?.message || t.failed); }
+    btn.disabled = false;
+  }
+
+  _aiLang() {
+    const lang = this._hass?.language || "en", country = this._hass?.config?.country;
+    return { lang, pick: (list) => {
+      const l = list || [];
+      return l.find((x) => x.toLowerCase() === `${lang}-${country}`.toLowerCase()) || l.find((x) => x === lang)
+        || l.find((x) => x.toLowerCase().startsWith(lang.toLowerCase())) || l[0] || null;
+    } };
+  }
+
+  // Auswahl-Listen füllen: alle Assistenten / Spracherkennungen / Sprachausgaben, die Home Assistant kennt
+  async _aiEngines() {
+    const t = this._t, hass = this._hass, { lang } = this._aiLang();
+    try {
+      const [conv, stt, tts, pipes] = await Promise.all([
+        hass.callWS({ type: "conversation/agent/list", language: lang }),
+        hass.callWS({ type: "stt/engine/list", language: lang, country: hass.config?.country }),
+        hass.callWS({ type: "tts/engine/list", language: lang, country: hass.config?.country }),
+        hass.callWS({ type: "assist_pipeline/pipeline/list" }),
+      ]);
+      this._aiEng = {
+        conv: conv.agents.filter((a) => a.supported_languages === "*" || a.supported_languages?.length),
+        stt: stt.providers.filter((p) => p.supported_languages?.length),
+        tts: tts.providers.filter((p) => p.supported_languages?.length),
+      };
+      this._aiPipe = pipes.pipelines.find((p) => p.name === PIPELINE_NAME) || null;
+    } catch (err) { this._$("#ai-pipe-state").textContent = err?.message || t.failed; return; }
+    const name = (id) => hass.states?.[id]?.attributes?.friendly_name || id;
+    const fill = (sel, items, current) => {
+      sel.innerHTML = "";
+      sel.append(Object.assign(document.createElement("option"), { value: "", textContent: t.aiNone }));
+      for (const it of items) sel.append(Object.assign(document.createElement("option"), { value: it.id, textContent: it.label }));
+      sel.value = current && items.some((i) => i.id === current) ? current : "";
+    };
+    const p = this._aiPipe;
+    fill(this._$("#ai-conv"), this._aiEng.conv.map((a) => ({ id: a.id, label: a.name || name(a.id) })), p?.conversation_engine);
+    fill(this._$("#ai-stt"), this._aiEng.stt.map((e) => ({ id: e.engine_id, label: name(e.engine_id) })), p?.stt_engine);
+    fill(this._$("#ai-tts"), this._aiEng.tts.map((e) => ({ id: e.engine_id, label: name(e.engine_id) })), p?.tts_engine);
+    this._$("#ai-pipe-state").textContent = p ? "" : t.aiNoPipe;
+    this._$("#ai-need-stt").hidden = this._aiEng.stt.length > 0;
+  }
+
+  // Assistent „HA-Pocket“ anlegen oder ändern und am Gerät auswählen. want: {conversation, stt, tts} überschreibt die Listen.
+  async _aiPipeline(want) {
+    const t = this._t, hass = this._hass, { lang, pick } = this._aiLang();
+    if (!this._aiEng) await this._aiEngines();
+    const eng = this._aiEng || { conv: [], stt: [], tts: [] }, p = this._aiPipe;
+    const choose = (wanted, selId, list, field) => {
+      const ok = (id) => id && list.some((e) => (e.engine_id || e.id) === id);
+      if (ok(wanted)) return wanted;
+      const sel = this._$(selId).value;
+      if (ok(sel)) return sel;
+      if (ok(p?.[field])) return p[field];
+      return (list[0]?.engine_id || list[0]?.id) || null;
+    };
+    const conversation = choose(want.conversation, "#ai-conv", eng.conv, "conversation_engine") || "conversation.home_assistant";
+    const stt = choose(want.stt, "#ai-stt", eng.stt, "stt_engine");
+    const tts = choose(want.tts, "#ai-tts", eng.tts, "tts_engine");
+    const sttLang = stt ? pick(eng.stt.find((e) => e.engine_id === stt)?.supported_languages) : null;
+    const ttsLang = tts ? pick(eng.tts.find((e) => e.engine_id === tts)?.supported_languages) : null;
+    const data = {
+      name: PIPELINE_NAME, language: lang,
+      conversation_engine: conversation, conversation_language: lang,
+      stt_engine: stt, stt_language: sttLang,
+      tts_engine: tts, tts_language: ttsLang, tts_voice: tts && tts === p?.tts_engine ? p.tts_voice ?? null : null,
+      wake_word_entity: null, wake_word_id: null, prefer_local_intents: true,
+    };
+    try {
+      if (p) await hass.callWS({ type: "assist_pipeline/pipeline/update", pipeline_id: p.id, ...data });
+      else await hass.callWS({ type: "assist_pipeline/pipeline/create", ...data });
+      await this._aiEngines();
+      // am Gerät diesen Assistenten nehmen (Auswahl der Erweiterung)
+      const id = this._voiceEntity("pipeline");
+      if (id && hass.states[id]?.state !== PIPELINE_NAME) {
+        for (let i = 0; i < 10 && !(this._hass.states[id]?.attributes?.options || []).includes(PIPELINE_NAME); i++) await new Promise((r) => setTimeout(r, 300));
+        await this._hass.callService("select", "select_option", { entity_id: id, option: PIPELINE_NAME });
+      }
+      if (!want.conversation) this._toast(t.saved);
+    } catch (err) { this._toast(err?.message || t.failed); }
   }
 
   async _animTest() {

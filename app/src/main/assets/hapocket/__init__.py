@@ -28,6 +28,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from . import ai_setup
 from .battery import ALLOWED_DOMAINS, BatteryGuard
 from .const import (
     API_URL, CONF_BATTERY_GUARD, CONF_STANDBY_DATE, CONF_STANDBY_INFO, CONF_STANDBY_ITEMS, DOMAIN, TOKEN_FILE,
@@ -39,7 +40,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT, Platform.ASSIST_SATELLITE,
 ]
-PANEL_VERSION = "0.13.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.14.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -556,6 +557,45 @@ async def _ws_voice_listen(hass: HomeAssistant, connection: websocket_api.Active
     await _mqtt_call(hass, connection, msg, "POST", "/voice/listen", view=lambda body: {"ok": True})
 
 
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/ai/list"})
+@websocket_api.require_admin
+@callback
+def _ws_ai_list(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    connection.send_result(msg["id"], {"providers": ai_setup.async_list(hass)})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/ai/models",
+    vol.Required("provider"): vol.In(list(ai_setup.PROVIDERS)),
+    vol.Optional("api_key", default=""): vol.All(str, vol.Length(max=400)),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_ai_models(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    try:
+        connection.send_result(msg["id"], await ai_setup.async_models(hass, msg["provider"], msg["api_key"]))
+    except ai_setup.AiError as err:
+        connection.send_error(msg["id"], "ai_error", str(err))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/ai/setup",
+    vol.Required("provider"): vol.In(list(ai_setup.PROVIDERS)),
+    vol.Optional("api_key", default=""): vol.All(str, vol.Length(max=400)),
+    vol.Required("model"): vol.All(str, vol.Length(min=1, max=200)),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_ai_setup(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    try:
+        connection.send_result(msg["id"], await ai_setup.async_setup(hass, msg["provider"], msg["api_key"], msg["model"]))
+    except ai_setup.AiError as err:
+        connection.send_error(msg["id"], "ai_error", str(err))
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.exception("KI-Assistent: Einrichtung fehlgeschlagen")
+        connection.send_error(msg["id"], "ai_error", f"Das hat nicht geklappt: {err}")
+
+
 @websocket_api.websocket_command({vol.Required("type"): "hapocket/animation/get"})
 @websocket_api.require_admin
 @websocket_api.async_response
@@ -582,6 +622,9 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_wake_test)
         websocket_api.async_register_command(hass, _ws_voice_listen)
         websocket_api.async_register_command(hass, _ws_animation_get)
+        websocket_api.async_register_command(hass, _ws_ai_list)
+        websocket_api.async_register_command(hass, _ws_ai_models)
+        websocket_api.async_register_command(hass, _ws_ai_setup)
         hass.http.register_view(AnimationView())
         hass.http.register_view(WakeWordView())
     if DOMAIN not in hass.data.get(frontend.DATA_PANELS, {}):
