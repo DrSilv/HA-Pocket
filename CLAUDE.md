@@ -442,4 +442,7 @@ Offene Fehler aus heute:
 - **Helligkeit** (`LightSensor.kt`): TYPE_LIGHT, gerundet (≤10 lx genau, dann 5er/10er/2 Stellen) gegen DB-Last.
 - **Schreiblast ZTE (06.12., 10 min, alte App):** App 1,3 MB + HA 1,2 MB ≈ 360 MB/Tag. Die App-Hälfte kam von
   Protokollzeile + Zähler jede Minute → jetzt alle 15 min. HA-Recorder (commit_interval) nicht angefasst.
-- **Ungetestet:** alles davon am Gerät (Stand Commit 272aa1d).
+- **Am ZTE geprüft (0.1.136):** Timer per Text-Befehl mit Geräte-ID → Leiste oben zählt, Ablauf → Klingel-Bild,
+  Stopp aus HA beendet es. Einträge Helligkeit/Bewegung/Nächster Wecker erscheinen. 0.1.135 stürzte beim ersten
+  Timer ab (Leiste und Text hatten dieselbe Kennung) – `updateClock()` fängt Fehler jetzt ab.
+  **Noch ungetestet:** Weckton/Lautwerden, Wecker per AlarmManager, Schlummern, ✕ am Gerät, Bewegungsmelder.
