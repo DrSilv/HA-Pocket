@@ -421,3 +421,25 @@ Offene Fehler aus heute:
   mistral/gemini abgelehnt, Listen füllen sich. **Ungetestet: OpenAI, Claude, OpenRouter, Mistral mit echtem Schlüssel.**
   Hinweis: Nach einem HA-Start ist die Seite /hapocket erst da, wenn die Erweiterung geladen ist (~30 s später).
 
+
+## 06.12.2026 – Timer, Wecker, Bewegungsmelder, Helligkeit (0.1.134/135, Erweiterung 0.15/0.16)
+- **Timer:** `assist_satellite.py` meldet sich per `intent.async_register_timer_handler(hass, device_id, …)` an;
+  jedes Ereignis (started/updated/cancelled/finished) → `POST /timer`. Beim Verbinden des Ton-Stroms schickt die
+  Erweiterung alle Timer des Geräts (`/timer/sync`, aus `hass.data[TIMER_DATA].timers`). ✕ in der App →
+  Ton-Strom Art 4 (JSON `{"timer_cancel": id}`) → `async_cancel_timer`. App: `Clock.kt` (Zählen nur zur Anzeige),
+  Leiste oben in `MainActivity.updateClock()`, beim Ablauf `Clock.ring()`.
+- **Wecker:** in der App (`Clock.kt`), `AlarmManager.setAlarmClock` (braucht keine Exakt-Erlaubnis, weckt aus dem
+  Tiefschlaf) → `AlarmReceiver` → `Clock.fire()`. Ton auf STREAM_ALARM (Lautstärke wird gesetzt und danach
+  zurückgestellt), MediaPlayer mit Standard-Weckton, Lautstärke steigt in `clock_ramp` s von 6 % auf 100 %;
+  sonst ToneGenerator-Piepen. Endet von selbst nach 10 min (Timer 3 min). Ganzer Bildschirm mit „Stopp“/„Schlummern“.
+  Planung bei jedem Dienst-Start neu. LocalApi: `GET/POST /clock`, `/clock/alarms?list=<json>`, `/clock/stop`,
+  `/clock/test?kind=`; WS `hapocket/clock/get|set|action`. HA-Sensor „Nächster Wecker“.
+- **Bewegungsmelder** (`Motion.kt`, standardmäßig aus): Frontkamera, kleinstes YUV-Format ≥160×120, 2 Bilder/s,
+  32×24-Raster aus Helligkeitsmitteln; gleichmäßige Helligkeitsänderung wird abgezogen, > halbes Bild = Licht an/aus
+  → keine Bewegung; zwei Treffer hintereinander nötig; „Bewegung“ bleibt 30 s an. Meldet sofort per Ton-Strom
+  (`{"refresh": true}` → Koordinator holt Status). Erlaubnis CAMERA (Laufzeit), Abfrage nach der Mikrofon-Abfrage.
+  Bei Kamera-Fehler neuer Versuch nach 60 s. LocalApi `POST /motion?on=&sens=1..5&wake=`, Status `motion{…}`.
+- **Helligkeit** (`LightSensor.kt`): TYPE_LIGHT, gerundet (≤10 lx genau, dann 5er/10er/2 Stellen) gegen DB-Last.
+- **Schreiblast ZTE (06.12., 10 min, alte App):** App 1,3 MB + HA 1,2 MB ≈ 360 MB/Tag. Die App-Hälfte kam von
+  Protokollzeile + Zähler jede Minute → jetzt alle 15 min. HA-Recorder (commit_interval) nicht angefasst.
+- **Ungetestet:** alles davon am Gerät (Stand Commit 272aa1d).

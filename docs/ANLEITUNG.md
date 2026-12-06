@@ -201,6 +201,23 @@ Alles stellst du auf der Seite „HA-Pocket“ im Bereich **Sprache** ein:
 Einfache Befehle wie „Schalte das Licht an“ erledigt Home Assistant selbst, ohne die KI zu fragen – das geht
 schneller. Mit dem Weckwort lässt sich eine laufende Antwort unterbrechen, Antippen bricht ab.
 
+### Timer und Wecker (ab 0.1.134)
+
+- **Timer per Sprache** (braucht den Sprachassistenten): „Stell einen Timer auf 10 Minuten“, „Wie lange noch?“,
+  „Brich den Timer ab“. Laufende Timer stehen oben im Bild, ✕ bricht ab. Beim Ablauf klingelt es, „Stopp“ beendet.
+- **Wecker:** „HA-Pocket“ → „Wecker“ → „Wecker hinzufügen“, Uhrzeit und Wochentage wählen (ohne Wochentage
+  klingelt er einmal). Unter „Klingeln“: Weckton oder Piepen, wie schnell er lauter wird, Lautstärke, Schlummern.
+  Der Wecker klingelt auf dem Gerät selbst, auch wenn Home Assistant gerade neu startet oder das Internet fehlt.
+- In Home Assistant gibt es dazu den Sensor „Nächster Wecker“.
+
+### Bewegungsmelder und Helligkeit (ab 0.1.135)
+
+- **Kamera als Bewegungsmelder** (standardmäßig aus): „HA-Pocket“ → „Display“ → „Bewegungsmelder“. Beim
+  Einschalten fragt die App einmal nach der Kamera-Erlaubnis (dazu HA-Pocket am Gerät öffnen). In Home Assistant
+  erscheint „Bewegung“; auf Wunsch weckt Bewegung das Display aus dem Standby. Es werden keine Bilder
+  gespeichert oder gesendet. Andere Apps können die Kamera in der Zeit nicht nutzen.
+- **Helligkeit:** Hat das Gerät einen Lichtsensor, erscheint „Helligkeit“ (lx) in Home Assistant.
+
 ## 8. Updates
 
 - **Home Assistant:** Beim Gerät „HA-Pocket“ gibt es den Update-Eintrag **„Home Assistant“**.

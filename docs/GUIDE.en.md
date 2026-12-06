@@ -187,6 +187,22 @@ everything up on the “HA-Pocket” page in the **Voice** section:
 Simple commands like “turn on the light” are handled by Home Assistant itself without asking the AI – that
 is faster. Saying the wake word interrupts an answer, a tap cancels it.
 
+### Timers and alarms (from 0.1.134)
+
+- **Timers by voice** (needs the voice assistant): “Set a timer for 10 minutes”, “How much time is left?”,
+  “Cancel the timer”. Running timers show at the top of the screen, ✕ cancels. It rings when done, “Stop” ends it.
+- **Alarm clock:** “HA-Pocket” → “Alarm & timer” → “Add alarm”, pick the time and weekdays (without weekdays it
+  rings once). Under “Ringing”: alarm tone or beeps, how fast it gets louder, volume, snooze.
+  The alarm rings on the device itself, even while Home Assistant restarts or the internet is down.
+- Home Assistant gets a “Next alarm” sensor.
+
+### Motion sensor and illuminance (from 0.1.135)
+
+- **Camera as motion sensor** (off by default): “HA-Pocket” → “Display” → “Motion sensor”. When you switch it on,
+  the app asks once for camera permission (open HA-Pocket on the device). Home Assistant gets “Motion”; optionally
+  motion wakes the display from standby. No pictures are stored or sent. Other apps can't use the camera meanwhile.
+- **Illuminance:** if the device has a light sensor, “Illuminance” (lx) appears in Home Assistant.
+
 ## 8. Updates
 
 - **Home Assistant:** the device “HA-Pocket” has the update entry **“Home Assistant”**. Tap

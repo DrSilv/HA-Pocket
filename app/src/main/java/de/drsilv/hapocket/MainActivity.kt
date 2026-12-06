@@ -364,6 +364,11 @@ class MainActivity : Activity() {
     /** Zeichnet die laufenden Timer (oben, klein) und das Klingeln (ganzer Bildschirm). */
     fun updateClock() {
         if (!::standbyView.isInitialized) return
+        // Ein Fehler in der Anzeige darf nie die App (und damit Home Assistant) beenden
+        try { drawClock() } catch (e: Exception) { AppLog.e("Timer/Wecker: Anzeige fehlgeschlagen", e) }
+    }
+
+    private fun drawClock() {
         val dp = resources.displayMetrics.density
         val root = findViewById<FrameLayout>(android.R.id.content)
         // Klingeln
@@ -420,15 +425,16 @@ class MainActivity : Activity() {
                 root.addView(this, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = (10 * dp).toInt() })
                 timerBar = this
             }
-            if (bar.childCount != list.size || bar.tag != list.joinToString { it.id }) {
-                bar.removeAllViews(); bar.tag = list.joinToString { it.id }
+            val key = "bar:" + list.joinToString { it.id }
+            if (bar.childCount != list.size || bar.tag != key) {
+                bar.removeAllViews(); bar.tag = key
                 for (t in list) {
                     val pill = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                         background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 24 * dp; setColor(Color.argb(215, 17, 24, 39)) }
                         setPadding((16 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt())
                     }
-                    pill.addView(TextView(this).apply { tag = t.id; textSize = 20f; setTextColor(Color.WHITE) })
+                    pill.addView(TextView(this).apply { tag = "t:" + t.id; textSize = 20f; setTextColor(Color.WHITE) })
                     pill.addView(TextView(this).apply {
                         text = "✕"; textSize = 18f; setTextColor(Color.argb(200, 255, 255, 255)); gravity = Gravity.CENTER
                         setPadding((14 * dp).toInt(), (2 * dp).toInt(), (10 * dp).toInt(), (2 * dp).toInt())
@@ -437,7 +443,7 @@ class MainActivity : Activity() {
                     bar.addView(pill, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = (6 * dp).toInt(); gravity = Gravity.CENTER_HORIZONTAL })
                 }
             }
-            for (t in list) bar.findViewWithTag<TextView>(t.id)?.text =
+            for (t in list) (bar.findViewWithTag<View>("t:" + t.id) as? TextView)?.text =
                 "⏱ " + Clock.fmt(Clock.timerLeft(t)) + (if (!t.active) " ⏸" else "") + (if (t.name.isNotBlank()) "  ${t.name}" else "")
         }
         ui.removeCallbacks(clockTick)
