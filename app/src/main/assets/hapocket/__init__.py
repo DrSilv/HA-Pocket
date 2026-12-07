@@ -755,6 +755,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator.battery_guard.async_evaluate()
     entry.async_on_unload(coordinator.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
+    # Speicherort „SD-Karte“ für Backups (backup.py) an- bzw. abmelden
+    from .backup import async_notify_backup_listeners
+    async_notify_backup_listeners(hass)
+    entry.async_on_unload(lambda: async_notify_backup_listeners(hass))
     return True
 
 

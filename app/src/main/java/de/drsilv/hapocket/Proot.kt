@@ -70,6 +70,8 @@ class Proot(private val p: Paths) {
             "--bind=${p.shm.path}:/dev/shm",
             "--bind=${p.config.path}:/config",
         )
+        // SD-Karte (falls eingelegt) für Backups einblenden – die Erweiterung bietet sie als Speicherort an
+        p.sdBackupDir()?.let { args += "--bind=${it.path}:${Paths.SD_MOUNT}" }
         // Android sperrt einige /proc-Dateien – dann Ersatzdateien einblenden
         for ((name, content) in fakeProcFiles()) {
             val real = File("/proc/$name")

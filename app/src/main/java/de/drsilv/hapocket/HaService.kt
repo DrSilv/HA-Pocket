@@ -160,6 +160,8 @@ class HaService : Service() {
             }
             val proot = Proot(paths)
             proot.writeHelperScripts()
+            AppLog.i(paths.sdBackupDir()?.let { "SD-Karte gefunden – Backups möglich unter ${Paths.SD_MOUNT}" }
+                ?: "Keine SD-Karte gefunden")
             killLeftovers()
             IntegrationInstaller.install(applicationContext, paths)
             startZigbeeIfEnabled()
