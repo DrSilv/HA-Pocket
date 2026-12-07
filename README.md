@@ -100,6 +100,8 @@ einen Blick, wie es dem Gerät geht, und stellst alles ein, was das Tablet an de
 | **Für Zigbee** | ein ESP32-C6-Board mit USB-C und ein USB-Netzteil dafür |
 | **Am besten** | das Gerät dauerhaft am Ladegerät |
 
+> **Wichtig: Nur 64-Bit-Geräte.** Ältere 32-Bit-Handys (z. B. Samsung Galaxy J5 und viele Geräte bis etwa 2016) werden nicht unterstützt – Android meldet dann nur „App wurde nicht installiert“. Ob dein Gerät passt, siehst du z. B. in der App „CPU-Z“: Unter „Kernel-Architektur“ bzw. „ABI“ muss „arm64-v8a“ stehen.
+
 Getestet auf: Motorola moto g05 (Android 15), Redmi Pad 2 (Android 16), ZTE Blade A7 (Android 8.1).
 
 ## Tester gesucht – sag uns, wie es bei dir läuft
