@@ -1,0 +1,156 @@
+"""Speicherort „SD-Karte“ für HA-Backups.
+
+Die App blendet den Backup-Ordner der eingelegten SD-Karte unter SD_MOUNT ins Linux ein
+(nur wenn beim Start von Home Assistant eine Karte steckt). Hier wird er als zusätzlicher
+Speicherort angeboten: Einstellungen → System → Backups → Speicherorte.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Callable, Coroutine
+import json
+import logging
+import os
+from pathlib import Path
+from tarfile import TarError
+from typing import Any
+
+from homeassistant.components.backup import (
+    AgentBackup,
+    BackupAgent,
+    BackupAgentError,
+    BackupNotFound,
+)
+from homeassistant.components.backup.util import read_backup, suggested_filename
+from homeassistant.core import HomeAssistant, callback
+
+from .const import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
+
+SD_MOUNT = Path("/media/hapocket_sd")
+CHUNK = 1024 * 1024
+DATA_LISTENERS = f"{DOMAIN}_backup_listeners"
+
+
+def sd_available() -> bool:
+    """Ist die SD-Karte eingeblendet und beschreibbar?"""
+    return SD_MOUNT.is_dir() and os.access(SD_MOUNT, os.W_OK)
+
+
+async def async_get_backup_agents(hass: HomeAssistant, **kwargs: Any) -> list[BackupAgent]:
+    """Speicherort nur anbieten, wenn eine SD-Karte da ist."""
+    if not hass.config_entries.async_loaded_entries(DOMAIN):
+        return []
+    if not await hass.async_add_executor_job(sd_available):
+        return []
+    return [SdCardBackupAgent(hass)]
+
+
+@callback
+def async_register_backup_agents_listener(
+    hass: HomeAssistant, *, listener: Callable[[], None], **kwargs: Any
+) -> Callable[[], None]:
+    """Backup-Verwaltung benachrichtigen, wenn die Erweiterung geladen/entladen wird."""
+    hass.data.setdefault(DATA_LISTENERS, []).append(listener)
+
+    @callback
+    def remove() -> None:
+        hass.data.get(DATA_LISTENERS, []).remove(listener)
+
+    return remove
+
+
+@callback
+def async_notify_backup_listeners(hass: HomeAssistant) -> None:
+    """Aus __init__.py nach Setup/Unload aufrufen."""
+    for listener in list(hass.data.get(DATA_LISTENERS, [])):
+        listener()
+
+
+class SdCardBackupAgent(BackupAgent):
+    """Backups als .tar-Dateien auf der SD-Karte."""
+
+    domain = DOMAIN
+    name = "SD-Karte"
+    unique_id = "sdcard"
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self._hass = hass
+
+    def _check(self) -> None:
+        if not sd_available():
+            raise BackupAgentError("SD-Karte nicht verfügbar")
+
+    def _scan(self) -> dict[str, tuple[AgentBackup, Path]]:
+        found: dict[str, tuple[AgentBackup, Path]] = {}
+        if not sd_available():
+            return found
+        for path in SD_MOUNT.glob("*.tar"):
+            try:
+                backup = read_backup(path)
+                found[backup.backup_id] = (backup, path)
+            except (OSError, TarError, json.JSONDecodeError, KeyError, ValueError) as err:
+                _LOGGER.warning("Backup auf der SD-Karte unlesbar: %s (%s)", path.name, err)
+        return found
+
+    async def _find(self, backup_id: str) -> tuple[AgentBackup, Path]:
+        found = await self._hass.async_add_executor_job(self._scan)
+        if backup_id not in found:
+            raise BackupNotFound(f"Backup {backup_id} nicht auf der SD-Karte")
+        return found[backup_id]
+
+    async def async_list_backups(self, **kwargs: Any) -> list[AgentBackup]:
+        found = await self._hass.async_add_executor_job(self._scan)
+        return [b for b, _ in found.values()]
+
+    async def async_get_backup(self, backup_id: str, **kwargs: Any) -> AgentBackup:
+        return (await self._find(backup_id))[0]
+
+    async def async_download_backup(self, backup_id: str, **kwargs: Any) -> AsyncIterator[bytes]:
+        _, path = await self._find(backup_id)
+        f = await self._hass.async_add_executor_job(path.open, "rb")
+
+        async def stream() -> AsyncIterator[bytes]:
+            try:
+                while chunk := await self._hass.async_add_executor_job(f.read, CHUNK):
+                    yield chunk
+            finally:
+                await self._hass.async_add_executor_job(f.close)
+
+        return stream()
+
+    async def async_upload_backup(
+        self,
+        *,
+        open_stream: Callable[[], Coroutine[Any, Any, AsyncIterator[bytes]]],
+        backup: AgentBackup,
+        on_progress: Callable[..., None] | None = None,
+        **kwargs: Any,
+    ) -> None:
+        await self._hass.async_add_executor_job(self._check)
+        target = SD_MOUNT / suggested_filename(backup)
+        if target.parent != SD_MOUNT:
+            raise BackupAgentError(f"Ungültiger Dateiname: {target.name}")
+        tmp = target.with_name(target.name + ".part")
+        f = await self._hass.async_add_executor_job(tmp.open, "wb")
+        done = 0
+        try:
+            async for chunk in await open_stream():
+                await self._hass.async_add_executor_job(f.write, chunk)
+                done += len(chunk)
+                if on_progress:
+                    on_progress(bytes_uploaded=done)
+            await self._hass.async_add_executor_job(f.flush)
+            await self._hass.async_add_executor_job(os.fsync, f.fileno())
+        except Exception:
+            await self._hass.async_add_executor_job(f.close)
+            await self._hass.async_add_executor_job(tmp.unlink, True)
+            raise
+        await self._hass.async_add_executor_job(f.close)
+        await self._hass.async_add_executor_job(os.replace, tmp, target)
+        _LOGGER.info("Backup auf SD-Karte gespeichert: %s (%d MB)", target.name, done // 1_000_000)
+
+    async def async_delete_backup(self, backup_id: str, **kwargs: Any) -> None:
+        _, path = await self._find(backup_id)
+        await self._hass.async_add_executor_job(path.unlink, True)
