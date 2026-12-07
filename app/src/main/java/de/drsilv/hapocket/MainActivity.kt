@@ -94,7 +94,11 @@ class MainActivity : Activity() {
                     // zeigen; die Prüfung in [haCheck] lädt neu, sobald es wieder antwortet.
                     if (req.isForMainFrame) setHaReady(false)
                 }
-                override fun onPageFinished(v: WebView, url: String?) { applyHaChrome() }
+                override fun onPageFinished(v: WebView, url: String?) {
+                    // Zuletzt offene HA-Seite merken (z. B. ein Dashboard), damit ein Neuladen dorthin zurückführt
+                    if (url != null && url.startsWith(haUrl) && haReady) lastHaPage = url
+                    applyHaChrome()
+                }
             }
             // Anmeldungen (z. B. OneDrive) öffnet Home Assistant in einem neuen Fenster
             settings.setSupportMultipleWindows(true)
@@ -491,6 +495,11 @@ class MainActivity : Activity() {
     @Volatile private var haReady = false
     @Volatile private var checking = false
     private var loadedSite: String? = null
+    /** Zuletzt angezeigte HA-Seite; nach einer Unterbrechung wird sie statt der Startseite geladen. */
+    private var lastHaPage: String? = null
+    /** Fehlgeschlagene Prüfungen hintereinander – erst ab [CHECK_FAILS] gilt HA als weg. */
+    private var checkFails = 0
+    private val CHECK_FAILS = 3
 
     /** Fragt alle 2 s, ob Home Assistant eine Seite liefert. Läuft, solange die App sichtbar ist. */
     private val haCheck = object : Runnable {
@@ -504,7 +513,12 @@ class MainActivity : Activity() {
                     c.disconnect()
                     code in 200..399
                 } catch (_: Exception) { false }
-                runOnUiThread { setHaReady(ok); if (checking) web.postDelayed(this, 2000) }
+                runOnUiThread {
+                    // Eine einzelne langsame Antwort (HA kurz ausgelastet) soll das Panel nicht neu laden
+                    checkFails = if (ok) 0 else checkFails + 1
+                    if (ok || checkFails >= CHECK_FAILS || !haReady) setHaReady(ok)
+                    if (checking) web.postDelayed(this, 2000)
+                }
             }, "ha-check").start()
         }
     }
@@ -516,7 +530,7 @@ class MainActivity : Activity() {
         val onHa = showingWeb && (loadedSite == null || loadedSite == haUrl)
         waitView.visibility = if (onHa && !ok) View.VISIBLE else View.GONE
         // Wieder da → frisch laden (die Fehlerseite bzw. alte Verbindung loswerden)
-        if (ok && !was && onHa) { web.loadUrl(haUrl); loadedSite = haUrl }
+        if (ok && !was && onHa) { web.loadUrl(lastHaPage ?: haUrl); loadedSite = haUrl }
     }
 
     private var topViews: List<View> = emptyList()

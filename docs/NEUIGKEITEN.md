@@ -2,6 +2,7 @@
 
 **Deutsch**
 
+- Behoben: Im Panel-Modus sprang die Anzeige manchmal auf die Startseite zurück. Eine einzelne langsame Antwort von Home Assistant lädt jetzt nicht mehr neu; nach einer echten Unterbrechung kommt die zuletzt offene Seite wieder.
 - **Neu: Timer per Sprache:** „Stell einen Timer auf 5 Minuten“ – der Timer läuft sichtbar oben im Bild mit, ✕ bricht ihn ab, beim Ablauf klingelt es.
 - **Neu: Wecker:** Weckzeiten mit Wochentagen auf der Seite „HA-Pocket“ → „Wecker“. Der Weckton beginnt leise und wird langsam lauter, mit Schlummern. Klingelt auf dem Gerät selbst – auch ohne Internet.
 - **Neu: Kamera als Bewegungsmelder (standardmäßig aus):** Die Frontkamera meldet Bewegung an Home Assistant und weckt auf Wunsch das Display aus dem Standby. Es werden keine Bilder gespeichert oder gesendet. Ein-/Ausschalten unter „Display“.
@@ -20,6 +21,7 @@
 
 **English**
 
+- Fixed: in panel mode the view sometimes jumped back to the start page. A single slow reply from Home Assistant no longer reloads; after a real interruption the last open page comes back.
 - **New: timers by voice:** “Set a timer for 5 minutes” – the timer counts down at the top of the screen, ✕ cancels it, and it rings when done.
 - **New: alarm clock:** alarm times with weekdays on the “HA-Pocket” → “Alarm & timer” page. The tone starts quietly and slowly gets louder, with snooze. Rings on the device itself – even without internet.
 - **New: camera as motion sensor (off by default):** the front camera reports motion to Home Assistant and can wake the display from standby. No pictures are stored or sent. Switch it on under “Display”.
