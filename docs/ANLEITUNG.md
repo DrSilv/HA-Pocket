@@ -2,7 +2,7 @@
 
 # Anleitung
 
-[English version](GUIDE.en.md) · [Zurück zur Übersicht](../README.md)
+[English version](GUIDE.en.md) · [Zurück zur Übersicht](../README.md) · 🌐 [ha-pocket.de](https://ha-pocket.de)
 
 Von der Installation bis zum ersten Zigbee-Gerät. Plane für alles zusammen etwa **20 Minuten** ein.
 

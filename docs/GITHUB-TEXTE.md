@@ -12,7 +12,7 @@ Zum Kopieren beim Öffentlich-Schalten. Nichts davon ist schon eingetragen.
 
 > Home Assistant als Android-App – ohne Root. Macht aus einem alten Handy oder Tablet eine Smart-Home-Zentrale. Zigbee über einen ESP32-C6, direkt aus der App geflasht und per verschlüsseltem Bluetooth verbunden.
 
-**Website:** leer lassen oder Link auf `docs/ANLEITUNG.md`.
+**Website:** `https://ha-pocket.de`
 
 **Topics (Schlagwörter):**
 
