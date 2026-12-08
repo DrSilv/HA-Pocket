@@ -1,0 +1,265 @@
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const root = document.documentElement;
+const T = window.I18N;
+
+/* ---------- kleine Töne (Web Audio, nur nach Klick) ---------- */
+let ac;
+function beep(f = 660, d = .08, type = "square", v = .05) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = v;
+    g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
+    o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+  } catch (e) {}
+}
+const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+
+/* ---------- Nav + Fortschritt (Fallback) ---------- */
+const nav = $("#nav"), prog = $(".progress");
+const hasTimeline = CSS.supports("animation-timeline: scroll()");
+addEventListener("scroll", () => {
+  nav.classList.toggle("scrolled", scrollY > 20);
+  if (!hasTimeline) prog.style.transform = `scaleX(${scrollY / (document.body.scrollHeight - innerHeight)})`;
+}, { passive: true });
+
+/* ---------- Standby-Design ---------- */
+const themeBtn = $("#themeBtn");
+const setIcon = () => themeBtn.textContent = root.classList.contains("standby") ? "☀️" : "🌙";
+setIcon();
+themeBtn.addEventListener("click", () => {
+  const go = () => { root.classList.toggle("standby"); setIcon();
+    try { localStorage.setItem("standby", root.classList.contains("standby") ? "1" : "0"); } catch (e) {} };
+  document.startViewTransition && !reduce ? document.startViewTransition(go) : go();
+  beep(root.classList.contains("standby") ? 880 : 440, .1, "sine");
+});
+
+/* ---------- Sprachwahl ---------- */
+const langSel = $("#lang");
+langSel && langSel.addEventListener("change", () => { try { localStorage.setItem("lang", langSel.value); } catch (e) {} location.href = langSel.selectedOptions[0].dataset.href; });
+
+/* ---------- Laufband verdoppeln ---------- */
+const track = $("#track"); track.innerHTML += track.innerHTML;
+
+/* ---------- Einblenden beim Scrollen ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+}), { threshold: .15 });
+$$(".reveal").forEach((el, i) => { el.style.transitionDelay = (i % 4) * 80 + "ms"; io.observe(el); });
+
+/* ---------- Zigbee-Netz im Hintergrund (Canvas) ---------- */
+const mesh = $("#mesh"), mx = mesh.getContext("2d");
+let W, H, nodes = [], pulses = [], mouse = { x: -999, y: -999 };
+function sizeMesh() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  W = mesh.clientWidth; H = mesh.clientHeight;
+  mesh.width = W * dpr; mesh.height = H * dpr; mx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const n = Math.round(W * H / 26000);
+  nodes = Array.from({ length: n }, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    vx: (Math.random() - .5) * .3, vy: (Math.random() - .5) * .3,
+    r: 3 + Math.random() * 4, c: Math.random() < .2 ? "#fbbf24" : Math.random() < .15 ? "#16a34a" : "#18bcf2"
+  }));
+}
+sizeMesh(); addEventListener("resize", sizeMesh);
+mesh.parentElement.addEventListener("pointermove", e => { const b = mesh.getBoundingClientRect(); mouse.x = e.clientX - b.left; mouse.y = e.clientY - b.top; });
+mesh.parentElement.addEventListener("pointerleave", () => mouse.x = -999);
+let meshVisible = true;
+new IntersectionObserver(([e]) => meshVisible = e.isIntersecting).observe(mesh);
+function drawMesh() {
+  requestAnimationFrame(drawMesh);
+  if (!meshVisible) return;
+  mx.clearRect(0, 0, W, H);
+  const dark = root.classList.contains("standby");
+  const link = dark ? "229,231,235" : "31,41,55";
+  for (const a of nodes) {
+    if (!reduce) { a.x += a.vx; a.y += a.vy; }
+    if (a.x < 0 || a.x > W) a.vx *= -1;
+    if (a.y < 0 || a.y > H) a.vy *= -1;
+    const dx = a.x - mouse.x, dy = a.y - mouse.y, d = Math.hypot(dx, dy);
+    if (d < 120) { a.x += dx / d * 1.5; a.y += dy / d * 1.5; }
+  }
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d < 150) {
+      mx.strokeStyle = `rgba(${link},${(1 - d / 150) * .18})`; mx.lineWidth = 2;
+      mx.beginPath(); mx.moveTo(a.x, a.y); mx.lineTo(b.x, b.y); mx.stroke();
+      if (!reduce && Math.random() < .0008) pulses.push({ a, b, t: 0 });
+    }
+  }
+  pulses = pulses.filter(p => (p.t += .02) < 1);
+  for (const p of pulses) {
+    const x = p.a.x + (p.b.x - p.a.x) * p.t, y = p.a.y + (p.b.y - p.a.y) * p.t;
+    mx.fillStyle = "#fbbf24"; mx.beginPath(); mx.arc(x, y, 4, 0, 7); mx.fill();
+  }
+  for (const a of nodes) {
+    mx.globalAlpha = .55; mx.fillStyle = a.c; mx.strokeStyle = dark ? "#e5e7eb" : "#1f2937"; mx.lineWidth = 2;
+    mx.beginPath(); mx.arc(a.x, a.y, a.r, 0, 7); mx.fill(); mx.stroke(); mx.globalAlpha = 1;
+  }
+}
+drawMesh();
+
+/* ---------- Maskottchen: Augen folgen, Antippen = schlafen ---------- */
+const mascot = $("#mascot"), pupils = $("#pupils"), mouth = $("#mouth");
+addEventListener("pointermove", e => {
+  const b = mascot.getBoundingClientRect();
+  const cx = b.left + b.width * .47, cy = b.top + b.height * .45;
+  const a = Math.atan2(e.clientY - cy, e.clientX - cx), d = Math.min(1, Math.hypot(e.clientX - cx, e.clientY - cy) / 300);
+  pupils.setAttribute("transform", `translate(${Math.cos(a) * 6 * d - 2} ${Math.sin(a) * 6 * d + 2})`);
+}, { passive: true });
+let sleeping = false;
+mascot.addEventListener("click", () => {
+  sleeping = !sleeping; mascot.classList.toggle("sleep", sleeping);
+  $("#eyes").style.opacity = sleeping ? 0 : 1;
+  mouth.setAttribute("d", sleeping ? "M85 96 Q105 104 125 96" : "M70 86 Q105 120 140 86 Z");
+  mouth.setAttribute("fill", sleeping ? "none" : "#1f2937");
+  mouth.setAttribute("stroke", "#18bcf2"); mouth.setAttribute("stroke-width", sleeping ? 5 : 0);
+  beep(sleeping ? 300 : 900, .15, "sine"); vib(20);
+});
+mascot.style.cursor = "pointer";
+
+/* ---------- Sticker ziehen (mit Schwung) ---------- */
+$$(".drag").forEach(el => {
+  let sx, sy, ox = 0, oy = 0, vx = 0, vy = 0, lx, ly, raf, rot = parseFloat((el.style.transform.match(/-?\d+/) || [0])[0]);
+  const apply = () => el.style.translate = `${ox}px ${oy}px`;
+  el.addEventListener("pointerdown", e => {
+    cancelAnimationFrame(raf); el.setPointerCapture(e.pointerId);
+    sx = e.clientX - ox; sy = e.clientY - oy; lx = e.clientX; ly = e.clientY;
+    el.style.zIndex = 10; el.style.rotate = (rot * -1) + "deg"; beep(520, .05);
+  });
+  el.addEventListener("pointermove", e => {
+    if (!el.hasPointerCapture(e.pointerId)) return;
+    ox = e.clientX - sx; oy = e.clientY - sy; vx = e.clientX - lx; vy = e.clientY - ly; lx = e.clientX; ly = e.clientY; apply();
+  });
+  el.addEventListener("pointerup", () => {
+    el.style.rotate = "";
+    const glide = () => { vx *= .9; vy *= .9; ox += vx; oy += vy; apply(); if (Math.abs(vx) + Math.abs(vy) > .3) raf = requestAnimationFrame(glide); };
+    if (!reduce) glide();
+  });
+});
+
+/* ---------- ESP-Flash-Demo ---------- */
+const flashBtn = $("#flashBtn"), log = $("#log"), fill = $("#meterFill"), meter = $("#meter"), phone = $("#phone"), esp = $("#espSvg"), steps = $$("#flashSteps li");
+const lines = T.lines;
+let state = "idle";
+steps[0].classList.add("on");
+flashBtn.addEventListener("click", () => {
+  if (state === "idle") {
+    state = "busy"; flashBtn.disabled = true; flashBtn.textContent = T.flashing;
+    phone.classList.add("flashing"); steps[1].classList.add("on"); log.textContent = ""; vib(30);
+    const DUR = reduce ? 600 : 4800, t0 = performance.now(); let li = 0;
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / DUR);
+      fill.style.width = (p * 100) + "%"; meter.setAttribute("aria-valuenow", Math.round(p * 100));
+      while (li < lines.length && p >= li / (lines.length - 1)) { log.textContent += lines[li++] + "\n"; log.scrollTop = 1e6; beep(700 + li * 40, .03); }
+      $("#led2").setAttribute("fill", Math.floor(now / 90) % 2 ? "#ef4444" : "#fff");
+      if (p < 1) requestAnimationFrame(tick);
+      else { phone.classList.remove("flashing"); state = "done"; flashBtn.disabled = false; flashBtn.textContent = T.unplug; $("#led2").setAttribute("fill", "#22c55e");
+        beep(880, .12, "sine"); setTimeout(() => beep(1320, .2, "sine"), 120); vib([30, 50, 30]); }
+    };
+    requestAnimationFrame(tick);
+  } else if (state === "done") {
+    state = "bt"; esp.classList.add("unplug"); phone.classList.add("unplugged"); steps[2].classList.add("on");
+    log.textContent += T.searching;
+    setTimeout(() => { log.textContent += T.connected; log.scrollTop = 1e6; beep(1046, .25, "sine"); confetti(innerWidth * .7, innerHeight * .5, 90); }, 1400);
+    flashBtn.textContent = T.again;
+  } else if (state === "bt") {
+    state = "idle"; esp.classList.remove("unplug"); phone.classList.remove("unplugged"); fill.style.width = 0;
+    steps.forEach((s, i) => s.classList.toggle("on", i === 0)); $("#led2").setAttribute("fill", "#fff");
+    log.textContent = T.ready; flashBtn.textContent = T.flash;
+  }
+});
+
+/* ---------- Uhrzeiten ---------- */
+const fmt = new Intl.DateTimeFormat(T.locale, { hour: "2-digit", minute: "2-digit" });
+const clocks = () => { const t = fmt.format(new Date()); ["#phClock", "#tClock", "#sbClock"].forEach(s => $(s).textContent = t); };
+clocks(); setInterval(clocks, 10000);
+
+/* ---------- Mini-Wandpanel ---------- */
+$$("[data-t]").forEach(t => t.addEventListener("click", () => { t.classList.toggle("on"); beep(t.classList.contains("on") ? 880 : 520, .05); vib(10); }));
+const sb = $("#standby");
+$("#sbTile").addEventListener("click", () => { sb.classList.add("on"); beep(300, .2, "sine"); });
+sb.addEventListener("click", () => { sb.classList.remove("on"); beep(900, .08, "sine"); });
+let batt = 62, charging = true;
+setInterval(() => {
+  batt += charging ? 1 : -1;
+  if (batt >= 80) charging = false; if (batt <= 30) charging = true;
+  $("#battTxt").textContent = batt; $("#battBar").style.width = batt + "%";
+  $("#battState").textContent = charging ? T.charging : T.guard;
+  $("#temp").textContent = (21 + Math.sin(Date.now() / 9000) * .6).toLocaleString(T.locale,{minimumFractionDigits:1,maximumFractionDigits:1}) + "°";
+}, 900);
+
+/* ---------- 3D-Kippen der Karten ---------- */
+if (!reduce && matchMedia("(hover:hover)").matches) $$(".tilt").forEach(c => {
+  c.addEventListener("pointermove", e => {
+    const b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5;
+    c.style.transform = `perspective(800px) rotateY(${x * 14}deg) rotateX(${-y * 14}deg) translateZ(10px)`;
+  });
+  c.addEventListener("pointerleave", () => c.style.transform = "");
+});
+
+/* ---------- Bildergalerie ---------- */
+const lb = $("#lightbox");
+$$("#gallery img").forEach(img => img.addEventListener("click", () => { lb.querySelector("img").src = img.src; lb.querySelector("img").alt = img.alt; lb.showModal(); }));
+lb.addEventListener("click", () => lb.close());
+
+/* ---------- 64-Bit-Check ---------- */
+$$(".abi button").forEach(b => b.addEventListener("click", () => {
+  $$(".abi button").forEach(x => x.className = "");
+  const ok = !!b.dataset.ok; b.className = ok ? "ok" : "no";
+  $("#abiMsg").textContent = ok ? T.abiOk : T.abiNo;
+  ok ? (beep(880, .1, "sine"), confetti(b.getBoundingClientRect().left, b.getBoundingClientRect().top, 40)) : beep(200, .2, "sawtooth", .03);
+}));
+
+/* ---------- „Start“ 3 Sekunden halten ---------- */
+const hold = $("#holdBtn"), holdFill = hold.querySelector(".fill"), holdTxt = $("#holdTxt");
+let ht, hStart;
+const holdLoop = now => {
+  const p = Math.min(1, (now - hStart) / 3000);
+  holdFill.style.transform = `scaleX(${p})`;
+  holdTxt.textContent = p < 1 ? T.holding.replace("{s}", (3 - p * 3).toLocaleString(T.locale,{minimumFractionDigits:1,maximumFractionDigits:1})) : T.started;
+  if (p < 1) { if (Math.random() < .15) beep(400 + p * 600, .03); ht = requestAnimationFrame(holdLoop); }
+  else { vib([40, 60, 40]); beep(1046, .3, "sine"); const b = hold.getBoundingClientRect(); confetti(b.left + b.width / 2, b.top, 180); setTimeout(holdReset, 2600); }
+};
+const holdStart = e => { e.preventDefault(); cancelAnimationFrame(ht); hStart = performance.now(); ht = requestAnimationFrame(holdLoop); };
+const holdReset = () => { cancelAnimationFrame(ht); holdFill.style.transform = "scaleX(0)"; holdTxt.textContent = T.hold; };
+hold.addEventListener("pointerdown", holdStart);
+["pointerup", "pointerleave", "pointercancel"].forEach(ev => hold.addEventListener(ev, () => { if (!holdTxt.textContent.startsWith("🎉")) holdReset(); }));
+hold.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) holdStart(e); });
+hold.addEventListener("keyup", () => { if (!holdTxt.textContent.startsWith("🎉")) holdReset(); });
+$("#dlBtn").addEventListener("click", e => { const b = e.currentTarget.getBoundingClientRect(); confetti(b.left + b.width / 2, b.top, 120); });
+
+/* ---------- Konfetti ---------- */
+const cf = $("#confetti"), cx = cf.getContext("2d");
+let bits = [], running = false;
+function sizeCf() { cf.width = innerWidth; cf.height = innerHeight; }
+sizeCf(); addEventListener("resize", sizeCf);
+function confetti(x, y, n) {
+  if (reduce) return;
+  const cols = ["#18bcf2", "#fbbf24", "#16a34a", "#fca5a5", "#ffffff", "#1f2937"];
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (Math.random() - .5) * 1.8, s = 6 + Math.random() * 10;
+    bits.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: Math.random() * 6, vr: (Math.random() - .5) * .4, w: 8 + Math.random() * 8, h: 5 + Math.random() * 6, c: cols[i % cols.length], life: 1 });
+  }
+  if (!running) { running = true; requestAnimationFrame(drawCf); }
+}
+function drawCf() {
+  cx.clearRect(0, 0, cf.width, cf.height);
+  bits = bits.filter(b => b.life > 0 && b.y < cf.height + 40);
+  for (const b of bits) {
+    b.vy += .35; b.vx *= .99; b.x += b.vx; b.y += b.vy; b.r += b.vr; b.life -= .006;
+    cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.globalAlpha = Math.max(0, b.life);
+    cx.fillStyle = b.c; cx.strokeStyle = "#1f2937"; cx.lineWidth = 1.5;
+    cx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.abs(Math.cos(b.r * 2))); cx.restore();
+  }
+  if (bits.length) requestAnimationFrame(drawCf); else { running = false; cx.clearRect(0, 0, cf.width, cf.height); }
+}
+
+/* ---------- kleines Easter Egg: Konami → alle Sticker tanzen ---------- */
+const k = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"]; let ki = 0;
+addEventListener("keydown", e => { ki = e.key === k[ki] ? ki + 1 : 0; if (ki === k.length) { ki = 0; $$(".sticker").forEach(s => s.style.animation = "jig .3s ease-in-out infinite"); confetti(innerWidth / 2, innerHeight / 2, 300); } });
+})();
