@@ -1,4 +1,4 @@
-import json, os, re, html, sys
+import json, os, re, html, sys, hashlib
 sys.path.insert(0, os.path.dirname(__file__))
 from i18n_de_en import DE, EN
 from i18n_fr_es import FR, ES
@@ -45,13 +45,16 @@ AUTOLANG = """<script>(function(){try{var L=__LCODES__,s=localStorage.getItem("l
 
 AUTOLANG = AUTOLANG.replace("__LCODES__", json.dumps([c for c, _, _ in LANGS if c != "de"]))
 
+_a = os.path.join(OUT, "assets")
+VER = hashlib.sha1(b"".join(open(os.path.join(_a, f), "rb").read() for f in ("style.css", "app.js"))).hexdigest()[:8]
+
 for code, name, d in LANGS:
     b = "" if code == "de" else "../"
     words, plain = h1(d["h1"])
     opts = "".join(f'<option value="{c}" data-href="{b}{"" if c=="de" else c+"/"}"{" selected" if c==code else ""}>{n}</option>' for c, n, _ in LANGS)
     js = dict(d["js"])
     v = dict(d)
-    v.update(lang=code, b=b, site=SITE, path=path_of(code), hreflang=hreflang,
+    v.update(v=VER, lang=code, b=b, site=SITE, path=path_of(code), hreflang=hreflang,
              autolang=AUTOLANG if code == "de" else "", js=json.dumps(js, ensure_ascii=False),
              langopts=opts, h1_words=words, h1_plain=html.escape(plain.replace("<br>", " ")),
              marquee="".join(f"<span>{m}</span>" for m in d["marquee"]),
