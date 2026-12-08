@@ -13,17 +13,27 @@
 <link rel="canonical" href="https://ha-pocket.de/">
 <link rel="alternate" hreflang="de" href="https://ha-pocket.de/">
 <link rel="alternate" hreflang="en" href="https://ha-pocket.de/en/">
+<link rel="alternate" hreflang="uk" href="https://ha-pocket.de/uk/">
 <link rel="alternate" hreflang="fr" href="https://ha-pocket.de/fr/">
 <link rel="alternate" hreflang="es" href="https://ha-pocket.de/es/">
 <link rel="alternate" hreflang="it" href="https://ha-pocket.de/it/">
+<link rel="alternate" hreflang="pt" href="https://ha-pocket.de/pt/">
 <link rel="alternate" hreflang="nl" href="https://ha-pocket.de/nl/">
 <link rel="alternate" hreflang="pl" href="https://ha-pocket.de/pl/">
+<link rel="alternate" hreflang="cs" href="https://ha-pocket.de/cs/">
+<link rel="alternate" hreflang="da" href="https://ha-pocket.de/da/">
+<link rel="alternate" hreflang="sv" href="https://ha-pocket.de/sv/">
+<link rel="alternate" hreflang="nb" href="https://ha-pocket.de/nb/">
+<link rel="alternate" hreflang="fi" href="https://ha-pocket.de/fi/">
+<link rel="alternate" hreflang="is" href="https://ha-pocket.de/is/">
+<link rel="alternate" hreflang="el" href="https://ha-pocket.de/el/">
+<link rel="alternate" hreflang="tr" href="https://ha-pocket.de/tr/">
 <link rel="alternate" hreflang="x-default" href="https://ha-pocket.de/en/">
 <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/comic-neue-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/style.css">
 <script>try{if(localStorage.getItem("standby")==="1")document.documentElement.classList.add("standby")}catch(e){}</script>
-<script>(function(){try{var L=["en","fr","es","it","nl","pl"],s=localStorage.getItem("lang");if(s){if(s!=="de"&&L.indexOf(s)>-1)location.replace(s+"/");return}var n=(navigator.languages||[navigator.language||""]);for(var i=0;i<n.length;i++){var c=(n[i]||"").slice(0,2).toLowerCase();if(c==="de")return;if(L.indexOf(c)>-1){location.replace(c+"/");return}}location.replace("en/")}catch(e){}})();</script>
+<script>(function(){try{var L=["en", "uk", "fr", "es", "it", "pt", "nl", "pl", "cs", "da", "sv", "nb", "fi", "is", "el", "tr"],s=localStorage.getItem("lang");if(s){if(s!=="de"&&L.indexOf(s)>-1)location.replace(s+"/");return}var n=(navigator.languages||[navigator.language||""]);for(var i=0;i<n.length;i++){var c=(n[i]||"").slice(0,2).toLowerCase();if(c==="no"||c==="nn")c="nb";if(c==="de")return;if(L.indexOf(c)>-1){location.replace(c+"/");return}}location.replace("en/")}catch(e){}})();</script>
 <script>window.I18N={"locale": "de-DE", "lines": ["Verbinde über USB-Serial/JTAG …", "Chip: ESP32-C6 (rev v0.1) ✓", "Kein BOOT-Knopf nötig – Reset per USB ✓", "Schreibe Bootloader …", "Schreibe Zigbee-Firmware (esp-coordinator) …", "Erzeuge geheimen Schlüssel für dieses Gerät 🔐", "Schreibe Schlüssel auf den ESP …", "Prüfe Prüfsumme ✓", "Neustart …", "Fertig! Jetzt abziehen ✨"], "flash": "⚡ Flashen", "flashing": "⏳ Flashe …", "unplug": "🔌 Abziehen", "again": "↺ Nochmal", "ready": "ESP32-C6 erkannt an USB-C ✓\nBereit zum Flashen.", "searching": "\nUSB getrennt.\nSuche ESP per Bluetooth …", "connected": "\nVerbunden (verschlüsselt) ✓\nZigbee2MQTT läuft – 0,14 s Schaltzeit 🚀", "charging": "lädt", "guard": "Akkuschutz – Laden aus", "abiOk": "👍 Passt! Dein Gerät ist 64-Bit.", "abiNo": "😕 Leider nicht – HA-Pocket braucht arm64-v8a.", "hold": "▶ „Start“ 3 Sekunden halten", "holding": "Halten … {s} s", "started": "🎉 Home Assistant startet!"};</script>
 </head>
 <body>
@@ -39,7 +49,7 @@
       <a href="#features">Funktionen</a>
       <a href="#tester">Tester</a>
       <label class="sr" for="lang">Sprache</label>
-      <select id="lang" class="langsel"><option value="de" data-href="" selected>Deutsch</option><option value="en" data-href="en/">English</option><option value="fr" data-href="fr/">Français</option><option value="es" data-href="es/">Español</option><option value="it" data-href="it/">Italiano</option><option value="nl" data-href="nl/">Nederlands</option><option value="pl" data-href="pl/">Polski</option></select>
+      <select id="lang" class="langsel"><option value="de" data-href="" selected>Deutsch</option><option value="en" data-href="en/">English</option><option value="uk" data-href="uk/">Українська</option><option value="fr" data-href="fr/">Français</option><option value="es" data-href="es/">Español</option><option value="it" data-href="it/">Italiano</option><option value="pt" data-href="pt/">Português</option><option value="nl" data-href="nl/">Nederlands</option><option value="pl" data-href="pl/">Polski</option><option value="cs" data-href="cs/">Čeština</option><option value="da" data-href="da/">Dansk</option><option value="sv" data-href="sv/">Svenska</option><option value="nb" data-href="nb/">Norsk</option><option value="fi" data-href="fi/">Suomi</option><option value="is" data-href="is/">Íslenska</option><option value="el" data-href="el/">Ελληνικά</option><option value="tr" data-href="tr/">Türkçe</option></select>
       <button class="toggle" id="themeBtn" title="Dunkles Design umschalten" aria-label="Dunkles Design umschalten">🌙</button>
       <a class="btn" href="#los">Download</a>
     </div>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HA-Pocket – Home Assistant som Android-app</title>
+<meta name="description" content="Din gamle mobil eller tablet bliver centralen i dit smarte hjem: den rigtige Home Assistant-server som Android-app – uden root. Zigbee via ESP32-C6, flashet direkte fra appen.">
+<meta name="theme-color" content="#18bcf2">
+<meta property="og:title" content="HA-Pocket – Home Assistant i lommen">
+<meta property="og:description" content="Den rigtige Home Assistant-server som Android-app. Uden root. Med Zigbee via ESP32-C6.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://ha-pocket.de/assets/img/og.png">
+<link rel="canonical" href="https://ha-pocket.de/da/">
+<link rel="alternate" hreflang="de" href="https://ha-pocket.de/">
+<link rel="alternate" hreflang="en" href="https://ha-pocket.de/en/">
+<link rel="alternate" hreflang="uk" href="https://ha-pocket.de/uk/">
+<link rel="alternate" hreflang="fr" href="https://ha-pocket.de/fr/">
+<link rel="alternate" hreflang="es" href="https://ha-pocket.de/es/">
+<link rel="alternate" hreflang="it" href="https://ha-pocket.de/it/">
+<link rel="alternate" hreflang="pt" href="https://ha-pocket.de/pt/">
+<link rel="alternate" hreflang="nl" href="https://ha-pocket.de/nl/">
+<link rel="alternate" hreflang="pl" href="https://ha-pocket.de/pl/">
+<link rel="alternate" hreflang="cs" href="https://ha-pocket.de/cs/">
+<link rel="alternate" hreflang="da" href="https://ha-pocket.de/da/">
+<link rel="alternate" hreflang="sv" href="https://ha-pocket.de/sv/">
+<link rel="alternate" hreflang="nb" href="https://ha-pocket.de/nb/">
+<link rel="alternate" hreflang="fi" href="https://ha-pocket.de/fi/">
+<link rel="alternate" hreflang="is" href="https://ha-pocket.de/is/">
+<link rel="alternate" hreflang="el" href="https://ha-pocket.de/el/">
+<link rel="alternate" hreflang="tr" href="https://ha-pocket.de/tr/">
+<link rel="alternate" hreflang="x-default" href="https://ha-pocket.de/en/">
+<link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/comic-neue-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+<script>try{if(localStorage.getItem("standby")==="1")document.documentElement.classList.add("standby")}catch(e){}</script>
+
+<script>window.I18N={"locale": "da-DK", "lines": ["Forbinder via USB-Serial/JTAG …", "Chip: ESP32-C6 (rev v0.1) ✓", "Ingen BOOT-knap nødvendig – nulstilling via USB ✓", "Skriver bootloader …", "Skriver Zigbee-firmware (esp-coordinator) …", "Laver hemmelig nøgle til denne enhed 🔐", "Skriver nøglen til ESP'en …", "Tjekker kontrolsum ✓", "Genstarter …", "Færdig! Træk den ud nu ✨"], "flash": "⚡ Flash", "flashing": "⏳ Flasher …", "unplug": "🔌 Træk ud", "again": "↺ Igen", "ready": "ESP32-C6 fundet på USB-C ✓\nKlar til at flashe.", "searching": "\nUSB frakoblet.\nSøger efter ESP via Bluetooth …", "connected": "\nForbundet (krypteret) ✓\nZigbee2MQTT kører – 0,14 s svartid 🚀", "charging": "oplader", "guard": "batteribeskyttelse – opladning fra", "abiOk": "👍 Passer! Din enhed er 64-bit.", "abiNo": "😕 Desværre – HA-Pocket kræver arm64-v8a.", "hold": "▶ Hold „Start“ i 3 sekunder", "holding": "Hold … {s} s", "started": "🎉 Home Assistant starter!"};</script>
+</head>
+<body>
+<div class="progress" aria-hidden="true"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<nav id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="../assets/img/logo.svg" alt="" width="44" height="44">HA-Pocket</a>
+    <div class="links">
+      <a href="#zigbee">Zigbee</a>
+      <a href="#live">Prøv</a>
+      <a href="#features">Funktioner</a>
+      <a href="#tester">Testere</a>
+      <label class="sr" for="lang">Sprog</label>
+      <select id="lang" class="langsel"><option value="de" data-href="../">Deutsch</option><option value="en" data-href="../en/">English</option><option value="uk" data-href="../uk/">Українська</option><option value="fr" data-href="../fr/">Français</option><option value="es" data-href="../es/">Español</option><option value="it" data-href="../it/">Italiano</option><option value="pt" data-href="../pt/">Português</option><option value="nl" data-href="../nl/">Nederlands</option><option value="pl" data-href="../pl/">Polski</option><option value="cs" data-href="../cs/">Čeština</option><option value="da" data-href="../da/" selected>Dansk</option><option value="sv" data-href="../sv/">Svenska</option><option value="nb" data-href="../nb/">Norsk</option><option value="fi" data-href="../fi/">Suomi</option><option value="is" data-href="../is/">Íslenska</option><option value="el" data-href="../el/">Ελληνικά</option><option value="tr" data-href="../tr/">Türkçe</option></select>
+      <button class="toggle" id="themeBtn" title="Slå mørk tilstand til/fra" aria-label="Slå mørk tilstand til/fra">🌙</button>
+      <a class="btn" href="#los">Hent</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <canvas id="mesh" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div>
+      <span class="sticker badge-beta">🧪 Åben beta · Testere søges</span>
+      <h1 aria-label="Din gamle mobil bliver centralen i dit smarte hjem."><span class="word" style="animation-delay:0.05s">Din</span>
+        <span class="word" style="animation-delay:0.15s">gamle</span>
+        <span class="word hl" style="animation-delay:0.25s">mobil</span>
+        <span class="word" style="animation-delay:0.35s">bliver</span>
+        <span class="word" style="animation-delay:0.45s">centralen</span>
+        <span class="word" style="animation-delay:0.55s">i</span>
+        <span class="word" style="animation-delay:0.65s">dit</span>
+        <span class="word" style="animation-delay:0.75s">smarte</span>
+        <span class="word hl y" style="animation-delay:0.85s">hjem.</span></h1>
+      <p class="lead">HA-Pocket kører den <b>rigtige Home Assistant-server</b> som en helt almindelig Android-app. Ingen root, ingen ekstra computer, ingen kommandolinje. Og med en ESP32-C6 til et par euro får du Zigbee med i købet.</p>
+      <div class="cta">
+        <div>
+          <a class="btn" href="#los">⬇ Hent APK</a>
+          <small>Gratis · Open source · Android 8+ (64-bit)</small>
+        </div>
+        <div>
+          <a class="btn white" href="https://github.com/DrSilv/HA-Pocket" target="_blank" rel="noopener">★ GitHub</a>
+          <small>&nbsp;</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="mascot-stage" id="stage">
+      <svg id="mascot" viewBox="0 0 320 320" role="img" aria-label="HA-Pockets maskot: en glad tablet, der vinker">
+        <ellipse cx="150" cy="300" rx="110" ry="12" fill="#0b8fbf" opacity=".22"/>
+        <g class="body">
+          <g transform="translate(40 80)">
+            <path d="M190 58 Q220 48 236 18" class="arm" fill="none" stroke="#1f2937" stroke-width="9" stroke-linecap="round"/>
+            <path d="M150 140 L144 200 M70 140 L64 200" stroke="#1f2937" stroke-width="9" stroke-linecap="round"/>
+            <path d="M126 200 h28 M46 200 h28" stroke="#1f2937" stroke-width="9" stroke-linecap="round"/>
+            <rect width="210" height="146" rx="22" fill="#1f2937"/>
+            <rect class="screen" x="13" y="13" width="184" height="120" rx="11" fill="#fff"/>
+            <g id="eyes">
+              <circle cx="72" cy="58" r="12" fill="#1f2937"/><circle cx="138" cy="58" r="12" fill="#1f2937"/>
+              <g id="pupils"><circle cx="76" cy="54" r="3.8" fill="#fff"/><circle cx="142" cy="54" r="3.8" fill="#fff"/></g>
+              <rect class="lids" x="58" y="44" width="28" height="28" rx="14" fill="#fff"/>
+              <rect class="lids" x="124" y="44" width="28" height="28" rx="14" fill="#fff"/>
+            </g>
+            <path id="mouth" d="M70 86 Q105 120 140 86 Z" fill="#1f2937"/>
+            <circle cx="50" cy="84" r="10" fill="#fca5a5" opacity=".75"/><circle cx="160" cy="84" r="10" fill="#fca5a5" opacity=".75"/>
+            <g class="zz" font-family="Comic Neue,sans-serif" font-weight="900" fill="#18bcf2"><text x="160" y="-8" font-size="30">z</text><text x="185" y="-30" font-size="22">z</text></g>
+          </g>
+        </g>
+      </svg>
+      <span class="sticker drag" style="left:2%;top:8%;background:var(--yellow);transform:rotate(-6deg)">Home Assistant</span>
+      <span class="sticker drag" style="right:0;top:2%;transform:rotate(5deg)">Zigbee</span>
+      <span class="sticker drag" style="left:-4%;bottom:14%;background:var(--green);color:#fff;transform:rotate(-3deg)">ESP32-C6</span>
+      <span class="sticker drag" style="right:4%;bottom:8%;background:var(--blue-l);transform:rotate(4deg)">Android</span>
+      <span class="hint">↖ Klistermærkerne kan trækkes · Tryk på maskotten</span>
+    </div>
+  </div>
+</header>
+
+<div class="marquee" aria-hidden="true"><div class="track" id="track"><span>Ingen root</span><span>Ingen Termux</span><span>Ingen Raspberry Pi</span><span>Zigbee via Bluetooth</span><span>Flashet på 12 sekunder</span><span>Kører med skærmen slukket</span><span>Opdateringer med ét tryk</span><span>Ingen dataindsamling</span></div></div>
+
+<section id="zwei">
+  <div class="wrap">
+    <span class="kicker reveal">De to store ting</span>
+    <h2 class="reveal">En server i lommen.<br>En Zigbee-radio til et par euro.</h2>
+    <div class="big2">
+      <article class="card reveal">
+        <span class="num">1</span>
+        <h3>Home Assistant direkte på Android</h3>
+        <ul class="checks">
+          <li><b>Installer appen, hold „Start“, færdig.</b> Den henter det officielle Home Assistant-image og sætter alt op selv – cirka 4–6 minutter.</li>
+          <li><b>Bliver ved:</b> kører som fast tjeneste, også med skærmen slukket, og starter selv efter genstart.</li>
+          <li><b>Opdateringer som altid:</b> tryk på opdateringen i Home Assistant – dine indstillinger bevares.</li>
+        </ul>
+      </article>
+      <article class="card reveal">
+        <span class="num">2</span>
+        <h3>Zigbee med en ESP32-C6</h3>
+        <ul class="checks">
+          <li class="y"><b>Flash direkte fra appen</b> – ingen pc, intet flashprogram, ingen knapper på printet.</li>
+          <li class="y"><b>Intet kabel i drift:</b> ESP'en sidder i en hvilken som helst USB-oplader og taler via Bluetooth.</li>
+          <li class="y"><b>Alt med:</b> Zigbee2MQTT og Mosquitto sættes op automatisk.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="flash" id="zigbee">
+  <div class="wrap flash-grid">
+    <div>
+      <span class="kicker" style="color:inherit;opacity:.8">Prøv – her i browseren</span>
+      <h2>12 sekunder<br>til Zigbee.</h2>
+      <ol class="steps" id="flashSteps">
+        <li><span><b>Tilslut:</b> ESP32-C6 via USB-C til mobilen eller tabletten.</span></li>
+        <li><span><b>Flash:</b> i appen „ESP“, derefter „Flash“. Firmwaren er allerede med.</span></li>
+        <li><span><b>Træk ud:</b> til en hvilken som helst USB-oplader – den forbinder selv via Bluetooth.</span></li>
+      </ol>
+      <div class="facts">
+        <span class="sticker">🔐 AES-256-GCM</span>
+        <span class="sticker">🪪 HMAC-SHA256</span>
+        <span class="sticker">⚡ 0,1–0,2 s svartid</span>
+        <span class="sticker">🧱 5 m gennem en murstensvæg</span>
+      </div>
+    </div>
+    <div class="phone" id="phone">
+      <div class="scr">
+        <div class="bar"><span>HA-Pocket · ESP</span><span id="phClock">12:00</span></div>
+        <div class="esp-row">
+          <div class="cable"></div>
+          <svg id="espSvg" viewBox="-10 -40 120 90" aria-label="ESP32-C6">
+            <path d="M30 -14 a16 16 0 0 1 20 0 M22 -28 a32 32 0 0 1 36 0" fill="none" stroke="#18bcf2" stroke-width="5" stroke-linecap="round"/>
+            <rect x="-6" y="12" width="15" height="18" rx="3" fill="#94a3b8" stroke="#1f2937" stroke-width="3"/>
+            <rect x="8" width="86" height="42" rx="6" fill="#16a34a" stroke="#0b1220" stroke-width="4"/>
+            <rect x="24" y="11" width="24" height="20" rx="3" fill="#1f2937"/>
+            <circle id="led1" cx="66" cy="14" r="4" fill="#fbbf24"/><circle id="led2" cx="78" cy="14" r="4" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="bt-waves" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meter"><i id="meterFill"></i></div>
+        <div class="log" id="log" aria-live="polite">ESP32-C6 fundet på USB-C ✓
+Klar til at flashe.</div>
+        <button class="btn flash-btn" id="flashBtn">⚡ Flash</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="aufbau">
+  <div class="wrap">
+    <span class="kicker reveal">Sådan hænger det sammen</span>
+    <h2 class="reveal">Mobil. Bluetooth. Radio.<br>Færdig.</h2>
+    <svg id="arch" class="reveal" viewBox="0 0 1100 300" role="img" aria-label="Opbygning: mobil med Home Assistant, Zigbee2MQTT og Mosquitto, via Bluetooth til ESP32-C6, via Zigbee til lamper, sensorer og stikkontakter.">
+      <defs><path id="p1" d="M330 150 L520 150"/><path id="p2" d="M680 150 L840 90"/><path id="p3" d="M680 150 L840 150"/><path id="p4" d="M680 150 L840 210"/></defs>
+      <g>
+        <rect class="box" x="30" y="40" width="300" height="220" rx="26" stroke-width="5"/>
+        <text class="lbl" x="180" y="86" text-anchor="middle" font-size="28">📱 Mobil / Tablet</text>
+        <g font-size="19" text-anchor="middle" fill="#1f2937">
+          <rect x="60" y="110" width="240" height="38" rx="10" fill="#fbbf24" stroke="#1f2937" stroke-width="3"/><text x="180" y="136">Home Assistant</text>
+          <rect x="60" y="156" width="240" height="38" rx="10" fill="#e0f6fe" stroke="#1f2937" stroke-width="3"/><text x="180" y="182">Zigbee2MQTT</text>
+          <rect x="60" y="202" width="240" height="38" rx="10" fill="#fff" stroke="#1f2937" stroke-width="3"/><text x="180" y="228">Mosquitto</text>
+        </g>
+      </g>
+      <use href="#p1" class="flowline" stroke="#18bcf2" stroke-width="6" fill="none"/>
+      <text class="lbl" x="425" y="130" text-anchor="middle" font-size="20">Bluetooth 🔐</text>
+      <g transform="translate(520 110)">
+        <rect width="160" height="80" rx="12" fill="#16a34a" stroke="#1f2937" stroke-width="5"/>
+        <rect x="22" y="20" width="44" height="40" rx="5" fill="#1f2937"/>
+        <circle cx="110" cy="30" r="7" fill="#fbbf24"><animate attributeName="opacity" values="1;.2;1" dur="1s" repeatCount="indefinite"/></circle>
+        <text x="80" y="110" text-anchor="middle" font-size="22" class="lbl">ESP32-C6</text>
+      </g>
+      <use href="#p2" class="flowline" stroke="#fbbf24" stroke-width="5" fill="none"/>
+      <use href="#p3" class="flowline" stroke="#fbbf24" stroke-width="5" fill="none"/>
+      <use href="#p4" class="flowline" stroke="#fbbf24" stroke-width="5" fill="none"/>
+      <text class="lbl" x="760" y="70" text-anchor="middle" font-size="18">Zigbee</text>
+      <g font-size="22" text-anchor="start">
+        <rect class="box" x="840" y="64" width="230" height="52" rx="14" stroke-width="4"/><text class="lbl" x="860" y="98">💡 Lamper</text>
+        <rect class="box" x="840" y="124" width="230" height="52" rx="14" stroke-width="4"/><text class="lbl" x="860" y="158">🌡️ Sensorer</text>
+        <rect class="box" x="840" y="184" width="230" height="52" rx="14" stroke-width="4"/><text class="lbl" x="860" y="218">🔌 Stikkontakter</text>
+      </g>
+      <circle r="9" fill="#18bcf2" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#p1"/></animateMotion></circle>
+      <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.3s" begin=".2s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
+      <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.1s" begin=".5s" repeatCount="indefinite"><mpath href="#p3"/></animateMotion></circle>
+      <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.4s" begin=".8s" repeatCount="indefinite"><mpath href="#p4"/></animateMotion></circle>
+    </svg>
+  </div>
+</section>
+
+<section id="live" style="padding-top:2rem">
+  <div class="wrap live">
+    <div>
+      <span class="kicker reveal">Tabletten på væggen</span>
+      <h2 class="reveal">Rør bare.</h2>
+      <p class="reveal">Det her er et lille vægpanel at lege med. Tryk på felterne for at tænde og slukke. „Standby“ gør skærmen sort med et dæmpet ur – et tryk vækker den. Præcis sådan fungerer HA-Pockets <b>vægpaneltilstand</b>: fuld skærm uden bjælker, lysstyrke og dvale styres fra Home Assistant.</p>
+      <p class="reveal">Og <b>batteribeskyttelsen</b> holder batteriet mellem 30 og 80 % – med en smart stikkontakt ved opladeren, uden egne automatiseringer.</p>
+    </div>
+    <div class="tablet reveal">
+      <div class="tscreen" id="tscreen">
+        <header><span>🏠 Hjemme</span><span id="tClock">12:00</span></header>
+        <div class="tile on" data-t><span class="ico">💡</span>Stue</div>
+        <div class="tile" data-t><span class="ico">💡</span>Køkken</div>
+        <div class="tile blue" data-t><span class="ico">🔌</span>Kaffe</div>
+        <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
+        <div class="tile wide" style="cursor:default"><span>🔋 Batteri <span id="battTxt">62</span> % · <span id="battState">oplader</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Batteribeskyttelse: 30 – 80 %</small></div>
+        <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
+        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Tryk for at vække</small></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <span class="kicker reveal">Hvad der ellers er med</span>
+    <h2 class="reveal">Lille. Men proppet.</h2>
+    <div class="feat">
+      <div class="card tilt reveal"><span class="emo">🎙️</span><h3>„Hey Jarvis, …“</h3><p>Stemmeassistent med vækkeord, som enheden selv genkender – uden internet. Svaret kommer fra den AI, du vælger: Gemini, OpenAI, Claude, OpenRouter eller Mistral.</p></div>
+      <div class="card tilt reveal"><span class="emo">🖼️</span><h3>Vægpaneltilstand</h3><p>Fuld skærm uden bjælker. Skærm, lysstyrke og dvale kan styres fra Home Assistant.</p></div>
+      <div class="card tilt reveal"><span class="emo">🧩</span><h3>Egen side i HA</h3><p>Findes automatisk og viser batteri, temperatur, opladning, Zigbee, ledig plads og opdateringer.</p></div>
+      <div class="card tilt reveal"><span class="emo">💾</span><h3>Sikkerhedskopier</h3><p>Via Home Assistant selv – for eksempel til OneDrive. Bare log ind.</p></div>
+      <div class="card tilt reveal"><span class="emo">🛍️</span><h3>Fællesskabets udvidelser</h3><p>Via markedspladsen, der er indbygget i Home Assistant.</p></div>
+      <div class="card tilt reveal"><span class="emo">🙈</span><h3>Ingen dataindsamling</h3><p>HA-Pocket sender intet til os. Det gør denne hjemmeside heller ikke.</p></div>
+    </div>
+
+    <div class="gallery reveal" id="gallery">
+      <figure><img src="../assets/img/page-overview.jpg" alt="Oversigt: batteri, batteritemperatur, ledig plads, Zigbee-radio, skærm og opdateringer." loading="lazy"><figcaption><b>Oversigt</b> – batteri, lager, Zigbee-radio og opdateringer på ét blik.</figcaption></figure>
+      <figure><img src="../assets/img/page-display.jpg" alt="Skærm: dvale med dæmpet ur, dato og tre egne oplysninger." loading="lazy"><figcaption><b>Dvale til vægpanelet</b> – sort og meget mørkt, et tryk vækker.</figcaption></figure>
+      <figure><img src="../assets/img/page-battery.jpg" alt="Batteribeskyttelse: vælg opladerens stikkontakt, oplad fra 30 til 80 procent." loading="lazy"><figcaption><b>Batteribeskyttelse</b> – en smart stikkontakt holder batteriet mellem to grænser.</figcaption></figure>
+      <figure><img src="../assets/img/page-zigbee-mqtt.jpg" alt="Zigbee og MQTT: radio forbundet, MQTT i netværket." loading="lazy"><figcaption><b>Zigbee &amp; MQTT</b> – radiostatus og indbygget MQTT-server.</figcaption></figure>
+    </div>
+    <p style="font-size:.9rem;opacity:.6;margin:0">Billederne viser eksempeldata. Tryk for at forstørre.</p>
+  </div>
+</section>
+<dialog id="lightbox"><img alt=""></dialog>
+
+<section id="geraet" style="padding-top:2rem">
+  <div class="wrap">
+    <span class="kicker reveal">Det skal du bruge</span>
+    <h2 class="reveal">Passer din enhed?</h2>
+    <div class="req">
+      <div class="card reveal"><b>📱 Enhed</b>Android 8 eller nyere, 64-bit (arm64), mindst 3 GB RAM</div>
+      <div class="card reveal"><b>💽 Lager</b>cirka 3 GB ledigt</div>
+      <div class="card reveal"><b>📡 Til Zigbee</b>et ESP32-C6-board med USB-C og en USB-oplader</div>
+      <div class="card reveal"><b>🔌 Helst</b>enheden altid i opladeren</div>
+    </div>
+    <div class="warn reveal">
+      <span class="ico">⚠️</span>
+      <div><b>Kun 64-bit-enheder.</b> Ældre 32-bit-mobiler (mange enheder frem til ca. 2016) understøttes ikke. Tjek fx med appen „CPU-Z“ – hvad står der ved „ABI“?
+        <div class="abi"><button data-ok="1">arm64-v8a</button><button>armeabi-v7a</button><button>x86_64</button></div>
+        <div id="abiMsg" aria-live="polite" style="margin-top:.6rem;font-weight:700"></div>
+      </div>
+    </div>
+    <p class="reveal" style="opacity:.75">Testet på: Motorola moto g05 (Android 15), Redmi Pad 2 (Android 16), ZTE Blade A7 (Android 8.1).</p>
+  </div>
+</section>
+
+<section class="go" id="los">
+  <div class="wrap">
+    <span class="kicker" style="color:inherit">Kom i gang</span>
+    <h2>Tre trin. Ærligt.</h2>
+    <div class="three">
+      <div class="card"><div class="n">1</div><b>Hent APK'en</b> og installer den. Android advarer om en „ukendt app“ – det er normalt, fordi HA-Pocket ikke er i Play Butik.</div>
+      <div class="card"><div class="n">2</div><b>Åbn appen, hold „Start“ i 3 sekunder.</b> Prøv det herunder.</div>
+      <div class="card"><div class="n">3</div><b>Velkomstskærmen</b> guider dig resten af vejen. Efter 4–6 minutter kører Home Assistant.</div>
+    </div>
+    <div class="cta" style="justify-content:center">
+      <button class="btn green hold" id="holdBtn"><span class="fill"></span><span id="holdTxt">▶ Hold „Start“ i 3 sekunder</span></button>
+      <a class="btn" id="dlBtn" href="https://github.com/DrSilv/HA-Pocket/releases/tag/aktuell" target="_blank" rel="noopener">⬇ HA-Pocket.apk</a>
+    </div>
+    <p style="margin-top:2rem"><a href="https://github.com/DrSilv/HA-Pocket/blob/main/docs/GUIDE.en.md" target="_blank" rel="noopener"><b>Grundig vejledning med alle faldgruberne →</b></a></p>
+  </div>
+</section>
+
+<section id="tester">
+  <div class="wrap tester">
+    <div>
+      <span class="kicker reveal">Testere søges</span>
+      <h2 class="reveal">Fortæl os, hvordan det kører hos dig.</h2>
+      <p class="reveal">HA-Pocket er en åben beta. Hos os kører den stabilt – men indtil videre kun på tre enheder. Hver tilbagemelding fra en anden mobil eller tablet hjælper enormt, <b>også hvis alt virkede.</b></p>
+      <div class="brands reveal"><span class="sticker">Samsung</span><span class="sticker">Google Pixel</span><span class="sticker">Xiaomi</span><span class="sticker">Motorola</span><span class="sticker">Huawei / Honor</span><span class="sticker">Oppo / OnePlus</span></div>
+      <p class="reveal">Skriv: enhed og Android-version, hvad der virkede og ikke – og ved problemer de sidste linjer fra appens log.</p>
+      <a class="btn blue reveal" href="https://github.com/DrSilv/HA-Pocket/issues/new" target="_blank" rel="noopener">✍️ Giv feedback</a>
+    </div>
+    <div class="reveal">
+      <h3>Kendte begrænsninger</h3>
+      <details><summary>Ingen add-ons, ingen Supervisor</summary><p>HA-Pocket svarer til „Home Assistant Container“. Det, der ellers ville være add-ons (Zigbee2MQTT, Mosquitto), har appen allerede med.</p></details>
+      <details><summary>Ikke i Play Butik</summary><p>Google tillader ikke teknikken bag (en Linux i appens mappe). Derfor hentes APK'en direkte fra GitHub.</p></details>
+      <details><summary>Ingen USB-Zigbee-sticks</summary><p>Det er det, ESP32-C6 er til – billigere og uden kabel ved mobilen.</p></details>
+      <details><summary>Bluetooth-enheder i HA</summary><p>Home Assistants Bluetooth-integration virker ikke endnu.</p></details>
+      <details><summary>En mobil er ikke en server</summary><p>Batteri, varme og producentens strømbesparelse kræver lidt opmærksomhed – vejledningen viser, hvad der betyder noget.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="#top" style="color:#fff"><img src="../assets/img/logo.svg" alt="" width="40" height="40">HA-Pocket</a>
+      <p class="disc"><b>Uofficielt fællesskabsprojekt.</b> HA-Pocket er ikke tilknyttet, støttet eller gennemgået af Home Assistant, Nabu Casa eller Open Home Foundation. „Home Assistant“ er et varemærke tilhørende sin ejer.</p>
+    </div>
+    <div>
+      <b>Projekt</b>
+      <a href="https://github.com/DrSilv/HA-Pocket" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/DrSilv/HA-Pocket/releases/tag/aktuell" target="_blank" rel="noopener">Download</a>
+      <a href="https://github.com/DrSilv/HA-Pocket/blob/main/ROADMAP.md" target="_blank" rel="noopener">Roadmap</a>
+      <a href="https://github.com/DrSilv/HA-Pocket/issues" target="_blank" rel="noopener">Hjælp &amp; fejl</a>
+    </div>
+    <div>
+      <b>Juridisk</b>
+      <a href="../impressum.html">Udgiver</a>
+      <a href="../en/privacy.html">Privatliv</a>
+      <p class="disc">Apache-licens 2.0 · Firmware MIT<br>Tak til Home Assistant, Zigbee2MQTT, Mosquitto, proot/Termux og esp-coordinator.</p>
+    </div>
+  </div>
+</footer>
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

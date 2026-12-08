@@ -3,11 +3,18 @@ sys.path.insert(0, os.path.dirname(__file__))
 from i18n_de_en import DE, EN
 from i18n_fr_es import FR, ES
 from i18n_it_nl_pl import IT, NL, PL
+from i18n_uk_fi_is import UK, FI, IS
+from i18n_sv_nb_da import SV, NB, DA
+from i18n_el_pt_cs_tr import EL, PT, CS, TR
 
 SITE = os.environ.get("SITE", "https://ha-pocket.de")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public")
-LANGS = [("de", "Deutsch", DE), ("en", "English", EN), ("fr", "Français", FR), ("es", "Español", ES),
-         ("it", "Italiano", IT), ("nl", "Nederlands", NL), ("pl", "Polski", PL)]
+# (Ordner/Kürzel, Name in der Sprache selbst, Texte) – Russisch bewusst nicht
+LANGS = [("de", "Deutsch", DE), ("en", "English", EN), ("uk", "Українська", UK), ("fr", "Français", FR),
+         ("es", "Español", ES), ("it", "Italiano", IT), ("pt", "Português", PT), ("nl", "Nederlands", NL),
+         ("pl", "Polski", PL), ("cs", "Čeština", CS), ("da", "Dansk", DA), ("sv", "Svenska", SV),
+         ("nb", "Norsk", NB), ("fi", "Suomi", FI), ("is", "Íslenska", IS), ("el", "Ελληνικά", EL),
+         ("tr", "Türkçe", TR)]
 tpl = open(os.path.join(os.path.dirname(__file__), "template.html")).read()
 
 for k in DE:
@@ -30,7 +37,9 @@ def h1(s):
 hreflang = "\n".join(f'<link rel="alternate" hreflang="{c}" href="{SITE}{path_of(c)}">' for c, _, _ in LANGS) + \
            f'\n<link rel="alternate" hreflang="x-default" href="{SITE}/en/">'
 
-AUTOLANG = """<script>(function(){try{var L=["en","fr","es","it","nl","pl"],s=localStorage.getItem("lang");if(s){if(s!=="de"&&L.indexOf(s)>-1)location.replace(s+"/");return}var n=(navigator.languages||[navigator.language||""]);for(var i=0;i<n.length;i++){var c=(n[i]||"").slice(0,2).toLowerCase();if(c==="de")return;if(L.indexOf(c)>-1){location.replace(c+"/");return}}location.replace("en/")}catch(e){}})();</script>"""
+AUTOLANG = """<script>(function(){try{var L=__LCODES__,s=localStorage.getItem("lang");if(s){if(s!=="de"&&L.indexOf(s)>-1)location.replace(s+"/");return}var n=(navigator.languages||[navigator.language||""]);for(var i=0;i<n.length;i++){var c=(n[i]||"").slice(0,2).toLowerCase();if(c==="no"||c==="nn")c="nb";if(c==="de")return;if(L.indexOf(c)>-1){location.replace(c+"/");return}}location.replace("en/")}catch(e){}})();</script>"""
+
+AUTOLANG = AUTOLANG.replace("__LCODES__", json.dumps([c for c, _, _ in LANGS if c != "de"]))
 
 for code, name, d in LANGS:
     b = "" if code == "de" else "../"

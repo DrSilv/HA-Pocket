@@ -1,7 +1,8 @@
 # Webseite ha-pocket.de
 
 Die Projekt-Webseite – eine statische Seite ohne Cookies, Tracking oder fremde Server.
-Sprachen: Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Polnisch.
+Sprachen (17): Deutsch, Englisch, Ukrainisch, Französisch, Spanisch, Italienisch, Portugiesisch, Niederländisch, Polnisch, Tschechisch, Dänisch, Schwedisch, Norwegisch, Finnisch, Isländisch, Griechisch, Türkisch. Russisch bewusst nicht.
+Schriften: Comic Neue, ergänzt um Comic Relief für Kyrillisch, Griechisch und erweiterte lateinische Zeichen (beide SIL OFL, Lizenzen in `public/assets/fonts/`).
 
 ## Aufbau
 
