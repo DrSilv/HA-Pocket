@@ -31,6 +31,11 @@ Von der Installation bis zum ersten Zigbee-Gerät. Plane für alles zusammen etw
 > Sollte Play Protect stattdessen blockieren: „Weitere Details“ → „Trotzdem installieren“.
 > Der Quelltext der App liegt offen in diesem Repository.
 
+> **Samsung: Installation bricht ab oder „App wurde nicht installiert“?** Dann blockiert meist der
+> **Auto Blocker** Apps aus fremden Quellen: Einstellungen → Sicherheit und Datenschutz →
+> Auto Blocker → ausschalten, App installieren, danach kannst du ihn wieder einschalten.
+> Hilft das nicht, Play Protect kurz pausieren (Play Store → Profilbild → Play Protect → Zahnrad).
+
 ## 2. Erster Start
 
 1. App öffnen. Der Willkommens-Bildschirm zeigt die wichtigsten Schritte – du findest ihn später

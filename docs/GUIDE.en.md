@@ -26,6 +26,11 @@ The app's buttons are currently labelled in German; this guide uses the German l
 > Just tap **“Scan app”** and wait a moment; the installation then continues. If Play Protect
 > blocks instead: “More details” → “Install anyway”. The app's source code is open in this repository.
 
+> **Samsung: installation fails or “App not installed”?** Usually **Auto Blocker** is stopping apps
+> from unknown sources: Settings → Security and privacy → Auto Blocker → turn it off, install the app,
+> then you can turn it back on. If that does not help, pause Play Protect for a moment
+> (Play Store → profile picture → Play Protect → gear icon).
+
 ## 2. First start
 
 1. Open the app. The welcome screen shows the key steps – you can reopen it any time with **“Hilfe”**.
