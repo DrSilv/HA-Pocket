@@ -230,17 +230,24 @@ Klar til å flashe.</div>
       <p class="reveal">Dette er et lite veggpanel du kan leke med. Trykk på flisene for å slå av og på. «Standby» gjør skjermen svart med en dempet klokke – et trykk vekker den. Akkurat slik fungerer <b>veggpanelmodus</b> i HA-Pocket: fullskjerm uten linjer, lysstyrke og hvilemodus styres fra Home Assistant.</p>
       <p class="reveal">Og <b>batteribeskyttelsen</b> holder batteriet mellom 30 og 80 % – med en smart stikkontakt ved laderen, uten egne automasjoner.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Hjemme</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Stue</div>
-        <div class="tile" data-t><span class="ico">💡</span>Kjøkken</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Kaffe</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Stue</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Kjøkken</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Kaffe</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Batteri <span id="battTxt">62</span> % · <span id="battState">lader</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Batteribeskyttelse: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Trykk for å vekke</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Lite 3D-hus med stue og kjøkken, styrt fra veggpanelet"></div>
+        <small class="house-hint">↔ Dra for å snu · Trykk på et rom for å slå på lyset</small>
       </div>
     </div>
   </div>

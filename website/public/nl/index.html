@@ -232,17 +232,24 @@ Klaar om te flashen.</div>
       <p class="reveal">Dit is een mini-wandpaneel om uit te proberen. Tik op de tegels om te schakelen. „Standby” maakt het scherm zwart met een gedimde klok – tikken maakt het weer wakker. Precies zo werkt de <b>wandpaneelmodus</b> van HA-Pocket: volledig scherm zonder balken, helderheid en standby te bedienen vanuit Home Assistant.</p>
       <p class="reveal">En de <b>accubescherming</b> houdt de accu tussen 30 en 80 % – via een slimme stekker aan de lader, zonder eigen automatisering.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Thuis</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Woonkamer</div>
-        <div class="tile" data-t><span class="ico">💡</span>Keuken</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Koffie</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Woonkamer</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Keuken</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Koffie</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Accu <span id="battTxt">62</span> % · <span id="battState">laadt</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Accubescherming: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Tik om te wekken</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Klein 3D-huis met woonkamer en keuken, bediend via het wandpaneel"></div>
+        <small class="house-hint">↔ Sleep om te draaien · Tik op een kamer om het licht te schakelen</small>
       </div>
     </div>
   </div>

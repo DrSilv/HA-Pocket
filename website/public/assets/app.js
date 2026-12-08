@@ -180,10 +180,121 @@ const clocks = () => { const t = fmt.format(new Date()); ["#phClock", "#tClock",
 clocks(); setInterval(clocks, 10000);
 
 /* ---------- Mini-Wandpanel ---------- */
-$$("[data-t]").forEach(t => t.addEventListener("click", () => { t.classList.toggle("on"); beep(t.classList.contains("on") ? 880 : 520, .05); vib(10); }));
+const house = buildHouse();
+$$("[data-t]").forEach(t => {
+  t.addEventListener("click", () => {
+    t.classList.toggle("on"); beep(t.classList.contains("on") ? 880 : 520, .05); vib(10);
+    house && house.set(t.dataset.room, t.classList.contains("on"));
+  });
+  house && house.set(t.dataset.room, t.classList.contains("on"));
+});
 const sb = $("#standby");
-$("#sbTile").addEventListener("click", () => { sb.classList.add("on"); beep(300, .2, "sine"); });
-sb.addEventListener("click", () => { sb.classList.remove("on"); beep(900, .08, "sine"); });
+$("#sbTile").addEventListener("click", () => { sb.classList.add("on"); house && house.night(true); beep(300, .2, "sine"); });
+sb.addEventListener("click", () => { sb.classList.remove("on"); house && house.night(false); beep(900, .08, "sine"); });
+
+/* ---------- Mini-3D-Haus: reines CSS-3D, gesteuert von den Kacheln ---------- */
+function buildHouse() {
+  const wrap = $("#houseWrap"), host = $("#house");
+  if (!wrap || !host) return null;
+  const scene = document.createElement("div"); scene.className = "scene"; host.appendChild(scene);
+  const el = (parent, cls, css) => { const d = document.createElement("div"); if (cls) d.className = cls; if (css) d.style.cssText = css; parent.appendChild(d); return d; };
+  const group = (parent, cls, x = 0, y = 0, z = 0, extra = "") =>
+    el(parent, "bx " + (cls || ""), `transform:translate3d(${x}px,${y}px,${z}px) ${extra}`);
+  // Quader aus 5 Flächen (ohne Boden), Mittelpunkt bei x/y/z
+  function box(parent, cls, w, h, d, x, y, z) {
+    const g = group(parent, cls, x, y, z);
+    const face = (fw, fh, tr, c) => el(g, "f " + c, `width:${fw}px;height:${fh}px;left:${-fw / 2}px;top:${-fh / 2}px;transform:${tr}`);
+    face(w, h, `translateZ(${d / 2}px)`, "fr");
+    face(w, h, `rotateY(180deg) translateZ(${d / 2}px)`, "bk");
+    face(d, h, `rotateY(90deg) translateZ(${w / 2}px)`, "s");
+    face(d, h, `rotateY(-90deg) translateZ(${w / 2}px)`, "s");
+    face(w, d, `rotateX(90deg) translateZ(${h / 2}px)`, "t");
+    return g;
+  }
+  // flache Fläche (liegend) auf Höhe y
+  const flat = (parent, cls, w, d, x, y, z) => el(parent, cls, `width:${w}px;height:${d}px;left:${-w / 2}px;top:${-d / 2}px;transform:translate3d(${x}px,${y}px,${z}px) rotateX(90deg)`);
+  const upright = (parent, cls, w, h, x, y, z, ry = 0) => el(parent, cls, `width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px;transform:translate3d(${x}px,${y}px,${z}px) rotateY(${ry}deg)`);
+
+  box(scene, "grass", 360, 10, 270, 0, 5, 0);
+  box(scene, "wall", 232, 6, 152, 0, -3, 0);
+  // Wände: hinten, links, rechts, Trennwand, niedrige Brüstung vorne
+  box(scene, "wall", 232, 110, 6, 0, -55, -73);
+  box(scene, "wall", 6, 110, 152, -113, -55, 0);
+  box(scene, "wall", 6, 110, 152, 113, -55, 0);
+  box(scene, "wall", 6, 110, 140, 10, -55, -3);
+  box(scene, "wall", 232, 16, 6, 0, -8, 73);
+
+  const rooms = {};
+  const room = (name, cx, w) => {
+    const r = group(scene, "room " + name); rooms[name] = r;
+    r.dataset.room = name;
+    box(r, "floor", w - 4, 2, 140, cx, -7, -3);
+    flat(r, "glow", w + 30, 150, cx, -9, -3);
+    el(r, "cord", `height:28px;left:${cx - 1}px;top:-110px;transform:translateZ(-3px)`);
+    el(r, "bulb", `left:${cx - 8}px;top:-84px;transform:translateZ(-3px)`);
+    r.wins = [upright(r, "win", 38, 30, cx, -66, -69.5)];
+    return r;
+  };
+  room("living", -51.5, 119);
+  room("kitchen", 61.5, 99);
+  // Fenster außen an den Seiten
+  rooms.living.wins.push(upright(rooms.living, "win", 40, 30, -116.5, -66, -10, -90));
+  rooms.kitchen.wins.push(upright(rooms.kitchen, "win", 40, 30, 116.5, -66, -10, 90));
+  // Möbel
+  box(rooms.living, "sofa", 64, 14, 26, -55, -15, -52);
+  box(rooms.living, "sofa", 64, 26, 7, -55, -21, -66);
+  box(rooms.living, "table", 34, 10, 22, -55, -11, 5);
+  box(rooms.kitchen, "counter", 86, 30, 24, 61, -23, -58);
+  box(rooms.kitchen, "table", 36, 22, 30, 55, -17, 22);
+  // Kaffeemaschine mit Dampf und LED
+  const coffee = group(scene, "coffee"); coffee.dataset.room = "coffee";
+  box(coffee, "machine", 20, 26, 16, 40, -51, -58);
+  el(coffee, "led", `left:${37}px;top:${-54}px;transform:translateZ(${-49.5}px)`);
+  for (let i = 0; i < 3; i++) el(coffee, "steam", `left:${36}px;top:${-72}px;transform:translateZ(-58px)`);
+  // ESP32-C6 im Garten mit Funkringen
+  const zig = group(scene, "zig"); zig.dataset.room = "zigbee";
+  box(zig, "esp", 22, 7, 14, -150, -3.5, 70);
+  const rings = group(zig, "", -150, -1, 70, "rotateX(90deg)");
+  for (let i = 0; i < 3; i++) el(rings, "ring");
+  // schwebendes Dach (zwei Flächen)
+  const roof = group(scene, "roof");
+  const L = Math.hypot(45, 82), a = 90 - Math.atan2(45, 82) * 180 / Math.PI;
+  el(roof, "roofp", `width:252px;height:${L}px;left:-126px;top:${-L / 2}px;transform:translate3d(0,-200px,41px) rotateX(${a}deg)`);
+  el(roof, "roofp", `width:252px;height:${L}px;left:-126px;top:${-L / 2}px;transform:translate3d(0,-200px,-41px) rotateX(${-a}deg)`);
+
+  // Drehen per Ziehen, sanftes Pendeln im Leerlauf
+  let base = -32, drag = null, moved = 0, t0 = performance.now(), lastUser = 0;
+  const fit = () => scene.style.setProperty("--hs", Math.min(1.15, wrap.clientWidth / (wrap.clientWidth < 500 ? 600 : 520)).toFixed(3));
+  fit(); addEventListener("resize", fit);
+  wrap.addEventListener("pointerdown", e => { drag = e.clientX; moved = 0; wrap.setPointerCapture(e.pointerId); });
+  wrap.addEventListener("pointermove", e => { if (drag === null) return; const dx = e.clientX - drag; drag = e.clientX; moved += Math.abs(dx); base += dx * .5; lastUser = performance.now(); });
+  wrap.addEventListener("pointerup", e => {
+    if (drag !== null && moved < 6) {
+      wrap.releasePointerCapture(e.pointerId);
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const r = hit && hit.closest("[data-room]");
+      const tile = r && $(`.tile[data-room="${r.dataset.room}"]`);
+      if (tile) tile.click();
+    }
+    drag = null;
+  });
+  let vis = true; new IntersectionObserver(([en]) => vis = en.isIntersecting).observe(wrap);
+  (function spin(now) {
+    requestAnimationFrame(spin);
+    if (!vis) return;
+    const sway = reduce || now - lastUser < 2500 ? 0 : Math.sin((now - t0) / 2400) * 9;
+    scene.style.setProperty("--ry", (base + sway).toFixed(2) + "deg");
+  })(t0);
+
+  return {
+    set(name, on) {
+      if (name === "living" || name === "kitchen") { rooms[name].classList.toggle("on", on); rooms[name].wins.forEach(w => w.classList.toggle("lit", on)); }
+      if (name === "coffee") coffee.classList.toggle("on", on);
+      if (name === "zigbee") zig.classList.toggle("on", on);
+    },
+    night(on) { wrap.classList.toggle("night", on); }
+  };
+}
 let batt = 62, charging = true;
 setInterval(() => {
   batt += charging ? 1 : -1;

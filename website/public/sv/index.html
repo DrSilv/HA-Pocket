@@ -231,17 +231,24 @@ Redo att flasha.</div>
       <p class="reveal">Det här är en liten väggpanel att leka med. Tryck på rutorna för att tända och släcka. ”Standby” gör skärmen svart med en dämpad klocka – ett tryck väcker den. Precis så fungerar HA-Pockets <b>väggpanelläge</b>: helskärm utan fält, ljusstyrka och viloläge styrs från Home Assistant.</p>
       <p class="reveal">Och <b>batteriskyddet</b> håller batteriet mellan 30 och 80 % – med ett smart uttag vid laddaren, utan egna automationer.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Hemma</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Vardagsrum</div>
-        <div class="tile" data-t><span class="ico">💡</span>Kök</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Kaffe</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Vardagsrum</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Kök</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Kaffe</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Batteri <span id="battTxt">62</span> % · <span id="battState">laddar</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Batteriskydd: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Tryck för att väcka</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Litet 3D-hus med vardagsrum och kök, styrt från väggpanelen"></div>
+        <small class="house-hint">↔ Dra för att vrida · Tryck på ett rum för att tända</small>
       </div>
     </div>
   </div>

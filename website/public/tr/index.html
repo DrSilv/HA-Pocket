@@ -228,17 +228,24 @@ Yüklemeye hazır.</div>
       <p class="reveal">Bu, denemen için küçük bir duvar paneli. Açıp kapatmak için kutulara dokun. "Standby" ekranı soluk bir saatle karartır – bir dokunuş uyandırır. HA-Pocket'ın <b>duvar paneli modu</b> tam olarak böyle çalışır: çubuksuz tam ekran, parlaklık ve bekleme Home Assistant'tan yönetilir.</p>
       <p class="reveal"><b>Pil koruması</b> da pili %30 ile %80 arasında tutar – şarj aletindeki akıllı priz sayesinde, kendi otomasyonun olmadan.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Ev</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Salon</div>
-        <div class="tile" data-t><span class="ico">💡</span>Mutfak</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Kahve</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Salon</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Mutfak</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Kahve</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Pil <span id="battTxt">62</span> % · <span id="battState">şarj oluyor</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Pil koruması: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Uyandırmak için dokun</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Salon ve mutfaklı küçük 3D ev, duvar panelinden kontrol edilir"></div>
+        <small class="house-hint">↔ Döndürmek için sürükle · Işığı yakmak için bir odaya dokun</small>
       </div>
     </div>
   </div>

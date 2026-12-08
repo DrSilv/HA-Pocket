@@ -1,0 +1,20 @@
+# Mini-3D-Haus beim Wandpanel: (Beschreibung für Screenreader, Hinweis unter dem Haus)
+HOUSE = {
+ "de": ("Kleines 3D-Haus mit Wohnzimmer und Küche, gesteuert vom Wandpanel", "↔ Ziehen zum Drehen · Räume antippen schaltet das Licht"),
+ "en": ("Small 3D house with living room and kitchen, controlled by the wall panel", "↔ Drag to rotate · Tap a room to switch its light"),
+ "uk": ("Маленький 3D-будиночок із вітальнею та кухнею, яким керує настінна панель", "↔ Тягни, щоб обертати · Торкнися кімнати, щоб увімкнути світло"),
+ "fr": ("Petite maison 3D avec salon et cuisine, pilotée par le panneau mural", "↔ Fais glisser pour tourner · Touche une pièce pour allumer la lumière"),
+ "es": ("Pequeña casa 3D con salón y cocina, controlada desde el panel de pared", "↔ Arrastra para girar · Toca una habitación para encender la luz"),
+ "it": ("Piccola casa 3D con soggiorno e cucina, comandata dal pannello a parete", "↔ Trascina per ruotare · Tocca una stanza per accendere la luce"),
+ "pt": ("Pequena casa 3D com sala e cozinha, controlada pelo painel de parede", "↔ Arrasta para rodar · Toca numa divisão para acender a luz"),
+ "nl": ("Klein 3D-huis met woonkamer en keuken, bediend via het wandpaneel", "↔ Sleep om te draaien · Tik op een kamer om het licht te schakelen"),
+ "pl": ("Mały domek 3D z salonem i kuchnią, sterowany panelem ściennym", "↔ Przeciągnij, aby obrócić · Dotknij pokoju, aby włączyć światło"),
+ "cs": ("Malý 3D domek s obývákem a kuchyní, ovládaný nástěnným panelem", "↔ Táhni pro otočení · Klepni na místnost a rozsviť"),
+ "da": ("Lille 3D-hus med stue og køkken, styret fra vægpanelet", "↔ Træk for at dreje · Tryk på et rum for at tænde lyset"),
+ "sv": ("Litet 3D-hus med vardagsrum och kök, styrt från väggpanelen", "↔ Dra för att vrida · Tryck på ett rum för att tända"),
+ "nb": ("Lite 3D-hus med stue og kjøkken, styrt fra veggpanelet", "↔ Dra for å snu · Trykk på et rom for å slå på lyset"),
+ "fi": ("Pieni 3D-talo, jossa olohuone ja keittiö, ohjataan seinäpaneelista", "↔ Käännä vetämällä · Napauta huonetta sytyttääksesi valon"),
+ "is": ("Lítið þrívíddarhús með stofu og eldhúsi, stýrt frá veggskjánum", "↔ Dragðu til að snúa · Ýttu á herbergi til að kveikja ljósið"),
+ "el": ("Μικρό τρισδιάστατο σπίτι με σαλόνι και κουζίνα, που ελέγχεται από το πάνελ τοίχου", "↔ Σύρε για περιστροφή · Πάτα ένα δωμάτιο για να ανάψει το φως"),
+ "tr": ("Salon ve mutfaklı küçük 3D ev, duvar panelinden kontrol edilir", "↔ Döndürmek için sürükle · Işığı yakmak için bir odaya dokun"),
+}

@@ -227,17 +227,24 @@ Valmis flashattavaksi.</div>
       <p class="reveal">Tämä on pieni seinäpaneeli kokeiltavaksi. Napauta ruutuja kytkeäksesi. ”Standby” pimentää näytön himmeällä kellolla – napautus herättää. Juuri näin toimii HA-Pocketin <b>seinäpaneelitila</b>: koko näyttö ilman palkkeja, kirkkautta ja lepotilaa ohjataan Home Assistantista.</p>
       <p class="reveal">Ja <b>akunsuojaus</b> pitää akun 30 ja 80 %:n välillä – laturin älypistorasian avulla, ilman omia automaatioita.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Koti</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Olohuone</div>
-        <div class="tile" data-t><span class="ico">💡</span>Keittiö</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Kahvi</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Olohuone</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Keittiö</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Kahvi</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Akku <span id="battTxt">62</span> % · <span id="battState">latautuu</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Akunsuojaus: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Herätä napauttamalla</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Pieni 3D-talo, jossa olohuone ja keittiö, ohjataan seinäpaneelista"></div>
+        <small class="house-hint">↔ Käännä vetämällä · Napauta huonetta sytyttääksesi valon</small>
       </div>
     </div>
   </div>

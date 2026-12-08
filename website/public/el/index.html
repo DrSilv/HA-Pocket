@@ -232,17 +232,24 @@
       <p class="reveal">Αυτό είναι ένα μικρό πάνελ τοίχου για να παίξεις. Πάτα τα πλακίδια για να ανάβουν και να σβήνουν. Το «Standby» κάνει την οθόνη μαύρη με αχνό ρολόι – ένα άγγιγμα την ξυπνά. Ακριβώς έτσι δουλεύει η <b>λειτουργία πάνελ τοίχου</b> του HA-Pocket: πλήρης οθόνη χωρίς μπάρες, φωτεινότητα και αναμονή ελέγχονται από το Home Assistant.</p>
       <p class="reveal">Και η <b>προστασία μπαταρίας</b> κρατά τη μπαταρία μεταξύ 30 και 80 % – με μια έξυπνη πρίζα στον φορτιστή, χωρίς δικούς σου αυτοματισμούς.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Σπίτι</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Σαλόνι</div>
-        <div class="tile" data-t><span class="ico">💡</span>Κουζίνα</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Καφές</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Σαλόνι</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Κουζίνα</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Καφές</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Μπαταρία <span id="battTxt">62</span> % · <span id="battState">φορτίζει</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Προστασία μπαταρίας: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Άγγιξε για αφύπνιση</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Μικρό τρισδιάστατο σπίτι με σαλόνι και κουζίνα, που ελέγχεται από το πάνελ τοίχου"></div>
+        <small class="house-hint">↔ Σύρε για περιστροφή · Πάτα ένα δωμάτιο για να ανάψει το φως</small>
       </div>
     </div>
   </div>

@@ -228,17 +228,24 @@ Tilbúið til forritunar.</div>
       <p class="reveal">Þetta er lítill veggskjár til að prófa. Ýttu á reitina til að kveikja og slökkva. „Standby“ gerir skjáinn svartan með daufri klukku – snerting vekur hann. Nákvæmlega svona virkar <b>veggskjáhamur</b> HA-Pocket: allur skjárinn án stika, birta og biðstaða stýrt úr Home Assistant.</p>
       <p class="reveal">Og <b>rafhlöðuvörnin</b> heldur rafhlöðunni á milli 30 og 80 % – með snjallinnstungu við hleðslutækið, án eigin sjálfvirkni.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Heima</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Stofa</div>
-        <div class="tile" data-t><span class="ico">💡</span>Eldhús</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Kaffi</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Stofa</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Eldhús</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Kaffi</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Rafhlaða <span id="battTxt">62</span> % · <span id="battState">í hleðslu</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Rafhlöðuvörn: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Snertu til að vekja</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Lítið þrívíddarhús með stofu og eldhúsi, stýrt frá veggskjánum"></div>
+        <small class="house-hint">↔ Dragðu til að snúa · Ýttu á herbergi til að kveikja ljósið</small>
       </div>
     </div>
   </div>

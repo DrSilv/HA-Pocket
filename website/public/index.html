@@ -229,17 +229,24 @@ Bereit zum Flashen.</div>
       <p class="reveal">Das ist ein Mini-Wandpanel zum Ausprobieren. Kacheln antippen schaltet. „Standby“ macht den Bildschirm schwarz mit gedimmter Uhr – Antippen weckt ihn wieder. Genau so läuft der <b>Wandpanel-Modus</b> von HA-Pocket: Vollbild ohne Leisten, Helligkeit und Standby aus Home Assistant steuerbar.</p>
       <p class="reveal">Und der <b>Akkuschutz</b> hält den Akku zwischen 30 und 80 % – über eine schaltbare Steckdose am Ladegerät, ganz ohne eigene Automation.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Zuhause</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Wohnzimmer</div>
-        <div class="tile" data-t><span class="ico">💡</span>Küche</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Kaffee</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Wohnzimmer</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Küche</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Kaffee</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Akku <span id="battTxt">62</span> % · <span id="battState">lädt</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Akkuschutz: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Antippen zum Wecken</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Kleines 3D-Haus mit Wohnzimmer und Küche, gesteuert vom Wandpanel"></div>
+        <small class="house-hint">↔ Ziehen zum Drehen · Räume antippen schaltet das Licht</small>
       </div>
     </div>
   </div>

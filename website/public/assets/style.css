@@ -279,3 +279,55 @@ footer .disc{opacity:.7;font-size:.85rem}
   .brand{font-size:1.2rem}
   .brand img{width:36px;height:36px}
 }
+
+/* ---------- Mini-3D-Haus (vom Wandpanel gesteuert) ---------- */
+.panel-col{display:flex;flex-direction:column;gap:2.2rem}
+.house-wrap{position:relative;height:380px;border:var(--b) solid var(--ink);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;
+  --sky1:#bfeafc;--sky2:#fffdf7;--grass:#86d39a;--grass2:#5fbf7a;--wall:#fffdf7;--wall2:#f1ead8;--floor:#e8c9a0;--roof:#18bcf2;--ink3:#1f2937;
+  background:linear-gradient(var(--sky1),var(--sky2));transition:background .8s;cursor:grab;touch-action:pan-y;user-select:none}
+.house-wrap:active{cursor:grabbing}
+.house-wrap.night{--sky1:#0b1226;--sky2:#1c2747;--grass:#2f5f45;--grass2:#244a36;--wall:#9aa3b5;--wall2:#848da0;--floor:#6f6350;--roof:#0b6f93}
+.house-sky .sun,.house-sky .moon{position:absolute;top:22px;right:28px;width:46px;height:46px;border-radius:50%;border:3px solid var(--ink3);transition:transform .8s cubic-bezier(.5,-0.4,.3,1.4),opacity .6s}
+.house-sky .sun{background:var(--yellow);box-shadow:0 0 0 8px rgba(251,191,36,.25)}
+.house-sky .moon{background:#fde68a;box-shadow:inset -12px -4px 0 #f5d36b;transform:translateY(-120px);opacity:0}
+.house-wrap.night .sun{transform:translateY(-120px);opacity:0}
+.house-wrap.night .moon{transform:none;opacity:1}
+.house-wrap.night::before{content:"";position:absolute;inset:0;background:radial-gradient(1.5px 1.5px at 12% 20%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 30% 12%,#fff 50%,transparent),radial-gradient(1px 1px at 55% 25%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 70% 8%,#fff 50%,transparent),radial-gradient(1px 1px at 85% 30%,#fff 50%,transparent),radial-gradient(1px 1px at 20% 35%,#fff 50%,transparent);opacity:.9}
+.house{position:absolute;inset:0;perspective:900px;perspective-origin:50% 30%}
+.house .scene{position:absolute;left:50%;top:66%;transform-style:preserve-3d;transform:rotateX(-33deg) rotateY(var(--ry,-32deg)) scale(calc(var(--hs,1)*.84))}
+.house .bx{position:absolute;transform-style:preserve-3d}
+.house .f{position:absolute;box-shadow:inset 0 0 0 2.5px var(--ink3);background:var(--wall);transition:background .5s,box-shadow .5s}
+.house .grass .f{background:var(--grass2)}.house .grass .t{background:var(--grass)}
+.house .floor .f{background:var(--floor)}
+.house .wall .f{background:var(--wall)}.house .wall .s{background:var(--wall2)}
+.house .roofp{position:absolute;background:repeating-linear-gradient(0deg,var(--roof) 0 14px,#0b8fbf 14px 17px);box-shadow:inset 0 0 0 3px var(--ink3);transition:background .6s;backface-visibility:visible}
+.house .roof{transform-style:preserve-3d;animation:roofFloat 4s ease-in-out infinite}
+@keyframes roofFloat{50%{transform:translateY(-8px)}}
+.house .sofa .f{background:#18bcf2}.house .counter .f{background:#fff}.house .counter .t{background:#cbd5e1}
+.house .table .f{background:#c08a54}.house .machine .f{background:#1f2937;box-shadow:inset 0 0 0 2px #000}
+.house .esp .f{background:#16a34a}
+.house .win{position:absolute;background:#bfeafc;box-shadow:inset 0 0 0 2.5px var(--ink3);transition:background .5s,box-shadow .5s}
+.house-wrap.night .win{background:#1c2747}
+.house .glow{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(253,224,71,.85),rgba(253,224,71,0) 70%);opacity:0;transition:opacity .5s;pointer-events:none}
+.house .bulb{position:absolute;width:16px;height:16px;border-radius:50%;background:#e5e7eb;border:2.5px solid var(--ink3);transition:background .3s,box-shadow .3s}
+.house .cord{position:absolute;width:2px;background:var(--ink3)}
+.house .room.on .glow{opacity:1}
+.house .room.on .bulb{background:#fde047;box-shadow:0 0 18px 6px rgba(253,224,71,.8)}
+.house .room.on .floor .f{background:#f6d58e}
+.house-wrap.night .room.on .floor .f{background:#e9c46a}
+.house .win.lit{background:#fde047!important;box-shadow:inset 0 0 0 2.5px var(--ink3),0 0 22px 6px rgba(253,224,71,.7)}
+.house .steam{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid var(--ink3);opacity:0}
+.house .coffee.on .steam{animation:steam 1.6s ease-out infinite}
+.house .coffee.on .steam:nth-child(2){animation-delay:.5s}.house .coffee.on .steam:nth-child(3){animation-delay:1s}
+@keyframes steam{0%{opacity:0;transform:translate(0,0) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(6px,-34px) scale(1.4)}}
+.house .led{position:absolute;width:5px;height:5px;border-radius:50%;background:#475569}
+.house .coffee.on .led{background:#ef4444;box-shadow:0 0 6px #ef4444}
+.house .ring{position:absolute;width:30px;height:30px;margin:-15px;border:3px solid var(--blue);border-radius:50%;opacity:0}
+.house .zig.on .ring{animation:ring2 1.8s ease-out infinite}
+.house .zig.on .ring:nth-child(2){animation-delay:.6s}.house .zig.on .ring:nth-child(3){animation-delay:1.2s}
+@keyframes ring2{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(3.2)}}
+.house .hit{position:absolute;cursor:pointer}
+.house-hint{position:absolute;left:12px;right:auto;bottom:10px;text-align:left;background:rgba(255,255,255,.75);border-radius:10px;padding:2px 8px;max-width:calc(100% - 24px);font-size:.85rem;color:var(--ink3);opacity:.75;pointer-events:none}
+.house-wrap.night .house-hint{color:#e5e7eb;background:rgba(15,23,42,.6)}
+@media (max-width:600px){.house-wrap{height:280px}}
+@media (max-width:600px){.tscreen{aspect-ratio:auto;grid-template-rows:auto;grid-auto-rows:minmax(78px,auto)}.tile{font-size:.8rem}.house .scene{top:70%}}

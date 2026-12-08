@@ -230,17 +230,24 @@ Ready to flash.</div>
       <p class="reveal">This is a mini wall panel to play with. Tap the tiles to switch. “Standby” turns the screen black with a dimmed clock – tap to wake it up. That's exactly how HA-Pocket's <b>wall panel mode</b> works: full screen without bars, brightness and standby controllable from Home Assistant.</p>
       <p class="reveal">And <b>battery protection</b> keeps the battery between 30 and 80 % – using a smart plug on the charger, no automation needed.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Home</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Living room</div>
-        <div class="tile" data-t><span class="ico">💡</span>Kitchen</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Coffee</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Living room</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Kitchen</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Coffee</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Battery <span id="battTxt">62</span> % · <span id="battState">charging</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Battery protection: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Tap to wake</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Small 3D house with living room and kitchen, controlled by the wall panel"></div>
+        <small class="house-hint">↔ Drag to rotate · Tap a room to switch its light</small>
       </div>
     </div>
   </div>

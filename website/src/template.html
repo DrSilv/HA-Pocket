@@ -205,17 +205,24 @@
       <p class="reveal">{{lv_p1}}</p>
       <p class="reveal">{{lv_p2}}</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 {{t_home}}</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>{{t_living}}</div>
-        <div class="tile" data-t><span class="ico">💡</span>{{t_kitchen}}</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>{{t_coffee}}</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>{{t_living}}</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>{{t_kitchen}}</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>{{t_coffee}}</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 {{t_batt}} <span id="battTxt">62</span> % · <span id="battState">{{t_charging}}</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>{{t_guard}}: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>{{t_wake}}</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="{{house_label}}"></div>
+        <small class="house-hint">{{house_hint}}</small>
       </div>
     </div>
   </div>

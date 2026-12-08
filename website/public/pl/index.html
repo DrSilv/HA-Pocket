@@ -230,17 +230,24 @@ Gotowe do wgrania.</div>
       <p class="reveal">To mini panel ścienny do wypróbowania. Dotknij kafelków, żeby przełączać. „Standby” wygasza ekran do czerni z przyciemnionym zegarem – dotknięcie go budzi. Dokładnie tak działa <b>tryb panelu ściennego</b> HA-Pocket: pełny ekran bez pasków, jasność i uśpienie sterowane z Home Assistant.</p>
       <p class="reveal">A <b>ochrona baterii</b> utrzymuje ją między 30 a 80 % – za pomocą inteligentnego gniazdka przy ładowarce, bez własnej automatyzacji.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Dom</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Salon</div>
-        <div class="tile" data-t><span class="ico">💡</span>Kuchnia</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Kawa</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Salon</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Kuchnia</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Kawa</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Bateria <span id="battTxt">62</span> % · <span id="battState">ładuje</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Ochrona baterii: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Dotknij, aby obudzić</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Mały domek 3D z salonem i kuchnią, sterowany panelem ściennym"></div>
+        <small class="house-hint">↔ Przeciągnij, aby obrócić · Dotknij pokoju, aby włączyć światło</small>
       </div>
     </div>
   </div>

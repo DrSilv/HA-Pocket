@@ -229,17 +229,24 @@
       <p class="reveal">Це міні-панель для експериментів. Торкайся плиток, щоб перемикати. «Standby» робить екран чорним із приглушеним годинником – дотик його будить. Саме так працює <b>режим настінної панелі</b> HA-Pocket: повний екран без панелей, яскравість і сон керуються з Home Assistant.</p>
       <p class="reveal">А <b>захист батареї</b> тримає заряд між 30 і 80 % – через розумну розетку біля зарядного, без власних автоматизацій.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Дім</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Вітальня</div>
-        <div class="tile" data-t><span class="ico">💡</span>Кухня</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Кава</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Вітальня</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Кухня</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Кава</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Батарея <span id="battTxt">62</span> % · <span id="battState">заряджається</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Захист батареї: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Торкнися, щоб розбудити</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Маленький 3D-будиночок із вітальнею та кухнею, яким керує настінна панель"></div>
+        <small class="house-hint">↔ Тягни, щоб обертати · Торкнися кімнати, щоб увімкнути світло</small>
       </div>
     </div>
   </div>

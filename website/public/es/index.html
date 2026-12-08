@@ -234,17 +234,24 @@ Listo para flashear.</div>
       <p class="reveal">Esto es un mini panel de pared para probar. Toca los mosaicos para encender o apagar. «Standby» pone la pantalla en negro con un reloj atenuado – un toque la despierta. Así funciona el <b>modo panel de pared</b> de HA-Pocket: pantalla completa sin barras, brillo y reposo controlables desde Home Assistant.</p>
       <p class="reveal">Y la <b>protección de batería</b> la mantiene entre el 30 y el 80 % – con un enchufe inteligente en el cargador, sin automatizaciones propias.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Casa</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Salón</div>
-        <div class="tile" data-t><span class="ico">💡</span>Cocina</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Café</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Salón</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Cocina</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Café</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Batería <span id="battTxt">62</span> % · <span id="battState">cargando</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Protección de batería: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Toca para despertar</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Pequeña casa 3D con salón y cocina, controlada desde el panel de pared"></div>
+        <small class="house-hint">↔ Arrastra para girar · Toca una habitación para encender la luz</small>
       </div>
     </div>
   </div>

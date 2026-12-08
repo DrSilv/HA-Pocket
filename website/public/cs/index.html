@@ -230,17 +230,24 @@ Připraveno k nahrání.</div>
       <p class="reveal">Tohle je malý nástěnný panel na hraní. Klepnutím na dlaždice zapínáš a vypínáš. „Standby“ udělá displej černý s ztlumenými hodinami – klepnutí ho probudí. Přesně tak funguje <b>režim nástěnného panelu</b> v HA-Pocket: celá obrazovka bez lišt, jas a spánek ovládané z Home Assistantu.</p>
       <p class="reveal">A <b>ochrana baterie</b> drží baterii mezi 30 a 80 % – pomocí chytré zásuvky u nabíječky, bez vlastních automatizací.</p>
     </div>
+    <div class="panel-col">
     <div class="tablet reveal">
       <div class="tscreen" id="tscreen">
         <header><span>🏠 Domov</span><span id="tClock">12:00</span></header>
-        <div class="tile on" data-t><span class="ico">💡</span>Obývák</div>
-        <div class="tile" data-t><span class="ico">💡</span>Kuchyně</div>
-        <div class="tile blue" data-t><span class="ico">🔌</span>Káva</div>
+        <div class="tile on" data-t data-room="living"><span class="ico">💡</span>Obývák</div>
+        <div class="tile" data-t data-room="kitchen"><span class="ico">💡</span>Kuchyně</div>
+        <div class="tile blue" data-t data-room="coffee"><span class="ico">🔌</span>Káva</div>
         <div class="tile" id="sbTile"><span class="ico">🌙</span>Standby</div>
         <div class="tile wide" style="cursor:default"><span>🔋 Baterie <span id="battTxt">62</span> % · <span id="battState">nabíjí se</span></span><div class="batt"><i id="battBar" style="width:62%"></i></div><small>Ochrana baterie: 30 – 80 %</small></div>
         <div class="tile" style="cursor:default"><span class="ico">🌡️</span><span class="val" id="temp">21°</span></div>
-        <div class="tile blue on" data-t><span class="ico">📡</span>Zigbee</div>
+        <div class="tile blue on" data-t data-room="zigbee"><span class="ico">📡</span>Zigbee</div>
         <div class="standby-layer" id="standby"><div><div class="clock" id="sbClock">12:00</div><small>Klepni pro probuzení</small></div></div>
+      </div>
+    </div>
+      <div class="house-wrap reveal" id="houseWrap">
+        <div class="house-sky" aria-hidden="true"><span class="sun"></span><span class="moon"></span></div>
+        <div class="house" id="house" role="img" aria-label="Malý 3D domek s obývákem a kuchyní, ovládaný nástěnným panelem"></div>
+        <small class="house-hint">↔ Táhni pro otočení · Klepni na místnost a rozsviť</small>
       </div>
     </div>
   </div>
