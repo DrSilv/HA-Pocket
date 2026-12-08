@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/img/banner.svg" alt="HA-Pocket – Home Assistant, Zigbee, ESP32-C6, Android" width="100%"></p>
 
-<p align="center"><a href="README.md">Deutsch</a> · <b>English</b></p>
+<p align="center"><a href="README.md">Deutsch</a> · <b>English</b> · 🌐 <a href="https://ha-pocket.de/en/">ha-pocket.de</a></p>
 
 # HA-Pocket
 
