@@ -47,13 +47,12 @@ P1 = zuerst, P5 = irgendwann. Nummern siehe Liste darunter.
 | **P1** | 3 ESPHome Builder · 8 Fernzugriff als Schalter · 16 Firmware-Version/Verschlüsselungstest · 17 C6-Update per Bluetooth · 23 kleinere HA-Updates · 24 weniger Schreiben · 25 „Backup jetzt“ + Backup vor Update · 26 Cloud-Backup in der Erweiterung · 27 Reparatur-Hinweise · 29 App auf Englisch · 30 echte Screenshots · 33 Play Protect / Entwickler-Registrierung |
 | **P2** | 1 Grundgerüst Erweiterungen · 5 Datei-Editor · 14 Zigbee-Kanal vorschlagen · 15 Ausreißer 6–7 s · 19 Add-on-Ersatzliste · 34 Code aufräumen |
 | **P2–3** | 2 Terminal & SSH · 6 Matter Server |
-| **P3** | 7 E-Paper-Bilder · 13 Thread-Funk · 18 Umzugs-Assistent · 28 Hersteller-Anleitungen · 35 zweiter ESP als Bluetooth-Proxy |
+| **P3** | 7 E-Paper-Bilder · 13 Thread-Funk · 18 Umzugs-Assistent · 28 Hersteller-Anleitungen · 31 feste Versionen + Obtainium + IzzyOnDroid · 35 zweiter ESP als Bluetooth-Proxy |
 | **P4** | 10 USB-Zigbee-Sticks · 20 Z2M-Netz übernehmen (hängt an 10) |
-| **P5** | 21 ZHA-Hilfe · 32 F-Droid |
+| **P5** | 4 Node-RED · 21 ZHA-Hilfe · 32 F-Droid |
 | zurückgestellt | 11 C6 als Bluetooth-Proxy (Nutzer befürchtet Probleme mit Zigbee) |
 | gestrichen | 9 Datenbanken/Grafana · 12 Handy-Bluetooth als Proxy |
 | erledigt | 22 Leffi-Umzug |
-| noch zu klären | 4 Node-RED · 31 Versionen/Obtainium/IzzyOnDroid |
 
 **Zu 31:** IzzyOnDroid nimmt Apps mit eingebautem Selbst-Updater (REQUEST_INSTALL_PACKAGES, `AppUpdater.kt`)
 nur, wenn das Update in der App standardmäßig aus ist und erst eingeschaltet werden muss.
@@ -73,7 +72,7 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
 2. 🟢 **[P2–3]** Terminal & SSH: dropbear auf Port 2222, Anmeldung per Schlüssel
 3. 🟢 **[P1]** ESPHome Device Builder: Oberfläche (Port 6052), OTA-Update, Kompilieren auf dem Handy testen,
    Flashen per USB über die App wie beim C6
-4. 🟢 **[offen – Erklärung gegeben]** Node-RED
+4. 🟢 **[P5]** Node-RED
 5. 🟢 **[P2]** Datei-Editor / VS Code (code-server)
 6. 🟡 **[P2–3]** Matter Server (python-matter-server); zuerst testen, ob Thread-Geräte über vorhandene
    Border-Router erreichbar sind (IPv6-Routen unter Android)
@@ -113,7 +112,7 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
 28. 🟢 **[P3]** Anleitungen je Hersteller gegen Stromsparfunktionen (Samsung, Huawei, Xiaomi, …)
 29. 🟢 **[P1]** App-Knöpfe auf Englisch
 30. 🟢 **[P1]** Echte Screenshots für GitHub und Webseite
-31. 🟢 **[offen – Hinweis Selbst-Updater beachten]** Feste Versionen mit Änderungsliste, Anleitung für Obtainium, IzzyOnDroid einreichen
+31. 🟢 **[P3 – Ziel: IzzyOnDroid; Selbst-Updater dafür standardmäßig aus]** Feste Versionen mit Änderungsliste, Anleitung für Obtainium, IzzyOnDroid einreichen
 32. 🟡 **[P5]** proot aus dem Quelltext bauen (für F-Droid)
 33. 🟡 **[P1 – Google-Entwicklerkonto (25 €) ist vorhanden]** Play-Protect-Scan bei jedem Update: Entwickler-Registrierung bei Google prüfen
 34. 🟢 **[P2]** Aufräumen im Code: doppelter USB-Code, doppelte Prozess-Suche, psched-Ersatzdatei,
