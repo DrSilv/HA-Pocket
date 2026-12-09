@@ -38,54 +38,78 @@ Die offenen Punkte sind durchnummeriert, damit man sich darauf beziehen kann (�
 
 ### Offen
 
+### Prioritäten (vom Nutzer, 09.12.2026)
+
+P1 = zuerst, P5 = irgendwann. Nummern siehe Liste darunter.
+
+| Prio | Punkte |
+|---|---|
+| **P1** | 16 Firmware-Version/Verschlüsselungstest · 17 C6-Update per Bluetooth · 23 kleinere HA-Updates · 24 weniger Schreiben · 25 „Backup jetzt“ + Backup vor Update · 26 Cloud-Backup in der Erweiterung · 27 Reparatur-Hinweise · 29 App auf Englisch · 30 echte Screenshots · 33 Play Protect / Entwickler-Registrierung |
+| **P2** | 14 Zigbee-Kanal vorschlagen · 15 Ausreißer 6–7 s · 19 Add-on-Ersatzliste · 34 Code aufräumen |
+| **P3** | 13 Thread-Funk · 18 Umzugs-Assistent · 28 Hersteller-Anleitungen |
+| **P4** | 10 USB-Zigbee-Sticks · 20 Z2M-Netz übernehmen (hängt an 10) |
+| **P5** | 21 ZHA-Hilfe |
+| zurückgestellt | 11 C6 als Bluetooth-Proxy (Nutzer befürchtet Probleme mit Zigbee) |
+| erledigt | 22 Leffi-Umzug |
+| noch zu klären | 1–7 (Erweiterungen), 8 Fernzugriff einfacher, 9 Datenbanken, 12 Handy-Bluetooth-Proxy, 31 Versionen/Obtainium/IzzyOnDroid, 32 F-Droid |
+
+**Stand zu 16:** Die App kennt die Firmware-Version (`EspFlasher.FW_VERSION`) und es gibt einen
+Verschlüsselungstest auf App-Seite (`LinkCryptoTest.kt`). Es fehlt: Der C6 meldet seine Version
+selbst über Bluetooth (damit die App weiß, ob ein Update nötig ist) und ein Test, der den
+Firmware-Code gegen die App prüft.
+
+**Zu 26:** OneDrive-Backup geht bereits über HA selbst (Einstellungen → System → Backups). Gewünscht:
+dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne Speicherort außer Haus.
+
+
 **A. Pocket-Erweiterungen statt Add-ons**
-1. 🟢 Grundgerüst: Liste in der App mit Installieren / Start / Stopp / Update / Protokoll, je
+1. 🟢 **[noch keine Prio]** Grundgerüst: Liste in der App mit Installieren / Start / Stopp / Update / Protokoll, je
    Erweiterung ein Schalter und ein Update-Eintrag in HA, Arbeitsspeicher-Anzeige
-2. 🟢 Terminal & SSH: dropbear auf Port 2222, Anmeldung per Schlüssel
-3. 🟢 ESPHome Device Builder: Oberfläche (Port 6052), OTA-Update, Kompilieren auf dem Handy testen,
+2. 🟢 **[noch keine Prio]** Terminal & SSH: dropbear auf Port 2222, Anmeldung per Schlüssel
+3. 🟢 **[noch keine Prio]** ESPHome Device Builder: Oberfläche (Port 6052), OTA-Update, Kompilieren auf dem Handy testen,
    Flashen per USB über die App wie beim C6
-4. 🟢 Node-RED
-5. 🟢 Datei-Editor / VS Code (code-server)
-6. 🟡 Matter Server (python-matter-server); zuerst testen, ob Thread-Geräte über vorhandene
+4. 🟢 **[noch keine Prio]** Node-RED
+5. 🟢 **[noch keine Prio]** Datei-Editor / VS Code (code-server)
+6. 🟡 **[noch keine Prio]** Matter Server (python-matter-server); zuerst testen, ob Thread-Geräte über vorhandene
    Border-Router erreichbar sind (IPv6-Routen unter Android)
-7. 🟡 Dashboard-Bilder für E-Paper (TRMNL, Kindle) über die WebView der App
-8. 🟢 Fernzugriff: Anleitung für Home Assistant Cloud und Tailscale; optional Cloudflare-Tunnel
-9. 🟡 MariaDB / InfluxDB / Grafana (nur für große Geräte)
+7. 🟡 **[noch keine Prio]** Dashboard-Bilder für E-Paper (TRMNL, Kindle) über die WebView der App
+8. 🟢 **[offen – einfacher lösen (Schalter in der App?)]** Fernzugriff: Anleitung für Home Assistant Cloud und Tailscale; optional Cloudflare-Tunnel
+9. 🟡 **[offen – Erklärung gegeben, Vorschlag streichen]** MariaDB / InfluxDB / Grafana (nur für große Geräte)
 
 **B. Funk und Hardware**
-10. 🟢 USB-Zigbee-Sticks per OTG (ZBT-1/SkyConnect, Sonoff ZBDongle-E/-P), inkl. Übernahme
+10. 🟢 **[P4]** USB-Zigbee-Sticks per OTG (ZBT-1/SkyConnect, Sonoff ZBDongle-E/-P), inkl. Übernahme
     bestehender Netze per Koordinator-Backup
-11. 🟡 ESP32-C6 als Bluetooth-Proxy neben Zigbee
-12. 🟡 Handy-Bluetooth als Bluetooth-Proxy (ESPHome Native API), z. B. für die Dieselheizung im Camper
-13. 🟡 Zweiter C6 als Thread-Funk (OpenThread-Border-Router), wenn Matter läuft
-14. 🟢 Zigbee-Kanal anhand der WLANs der Umgebung vorschlagen + Warnung bei starkem WLAN auf dem
+11. 🟡 **[zurückgestellt (Nutzer befürchtet Probleme)]** ESP32-C6 als Bluetooth-Proxy neben Zigbee
+12. 🟡 **[offen – Machbarkeit klären]** Handy-Bluetooth als Bluetooth-Proxy (ESPHome Native API), z. B. für die Dieselheizung im Camper
+13. 🟡 **[P3]** Zweiter C6 als Thread-Funk (OpenThread-Border-Router), wenn Matter läuft
+14. 🟢 **[P2]** Zigbee-Kanal anhand der WLANs der Umgebung vorschlagen + Warnung bei starkem WLAN auf dem
     Zigbee-Kanal (aktuell fest Kanal 25)
-15. 🟡 Einzelne Ausreißer von 6–7 s beim Schalten untersuchen; Funk-Abstimmung BLE/Zigbee
-16. 🟡 Firmware: eigene Versionskennung, gemeinsamer Verschlüsselungs-Test Firmware ↔ App
-17. 🟡 C6-Firmware-Update über Bluetooth statt Kabel
+15. 🟡 **[P2]** Einzelne Ausreißer von 6–7 s beim Schalten untersuchen; Funk-Abstimmung BLE/Zigbee
+16. 🟡 **[P1 (zur Hälfte da, s. u.)]** Firmware: eigene Versionskennung, gemeinsamer Verschlüsselungs-Test Firmware ↔ App
+17. 🟡 **[P1]** C6-Firmware-Update über Bluetooth statt Kabel
 
 **C. Umzug eines bestehenden Home Assistant**
-18. 🟢 Umzugs-Assistent: HA-Backup von Green/Pi einspielen, vorher Speicher und RAM prüfen
-19. 🟢 Liste „Diese Add-ons hattest du – das ist der Ersatz in HA-Pocket“
-20. 🟡 Zigbee2MQTT-Netz übernehmen (nur mit gleichem Funkchip-Typ, siehe 10)
-21. 🟢 Hilfe für ZHA-Nutzer: Automationen mit `zha_event` auflisten und auf Zigbee2MQTT umschreiben
+18. 🟢 **[P3]** Umzugs-Assistent: HA-Backup von Green/Pi einspielen, vorher Speicher und RAM prüfen
+19. 🟢 **[P2]** Liste „Diese Add-ons hattest du – das ist der Ersatz in HA-Pocket“
+20. 🟡 **[mit 10 (P4)]** Zigbee2MQTT-Netz übernehmen (nur mit gleichem Funkchip-Typ, siehe 10)
+21. 🟢 **[P5]** Hilfe für ZHA-Nutzer: Automationen mit `zha_event` auflisten und auf Zigbee2MQTT umschreiben
     (ZHA kennt ZBOSS/ESP32-C6 nicht)
-22. 🟡 Leffi-Umzug: Pi → Lenovo-Tablet (Arbeitsauftrag vom 01.12.)
+22. ~~Leffi-Umzug: Pi → Lenovo-Tablet (Arbeitsauftrag vom 01.12.)~~ **[erledigt]**
 
 **D. App und Betrieb**
-23. 🟢 HA-Updates: nur geänderte Schichten laden statt jedes Mal ~660 MB
-24. 🟢 Weniger Schreiben, Teil 2: Recorder `commit_interval` anbieten, harmlose Meldungen ausblenden
-25. 🟢 Knopf „Backup jetzt“ und automatisch Backup vor jedem Update
-26. 🟢 Cloud-Backup mit wenigen Fingertipps (OneDrive), Warnung wenn kein Speicherort außerhalb
+23. 🟢 **[P1]** HA-Updates: nur geänderte Schichten laden statt jedes Mal ~660 MB
+24. 🟢 **[P1]** Weniger Schreiben, Teil 2: Recorder `commit_interval` anbieten, harmlose Meldungen ausblenden
+25. 🟢 **[P1]** Knopf „Backup jetzt“ und automatisch Backup vor jedem Update
+26. 🟢 **[P1 – Cloud-Backup geht in HA schon, fehlt in der Erweiterung]** Cloud-Backup mit wenigen Fingertipps (OneDrive), Warnung wenn kein Speicherort außerhalb
     des Handys, Anmelde-Popups in der App reparieren
-27. 🟢 Reparatur-Hinweise in HA (WLAN auf dem Zigbee-Kanal, Akku-Optimierung aktiv, ESP getrennt)
-28. 🟢 Anleitungen je Hersteller gegen Stromsparfunktionen (Samsung, Huawei, Xiaomi, …)
-29. 🟢 App-Knöpfe auf Englisch
-30. 🟢 Echte Screenshots für GitHub und Webseite
-31. 🟢 Feste Versionen mit Änderungsliste, Anleitung für Obtainium, IzzyOnDroid einreichen
-32. 🟡 proot aus dem Quelltext bauen (für F-Droid)
-33. 🟡 Play-Protect-Scan bei jedem Update: Entwickler-Registrierung bei Google prüfen
-34. 🟢 Aufräumen im Code: doppelter USB-Code, doppelte Prozess-Suche, psched-Ersatzdatei,
+27. 🟢 **[P1]** Reparatur-Hinweise in HA (WLAN auf dem Zigbee-Kanal, Akku-Optimierung aktiv, ESP getrennt)
+28. 🟢 **[P3]** Anleitungen je Hersteller gegen Stromsparfunktionen (Samsung, Huawei, Xiaomi, …)
+29. 🟢 **[P1]** App-Knöpfe auf Englisch
+30. 🟢 **[P1]** Echte Screenshots für GitHub und Webseite
+31. 🟢 **[offen – Erklärung gegeben]** Feste Versionen mit Änderungsliste, Anleitung für Obtainium, IzzyOnDroid einreichen
+32. 🟡 **[offen – Erklärung gegeben, Vorschlag P5]** proot aus dem Quelltext bauen (für F-Droid)
+33. 🟡 **[P1 – Google-Entwicklerkonto (25 €) ist vorhanden]** Play-Protect-Scan bei jedem Update: Entwickler-Registrierung bei Google prüfen
+34. 🟢 **[P2]** Aufräumen im Code: doppelter USB-Code, doppelte Prozess-Suche, psched-Ersatzdatei,
     BLUETOOTH_ADMIN, Zustände als Text
 
 ### Nicht machbar ohne Root
