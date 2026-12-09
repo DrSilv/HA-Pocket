@@ -17,67 +17,76 @@ Router halten.
 
 ---
 
-## Aufgabenliste (Stand 29.11.2026)
+## Aufgabenliste (Stand 09.12.2026)
 
-Alles, was nach heutigem Stand **machbar** ist. 🟢 = gut machbar, 🟡 = machbar, aber aufwendig oder
-mit offenen Fragen. Nicht machbar (ohne Root): siehe Ende der Liste.
+🟢 = gut machbar, 🟡 = machbar, aber aufwendig oder mit offenen Fragen.
+Die offenen Punkte sind durchnummeriert, damit man sich darauf beziehen kann („Punkt 7“).
 
-### A. „Pocket-Erweiterungen“ statt Add-ons
+### Erledigt seit 29.11.
 
-Add-ons sind Docker-Container – die gibt es auf Android ohne Root nicht. Viele sind aber nur ein
-Programm, das wir direkt im Linux starten können (so laufen Zigbee2MQTT und Mosquitto schon).
+- [x] Eigene Integration + Seite „HA-Pocket“ in der Seitenleiste (Zustand, Updates, Display, Zigbee & MQTT)
+- [x] Home-Assistant-Update aus HA-Pocket heraus (2026.11 → 2026.12 bestätigt)
+- [x] Akkuschutz: schaltbare Steckdose am Ladegerät hält den Akku zwischen zwei Grenzen (Reiter „Akku“)
+- [x] Wandpanel: Standby (schwarz oder gedimmte Uhr), Kamera als Bewegungsmelder, Helligkeitssensor
+- [x] Zigbee: neue Netze gleich auf Kanal 25 statt 11
+- [x] MQTT im Netzwerk (Mosquitto im WLAN, nur mit Benutzer + Passwort), Wiederherstellung nach WLAN-Abriss
+- [x] Backups auf SD-Karte als Speicherort in Home Assistant
+- [x] Weniger Schreiblast (erster Schritt)
+- [x] Sprachassistent: Weckwort auf dem Gerät, eigenes Weckwort, KI-Assistent, Timer und Wecker
+- [x] Prüfung vor der Einrichtung, verständliche Fehler, Knopf „Diagnose teilen“
+- [x] Anleitung/README: Hinweise 64-Bit, Play Protect, Samsung Auto Blocker; Webseite ha-pocket.de
 
-- [ ] 🟢 **Grundgerüst:** Liste in der App mit Installieren / Start / Stopp / Update / Protokoll, je
-      Erweiterung ein Schalter und ein Update-Eintrag in HA, Arbeitsspeicher-Anzeige
-- [ ] 🟢 **Terminal & SSH:** dropbear auf Port 2222, Anmeldung per Schlüssel
-- [ ] 🟢 **ESPHome Device Builder:** Oberfläche (Port 6052) und OTA-Update; Kompilieren auf dem Handy
-      testen (dauert, braucht RAM); Flashen per USB über die App wie beim C6
-- [ ] 🟢 **Node-RED**
-- [ ] 🟢 **Datei-Editor / VS Code** (code-server, braucht etwas RAM)
-- [ ] 🟡 **Matter Server:** python-matter-server direkt starten. Offene Frage: Erreicht das Handy
-      Thread-Geräte über vorhandene Border-Router (Apple TV/HomePod, Nest Hub)? Hängt an IPv6-Routen
-      unter Android – zuerst testen
-- [ ] 🟡 **Dashboard-Bilder für E-Paper** (TRMNL, Kindle): statt Chromium die Android-WebView der App
-      Bildschirmfotos rendern lassen
-- [ ] 🟢 **Fernzugriff:** Anleitung für Home Assistant Cloud und die Tailscale-App neben HA-Pocket;
-      optional Cloudflare-Tunnel (cloudflared) als Erweiterung
-- [ ] 🟡 MariaDB / InfluxDB / Grafana (schwer für ein Handy, nur für große Geräte)
+### Offen
 
-### B. Funk und Hardware
+**A. Pocket-Erweiterungen statt Add-ons**
+1. 🟢 Grundgerüst: Liste in der App mit Installieren / Start / Stopp / Update / Protokoll, je
+   Erweiterung ein Schalter und ein Update-Eintrag in HA, Arbeitsspeicher-Anzeige
+2. 🟢 Terminal & SSH: dropbear auf Port 2222, Anmeldung per Schlüssel
+3. 🟢 ESPHome Device Builder: Oberfläche (Port 6052), OTA-Update, Kompilieren auf dem Handy testen,
+   Flashen per USB über die App wie beim C6
+4. 🟢 Node-RED
+5. 🟢 Datei-Editor / VS Code (code-server)
+6. 🟡 Matter Server (python-matter-server); zuerst testen, ob Thread-Geräte über vorhandene
+   Border-Router erreichbar sind (IPv6-Routen unter Android)
+7. 🟡 Dashboard-Bilder für E-Paper (TRMNL, Kindle) über die WebView der App
+8. 🟢 Fernzugriff: Anleitung für Home Assistant Cloud und Tailscale; optional Cloudflare-Tunnel
+9. 🟡 MariaDB / InfluxDB / Grafana (nur für große Geräte)
 
-- [ ] 🟢 **USB-Zigbee-Sticks per OTG** (Home Assistant Connect ZBT-1/SkyConnect, Sonoff ZBDongle-E/-P):
-      Brücke für CP210x/CH34x-Chips. Vorteil: bestehende Zigbee-Netze lassen sich mit Koordinator-
-      Backup übernehmen, ohne alle Geräte neu anzulernen
-- [ ] 🟡 **ESP32-C6 als Bluetooth-Proxy** (BLE-Sensoren für HA) neben Zigbee, siehe Punkt 3
-- [ ] 🟡 **Zweiter C6 als Thread-Funk** (OpenThread-Border-Router), wenn Matter Server läuft
-- [ ] 🟢 Zigbee-Kanal schon beim Einrichten vorschlagen (WLAN-Kanäle prüfen)
-- [ ] 🟡 Einzelne Ausreißer von 6–7 s beim Schalten untersuchen; USB-Betrieb mit BLE-Firmware
+**B. Funk und Hardware**
+10. 🟢 USB-Zigbee-Sticks per OTG (ZBT-1/SkyConnect, Sonoff ZBDongle-E/-P), inkl. Übernahme
+    bestehender Netze per Koordinator-Backup
+11. 🟡 ESP32-C6 als Bluetooth-Proxy neben Zigbee
+12. 🟡 Handy-Bluetooth als Bluetooth-Proxy (ESPHome Native API), z. B. für die Dieselheizung im Camper
+13. 🟡 Zweiter C6 als Thread-Funk (OpenThread-Border-Router), wenn Matter läuft
+14. 🟢 Zigbee-Kanal anhand der WLANs der Umgebung vorschlagen + Warnung bei starkem WLAN auf dem
+    Zigbee-Kanal (aktuell fest Kanal 25)
+15. 🟡 Einzelne Ausreißer von 6–7 s beim Schalten untersuchen; Funk-Abstimmung BLE/Zigbee
+16. 🟡 Firmware: eigene Versionskennung, gemeinsamer Verschlüsselungs-Test Firmware ↔ App
+17. 🟡 C6-Firmware-Update über Bluetooth statt Kabel
 
-### C. Umzug eines bestehenden Home Assistant
+**C. Umzug eines bestehenden Home Assistant**
+18. 🟢 Umzugs-Assistent: HA-Backup von Green/Pi einspielen, vorher Speicher und RAM prüfen
+19. 🟢 Liste „Diese Add-ons hattest du – das ist der Ersatz in HA-Pocket“
+20. 🟡 Zigbee2MQTT-Netz übernehmen (nur mit gleichem Funkchip-Typ, siehe 10)
+21. 🟢 Hilfe für ZHA-Nutzer: Automationen mit `zha_event` auflisten und auf Zigbee2MQTT umschreiben
+    (ZHA kennt ZBOSS/ESP32-C6 nicht)
+22. 🟡 Leffi-Umzug: Pi → Lenovo-Tablet (Arbeitsauftrag vom 01.12.)
 
-- [ ] 🟢 **Umzugs-Assistent:** HA-Backup von Green/Pi einspielen, vorher prüfen, ob Speicher und RAM
-      reichen (große Installationen brauchen > 1 GB RAM allein für HA – Tablet mit 6–8 GB empfehlen)
-- [ ] 🟢 Liste „Diese Add-ons hattest du – das ist der Ersatz in HA-Pocket“
-- [ ] 🟡 Zigbee2MQTT-Netz übernehmen (geht nur mit gleichem Funkchip-Typ, siehe B)
-- [ ] 🟢 **ZHA-Nutzer:** ZHA (HA 2026.11, zha 2.4.3) kennt nur ezsp, znp, deconz, ziggurat, zigate, xbee –
-      **nicht ZBOSS** (ESP32-C6). Umstieg auf Zigbee2MQTT mit Hilfe: Automationen mit `zha_event` und
-      Geräte-Verweisen automatisch auflisten und umschreiben; alternativ ein Netzwerk-Koordinator
-      (ZNP/EZSP über TCP), dann bleibt ZHA samt Netz
-
-### D. App und Betrieb
-
-- [ ] 🟢 HA-Updates: nur geänderte Schichten laden statt jedes Mal ~660 MB
-- [ ] 🟢 Weniger Schreiben: Recorder `commit_interval` anbieten, harmlose Meldungen (DHCP,
-      `/proc/net/psched`) ausblenden, Protokoll nicht doppelt schreiben
-- [ ] 🟢 Knopf „Backup jetzt“ und Backup vor jedem Update; Reparatur-Hinweise in HA (kein Backup
-      außer Haus, WLAN auf dem Zigbee-Kanal, Akku-Optimierung aktiv, ESP getrennt)
-- [ ] 🟢 Akku-Schutz-Vorlage (siehe Punkt 4) und Anleitungen je Hersteller (Samsung, Huawei, …)
-- [ ] 🟡 Bildschirm per Kamera-Bewegung wecken (Wandpanel)
-- [ ] 🟢 App-Knöpfe auf Englisch (Protokoll bleibt je nach Gerätesprache)
-- [ ] 🟢 Echte Screenshots für die GitHub-Seite (mit leerer Installation)
-- [ ] 🟢 Feste Versionen mit Änderungsliste, Anleitung für Obtainium, IzzyOnDroid einreichen
-- [ ] 🟡 proot aus dem Quelltext bauen (für F-Droid)
-- [ ] 🟡 Play-Protect-Scan bei jedem Update: Entwickler-Registrierung bei Google prüfen
+**D. App und Betrieb**
+23. 🟢 HA-Updates: nur geänderte Schichten laden statt jedes Mal ~660 MB
+24. 🟢 Weniger Schreiben, Teil 2: Recorder `commit_interval` anbieten, harmlose Meldungen ausblenden
+25. 🟢 Knopf „Backup jetzt“ und automatisch Backup vor jedem Update
+26. 🟢 Cloud-Backup mit wenigen Fingertipps (OneDrive), Warnung wenn kein Speicherort außerhalb
+    des Handys, Anmelde-Popups in der App reparieren
+27. 🟢 Reparatur-Hinweise in HA (WLAN auf dem Zigbee-Kanal, Akku-Optimierung aktiv, ESP getrennt)
+28. 🟢 Anleitungen je Hersteller gegen Stromsparfunktionen (Samsung, Huawei, Xiaomi, …)
+29. 🟢 App-Knöpfe auf Englisch
+30. 🟢 Echte Screenshots für GitHub und Webseite
+31. 🟢 Feste Versionen mit Änderungsliste, Anleitung für Obtainium, IzzyOnDroid einreichen
+32. 🟡 proot aus dem Quelltext bauen (für F-Droid)
+33. 🟡 Play-Protect-Scan bei jedem Update: Entwickler-Registrierung bei Google prüfen
+34. 🟢 Aufräumen im Code: doppelter USB-Code, doppelte Prozess-Suche, psched-Ersatzdatei,
+    BLUETOOTH_ADMIN, Zustände als Text
 
 ### Nicht machbar ohne Root
 
