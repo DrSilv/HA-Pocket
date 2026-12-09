@@ -102,6 +102,8 @@ einen Blick, wie es dem Gerät geht, und stellst alles ein, was das Tablet an de
 
 > **Wichtig: Nur 64-Bit-Geräte.** Ältere 32-Bit-Handys (z. B. Samsung Galaxy J5 und viele Geräte bis etwa 2016) werden nicht unterstützt – Android meldet dann nur „App wurde nicht installiert“. Ob dein Gerät passt, siehst du z. B. in der App „CPU-Z“: Unter „Kernel-Architektur“ bzw. „ABI“ muss „arm64-v8a“ stehen.
 
+> **„App wurde nicht installiert“ auf einem 64-Bit-Gerät?** Meist blockiert Play Protect oder bei Samsung der **Auto Blocker** (Einstellungen → Sicherheit und Datenschutz → Auto Blocker) die Installation. Kurz ausschalten, App installieren, danach wieder einschalten. Details in der [Anleitung](docs/ANLEITUNG.md).
+
 Getestet auf: Motorola moto g05 (Android 15), Redmi Pad 2 (Android 16), ZTE Blade A7 (Android 8.1).
 
 ## Tester gesucht – sag uns, wie es bei dir läuft

@@ -98,6 +98,10 @@ glance and holds every setting for the tablet on your wall.
 | **For Zigbee** | an ESP32-C6 board with USB-C and a USB charger for it |
 | **Ideally** | keep the device on its charger |
 
+> **Important: 64-bit devices only.** Older 32-bit phones (e.g. Samsung Galaxy J5 and many devices up to around 2016) are not supported – Android then just says “App not installed”. To check your device, use an app like “CPU-Z”: under “Kernel architecture” or “ABI” it must say “arm64-v8a”.
+
+> **“App not installed” on a 64-bit device?** Usually Play Protect or, on Samsung, **Auto Blocker** (Settings → Security and privacy → Auto Blocker) is blocking the installation. Turn it off briefly, install the app, then turn it back on. Details in the [guide](docs/GUIDE.en.md).
+
 Tested on: Motorola moto g05 (Android 15), Redmi Pad 2 (Android 16), ZTE Blade A7 (Android 8.1).
 
 ## Testers wanted – tell us how it runs for you
