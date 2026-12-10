@@ -46,7 +46,7 @@ P1 = zuerst, P5 = irgendwann. Nummern siehe Liste darunter.
 |---|---|
 | **P1** | 3 ESPHome Builder (Test am Gerät offen, s. u.) · 8 Fernzugriff als Schalter · 16 Firmware-Version/Verschlüsselungstest · 17 C6-Update per Bluetooth · 23 kleinere HA-Updates · 24 weniger Schreiben · 25 „Backup jetzt“ + Backup vor Update · 26 Cloud-Backup in der Erweiterung · 27 Reparatur-Hinweise · 29 App auf Englisch · 30 echte Screenshots · 33 Play Protect / Entwickler-Registrierung |
 | **P2** | 1 Grundgerüst Erweiterungen · 5 Datei-Editor · 14 Zigbee-Kanal vorschlagen · 15 Ausreißer 6–7 s · 19 Add-on-Ersatzliste · 34 Code aufräumen |
-| **P2–3** | 2 Terminal & SSH · 6 Matter Server |
+| **P2–3** | 2 Terminal & SSH · 6 Matter Server · 36 aktuelles Android (targetSdk) |
 | **P3** | 7 E-Paper-Bilder · 13 Thread-Funk · 18 Umzugs-Assistent · 28 Hersteller-Anleitungen · 31 feste Versionen + Obtainium + IzzyOnDroid · 35 zweiter ESP als Bluetooth-Proxy |
 | **P4** | 10 USB-Zigbee-Sticks · 20 Z2M-Netz übernehmen (hängt an 10) |
 | **P5** | 4 Node-RED · 21 ZHA-Hilfe · 32 F-Droid |
@@ -121,6 +121,11 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
 33. 🟢 **[erledigt 10.12.: Paketname de.drsilv.hapocket in der Play Console registriert und bestätigt (Schlüssel 95:07:86:DF…); Hinweis „ältere Android-Version“ bleibt wegen targetSdk 28 – Nutzer tippen einmal „App prüfen lassen“]** Play-Protect-Scan bei jedem Update: Entwickler-Registrierung bei Google prüfen
 34. 🟢 **[P2]** Aufräumen im Code: doppelter USB-Code, doppelte Prozess-Suche, psched-Ersatzdatei,
     BLUETOOTH_ADMIN, Zustände als Text
+36. 🟡 **[P2–3]** Aktuelles Android als Ziel (targetSdk ≥ 35) statt 28: Programme im Linux über den Android-Lader
+    starten (`/system/bin/linker64 <programm>`, wie termux-exec „system_linker_exec“), proot entsprechend umbauen.
+    Bringt: keine Play-Protect-Meldung „ältere Android-Version“, Zukunftssicherheit (Android hebt die Mindestgrenze
+    für installierbare Apps an). Bringt nicht: Play Store (Nachladen von Programmcode bleibt verboten). Erst ein
+    Versuch am Gerät: Startet Python/HA, Mosquitto, Zigbee2MQTT (Node), ESPHome-Werkzeuge?
 
 ### Nicht machbar ohne Root
 
