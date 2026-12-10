@@ -490,3 +490,23 @@ Offene Fehler aus heute:
 - **Noch offen:** Bau über die Oberfläche angeklickt (gleiche Ordner, aber nicht durchgespielt), Reiter „ESPHome“
   auf der HA-Pocket-Seite, OTA an ein echtes Gerät, Flashen per USB (nur C6), mDNS-Erkennung der Geräte.
 
+## 10.12.2026 – Fernzugriff per Tailscale (0.1.147, Erweiterung 0.19.0)
+- **`Remote.kt`:** `apk add tailscale` (Alpine 3.24: 1.98.10) ins HA-Linux, `tailscaled --tun=userspace-networking
+  --statedir=/var/lib/tailscale --no-logs-no-support` – kein Root, kein VPN in Android, keine Tailscale-App nötig.
+  Zustand in `files/remote/state` (= /var/lib/tailscale, bewusst NICHT im HA-Backup: sonst nach Umzug zwei Geräte
+  mit derselben Kennung), Server/Gerätename in `files/remote/settings.json`, an/aus `files/remote-enabled`.
+  Zustand per `tailscale status --json` alle 5 s (verbunden: 30 s). Vor einem HA-Update gestoppt, danach neu
+  (installiert sich neu, das Linux wird ersetzt). Zeilen von tailscaled nur im Speicher (`Remote.recentLog()`).
+- **Eigenheit userspace:** Eingehend wird JEDER Anschluss an 127.0.0.1 weitergereicht (netstack `forwardTCP`,
+  keine Einstellung dafür). Deshalb biegt `tailscale serve --bg --tcp <port> tcp://127.0.0.1:9` die Anschlüsse
+  ohne Passwort um (1883, 8080, 6052, 6638, 8765) – Serve-Regeln greifen vor der Weiterleitung.
+- **Anmelden:** `tailscale up --reset --hostname --accept-dns=false --accept-routes=false [--login-server]
+  [--auth-key=file:…] --timeout=25s` im Hintergrund; Link (`AuthURL`) bzw. Fehler stehen im Status. Anderer Server
+  als bisher → vorher `logout`.
+- LocalApi: `POST /remote?on=`, `/remote/config?server=&hostname=`, `/remote/login?key=`, `/remote/logout`;
+  Status `remote{state, auth_url, ip, url, dns_name, …}`. Erweiterung: WS `hapocket/remote/get|set|login|logout`,
+  Reiter „Fernzugriff“.
+- **Am moto geprüft:** Installation, Start unter proot, Zustand „Anmeldung nötig“, Anmelde-Link von Tailscale kommt
+  (~25 s). Seite mit Beispieldaten gerendert (beide Zustände). **Noch nicht geprüft:** echte Anmeldung, Zugriff aus
+  dem Tailnet auf :8123, Sperre der anderen Anschlüsse per serve, Headscale, Auth-Key, Verhalten nach HA-Update,
+  Akkuverbrauch.

@@ -81,7 +81,7 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
 6. 🟡 **[P2–3]** Matter Server (python-matter-server); zuerst testen, ob Thread-Geräte über vorhandene
    Border-Router erreichbar sind (IPv6-Routen unter Android)
 7. 🟡 **[P3]** Dashboard-Bilder für E-Paper (TRMNL, Kindle) über die WebView der App
-8. 🟢 **[P1 – als Schalter „Fernzugriff“ (Tailscale) in App/Erweiterung]** Fernzugriff: Anleitung für Home Assistant Cloud und Tailscale; optional Cloudflare-Tunnel
+8. 🟢 **[P1 – in Arbeit seit 10.12.: Schalter + Reiter „Fernzugriff“ gebaut (0.1.147), Anmelde-Link am Gerät ok; echte Verbindung, Port-Sperre und Headscale noch zu testen]** Fernzugriff: Anleitung für Home Assistant Cloud und Tailscale; optional Cloudflare-Tunnel
 9. ~~MariaDB / InfluxDB / Grafana (nur für große Geräte)~~ **[gestrichen – HA-eigene Datenbank reicht]**
 
 **B. Funk und Hardware**
