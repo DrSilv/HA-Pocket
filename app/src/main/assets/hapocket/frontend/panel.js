@@ -16,7 +16,7 @@ const PIPELINE_NAME = "HA-Pocket";
 
 const TEXT = {
   de: {
-    tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", clock: "Wecker", battery: "Akku", zigbee: "Zigbee & MQTT", esphome: "ESPHome" },
+    tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", clock: "Wecker", battery: "Akku", zigbee: "Zigbee & MQTT", esphome: "ESPHome", remote: "Fernzugriff" },
     sub: "Home Assistant auf diesem Gerät",
     ok: "Alles in Ordnung", upd: "Update verfügbar", off: "App antwortet nicht",
     battery: "Akku", charging: "lädt", discharging: "auf Akku", temp: "Akku-Temperatur", free: "Freier Speicher",
@@ -116,9 +116,20 @@ const TEXT = {
     espNoBuilds: "Noch keine fertige Firmware. In ESPHome ein Gerät anlegen und bauen.",
     espFlash: "Flashen", espFlashAsk: (n) => `„${n}“ auf den angesteckten ESP32-C6 schreiben? Was bisher darauf war, wird überschrieben.`,
     espFlashing: "Flashen läuft – den Fortschritt zeigt das Protokoll in der HA-Pocket-App.",
+    rem: "Fernzugriff (Tailscale)",
+    remHint: "Home Assistant von unterwegs erreichen – über Tailscale, ohne Portfreigabe am Router und ohne Cloud-Abo. Du brauchst ein kostenloses Tailscale-Konto (oder einen eigenen Headscale-Server) und die Tailscale-App auf dem Handy, mit dem du von unterwegs zugreifst. Auf diesem Gerät ist keine Tailscale-App nötig.",
+    remOn: "Fernzugriff einschalten", remState: "Zustand",
+    remStates: { off: "Aus", installing: "Wird eingerichtet", starting: "Startet …", needs_login: "Anmeldung nötig", running: "Verbunden", error: "Problem" },
+    remAddr: "Adresse von unterwegs", remAddrHint: "In der Home-Assistant-App auf dem Handy als zweite Adresse eintragen.",
+    remLogin: "Anmelden", remLoginHint: "Ohne Schlüssel bekommst du einen Link: im Browser öffnen, bei Tailscale anmelden und das Gerät bestätigen. Mit einem Schlüssel (Auth-Key aus der Tailscale-Verwaltung) geht es ohne Link.",
+    remKey: "Schlüssel (optional)", remLinkOpen: "Anmelde-Link öffnen", remLinkWait: "Anmeldung läuft …",
+    remLogout: "Abmelden", remLogoutAsk: "Dieses Gerät bei Tailscale abmelden? Fernzugriff geht dann erst nach erneuter Anmeldung wieder.",
+    remAdv: "Einstellungen", remName: "Gerätename im Tailnet", remServer: "Eigener Server (Headscale)", remServerPh: "leer = Tailscale",
+    remSave: "Speichern", remSaved: "Gespeichert – gilt bei der nächsten Anmeldung",
+    remSafe: "Aus dem Tailnet erreichbar ist nur Home Assistant (mit Anmeldung). MQTT, Zigbee2MQTT und ESPHome bleiben gesperrt.",
   },
   en: {
-    tabs: { overview: "Overview", display: "Display", voice: "Voice", clock: "Alarm & timer", battery: "Battery", zigbee: "Zigbee & MQTT", esphome: "ESPHome" },
+    tabs: { overview: "Overview", display: "Display", voice: "Voice", clock: "Alarm & timer", battery: "Battery", zigbee: "Zigbee & MQTT", esphome: "ESPHome", remote: "Remote access" },
     sub: "Home Assistant on this device",
     ok: "All good", upd: "Update available", off: "App does not answer",
     battery: "Battery", charging: "charging", discharging: "on battery", temp: "Battery temperature", free: "Free storage",
@@ -218,6 +229,17 @@ const TEXT = {
     espNoBuilds: "No firmware built yet. Create and build a device in ESPHome.",
     espFlash: "Flash", espFlashAsk: (n) => `Write “${n}” to the connected ESP32-C6? Whatever is on it now will be overwritten.`,
     espFlashing: "Flashing – the HA-Pocket app's log shows the progress.",
+    rem: "Remote access (Tailscale)",
+    remHint: "Reach Home Assistant from anywhere – via Tailscale, without opening ports on your router and without a cloud subscription. You need a free Tailscale account (or your own Headscale server) and the Tailscale app on the phone you use when you're away. No Tailscale app is needed on this device.",
+    remOn: "Switch on remote access", remState: "State",
+    remStates: { off: "Off", installing: "Setting up", starting: "Starting …", needs_login: "Sign-in needed", running: "Connected", error: "Problem" },
+    remAddr: "Address when away", remAddrHint: "Add it as a second address in the Home Assistant app on your phone.",
+    remLogin: "Sign in", remLoginHint: "Without a key you get a link: open it in a browser, sign in to Tailscale and approve the device. With a key (auth key from the Tailscale admin console) no link is needed.",
+    remKey: "Key (optional)", remLinkOpen: "Open sign-in link", remLinkWait: "Signing in …",
+    remLogout: "Sign out", remLogoutAsk: "Sign this device out of Tailscale? Remote access only works again after signing in again.",
+    remAdv: "Settings", remName: "Device name in the tailnet", remServer: "Own server (Headscale)", remServerPh: "empty = Tailscale",
+    remSave: "Save", remSaved: "Saved – applies at the next sign-in",
+    remSafe: "Only Home Assistant (with its login) is reachable from the tailnet. MQTT, Zigbee2MQTT and ESPHome stay blocked.",
   },
 };
 
@@ -547,6 +569,29 @@ class HaPocketPanel extends HTMLElement {
             <div id="e-builds"></div>
           </section>
         </div>
+
+        <div class="page" data-page="remote">
+          <section>
+            <h2><ha-icon icon="mdi:earth"></ha-icon>${t.rem}</h2><p class="hint">${t.remHint}</p>
+            <div class="row first"><span>${t.remOn}</span>${sw("r-on")}</div>
+            <div class="row"><span>${t.remState}<small id="r-detail"></small></span><b id="r-state" style="font-weight:500">–</b></div>
+            <div class="row" id="r-addr-row" hidden><span>${t.remAddr}<small>${t.remAddrHint}</small></span><b id="r-addr" style="font-weight:500;user-select:all"></b></div>
+            <p class="hint" id="r-safe" hidden>${t.remSafe}</p>
+          </section>
+          <section id="r-login-box" hidden>
+            <h2><ha-icon icon="mdi:login"></ha-icon>${t.remLogin}</h2><p class="hint">${t.remLoginHint}</p>
+            <div class="row first"><span><input type="password" id="r-key" placeholder="${t.remKey}" aria-label="${t.remKey}" autocomplete="off" maxlength="200" style="width:100%"></span>
+              <button class="act" id="r-login">${t.remLogin}</button></div>
+            <div class="row" id="r-link-row" hidden><span><small id="r-link-text"></small></span><a class="act" id="r-link" target="_blank" rel="noopener" href="#">${t.remLinkOpen}</a></div>
+            <p class="bad" id="r-err" hidden></p>
+          </section>
+          <section>
+            <h2><ha-icon icon="mdi:cog"></ha-icon>${t.remAdv}</h2>
+            <div class="row first"><span>${t.remName}</span><input type="text" id="r-host" maxlength="63" autocomplete="off" aria-label="${t.remName}"></div>
+            <div class="row"><span>${t.remServer}</span><input type="text" id="r-server" maxlength="200" autocomplete="off" placeholder="${t.remServerPh}" aria-label="${t.remServer}"></div>
+            <div class="row"><span></span><span><button class="act ghost" id="r-save">${t.remSave}</button> <button class="act ghost" id="r-logout">${t.remLogout}</button></span></div>
+          </section>
+        </div>
       </main>
       <div id="msg" role="status"></div>`;
 
@@ -593,6 +638,19 @@ class HaPocketPanel extends HTMLElement {
     this._$("#u-app-b").addEventListener("click", () => this._call("update", "install", "app_update", {}, t.sent));
     this._$("#m-lan").addEventListener("change", (e) => this._mqttCall({ type: "hapocket/mqtt/set", lan: e.target.checked }));
     this._$("#e-on").addEventListener("change", (e) => this._espCall({ type: "hapocket/esphome/set", on: e.target.checked }));
+    this._$("#r-on").addEventListener("change", (e) => this._remCall({ type: "hapocket/remote/set", on: e.target.checked }));
+    this._$("#r-login").addEventListener("click", () => {
+      const key = this._$("#r-key").value.trim();
+      this._remCall(key ? { type: "hapocket/remote/login", key } : { type: "hapocket/remote/login" }).then((ok) => { if (ok) this._$("#r-key").value = ""; });
+    });
+    ["#r-host", "#r-server"].forEach((id) => this._$(id).addEventListener("input", (e) => { e.target.dataset.touched = "1"; }));
+    this._$("#r-save").addEventListener("click", () => {
+      ["#r-host", "#r-server"].forEach((id) => delete this._$(id).dataset.touched);
+      this._remCall({ type: "hapocket/remote/set", hostname: this._$("#r-host").value.trim(), server: this._$("#r-server").value.trim() }, false, this._t.remSaved);
+    });
+    this._$("#r-logout").addEventListener("click", () => {
+      if (window.confirm(this._t.remLogoutAsk)) this._remCall({ type: "hapocket/remote/logout" });
+    });
     this._$("#e-open").addEventListener("click", () => {
       // Die Oberfläche lauscht nur auf 127.0.0.1 – erreichbar also nur in der App auf dem Gerät selbst
       if (this._onDevice()) window.location.href = "http://127.0.0.1:6052/";
@@ -673,6 +731,10 @@ class HaPocketPanel extends HTMLElement {
     if (tab === "esphome" && this._hass) {
       this._espCall({ type: "hapocket/esphome/get" }, true);
       this._clockPoll = setInterval(() => { if (this.isConnected) this._espCall({ type: "hapocket/esphome/get" }, true); }, 4000);
+    }
+    if (tab === "remote" && this._hass) {
+      this._remCall({ type: "hapocket/remote/get" }, true);
+      this._clockPoll = setInterval(() => { if (this.isConnected) this._remCall({ type: "hapocket/remote/get" }, true); }, 3000);
     }
     if (tab === "display" && this._hass) {
       this._motionCall({ type: "hapocket/motion/get" }, true);
@@ -1413,6 +1475,52 @@ class HaPocketPanel extends HTMLElement {
       try { await this._hass.callWS({ type: "hapocket/esphome/flash", name }); this._toast(t.espFlashing); }
       catch (err) { this._toast(err?.message || t.failed); }
     }));
+  }
+
+  // --- Fernzugriff ---------------------------------------------------------------------------------------
+  async _remCall(msg, quiet = false, okText = null) {
+    let ok = true;
+    try {
+      this._rem = await this._hass.callWS(msg);
+      if (!quiet) this._toast(okText || this._t.saved);
+    } catch (err) {
+      ok = false;
+      if (!quiet) this._toast(err?.message || this._t.failed);
+      if (!this._rem) this._$("#r-detail").textContent = err?.message || this._t.missing;
+    }
+    this._remRender();
+    return ok;
+  }
+
+  _remRender() {
+    const t = this._t, r = this._rem;
+    if (!r) return;
+    const on = this._$("#r-on");
+    if (this.shadowRoot.activeElement !== on) on.checked = !!r.enabled;
+    const st = r.state || "off";
+    this._$("#r-state").textContent = t.remStates[st] || st;
+    this._$("#r-state").className = st === "error" ? "bad" : "";
+    this._$("#r-detail").textContent = st === "running"
+      ? [r.dns_name || r.tailnet, r.version ? `Tailscale ${r.version}` : ""].filter(Boolean).join(" · ")
+      : (r.detail || "");
+    const running = st === "running" && r.url;
+    this._$("#r-addr-row").hidden = !running;
+    this._$("#r-addr").textContent = r.url || "";
+    this._$("#r-safe").hidden = !running;
+    this._$("#r-login-box").hidden = !(r.enabled && (st === "needs_login" || r.logging_in || r.login_error));
+    this._$("#r-login").disabled = !!r.logging_in || !(st === "needs_login" || st === "running");
+    const link = this._$("#r-link");
+    this._$("#r-link-row").hidden = !(r.auth_url || r.logging_in);
+    link.hidden = !r.auth_url;
+    if (r.auth_url) link.href = r.auth_url;
+    this._$("#r-link-text").textContent = r.auth_url ? r.auth_url : (r.logging_in ? t.remLinkWait : "");
+    const err = this._$("#r-err");
+    err.hidden = !r.login_error; err.textContent = r.login_error || "";
+    this._$("#r-logout").disabled = !(r.enabled && st === "running");
+    for (const [id, v] of [["#r-host", r.hostname], ["#r-server", r.server]]) {
+      const el = this._$(id);
+      if (this.shadowRoot.activeElement !== el && !el.dataset.touched) el.value = v || "";
+    }
   }
 
   _esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }

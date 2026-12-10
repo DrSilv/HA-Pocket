@@ -151,6 +151,7 @@ class LocalApi(
             .put("written_per_day_mb", WriteMeter.perDayMb(ctx)?.let { Math.round(it).toDouble() } ?: JSONObject.NULL)
             .put("storage_free_gb", Math.round(WriteMeter.freeGb(ctx) * 10) / 10.0)
             .put("esphome", EspHome.status(ctx, paths))
+            .put("remote", Remote.status(paths))
             .put("storage_total_gb", Math.round(WriteMeter.totalGb(ctx) * 10) / 10.0)
             .put("battery_level", level ?: JSONObject.NULL)
             .put("battery_temperature", temp?.let { it / 10.0 } ?: JSONObject.NULL)
@@ -401,6 +402,30 @@ class LocalApi(
             method == "POST" && path == "/mqtt/user" -> {
                 val dec = { k: String -> query[k]?.let { java.net.URLDecoder.decode(it, "UTF-8") } }
                 val err = Zigbee.mqttUser(paths, dec("name")?.trim() ?: "", if (query["delete"] == "1") null else dec("password") ?: "")
+                if (err != null) { reply(409, JSONObject().put("error", err)); return }
+                reply(200, status())
+            }
+            // Fernzugriff (Tailscale): /remote?on=1|0, /remote/config?server=&hostname=, /remote/login?key=, /remote/logout
+            method == "POST" && path == "/remote" -> {
+                val on = query["on"] == "1"
+                Thread({ Remote.setEnabled(ctx, paths, on) }, "remote-set").start()
+                Thread.sleep(300)
+                reply(200, status())
+            }
+            method == "POST" && path == "/remote/config" -> {
+                val dec = { k: String -> query[k]?.let { java.net.URLDecoder.decode(it, "UTF-8") } }
+                Remote.configure(paths, dec("server"), dec("hostname"))
+                reply(200, status())
+            }
+            method == "POST" && path == "/remote/login" -> {
+                val key = query["key"]?.let { java.net.URLDecoder.decode(it, "UTF-8") }
+                val err = Remote.login(paths, key)
+                if (err != null) { reply(409, JSONObject().put("error", err)); return }
+                Thread.sleep(300)
+                reply(200, status())
+            }
+            method == "POST" && path == "/remote/logout" -> {
+                val err = Remote.logout(paths)
                 if (err != null) { reply(409, JSONObject().put("error", err)); return }
                 reply(200, status())
             }

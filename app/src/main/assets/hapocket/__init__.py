@@ -585,6 +585,53 @@ async def _ws_esphome_flash(hass: HomeAssistant, connection: websocket_api.Activ
     await _mqtt_call(hass, connection, msg, "POST", "/esphome/flash", {"name": msg["name"]}, view=_esphome_view)
 
 
+# --- Fernzugriff (Tailscale, Reiter „Fernzugriff“) ---------------------------------------------------------
+
+def _remote_view(body: dict) -> dict:
+    return body.get("remote", body) if isinstance(body, dict) else {}
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/remote/get"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_remote_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    await _mqtt_call(hass, connection, msg, "GET", "/status", view=_remote_view)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/remote/set",
+    vol.Optional("on"): bool,
+    vol.Optional("server"): vol.All(str, vol.Length(max=200)),
+    vol.Optional("hostname"): vol.All(str, vol.Length(max=63)),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_remote_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    if "on" not in msg:  # nur Einstellungen merken (Server, Gerätename)
+        params = {k: msg[k] for k in ("server", "hostname") if k in msg}
+        await _mqtt_call(hass, connection, msg, "POST", "/remote/config", params, view=_remote_view)
+        return
+    await _mqtt_call(hass, connection, msg, "POST", "/remote", {"on": int(msg["on"])}, view=_remote_view)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/remote/login",
+    vol.Optional("key"): vol.All(str, vol.Length(max=200)),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_remote_login(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    params = {"key": msg["key"].strip()} if msg.get("key", "").strip() else None
+    await _mqtt_call(hass, connection, msg, "POST", "/remote/login", params, view=_remote_view)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/remote/logout"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_remote_logout(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    await _mqtt_call(hass, connection, msg, "POST", "/remote/logout", view=_remote_view)
+
+
 @websocket_api.websocket_command({vol.Required("type"): "hapocket/battery/get"})
 @websocket_api.require_admin
 @callback
@@ -744,6 +791,10 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_esphome_get)
         websocket_api.async_register_command(hass, _ws_esphome_set)
         websocket_api.async_register_command(hass, _ws_esphome_flash)
+        websocket_api.async_register_command(hass, _ws_remote_get)
+        websocket_api.async_register_command(hass, _ws_remote_set)
+        websocket_api.async_register_command(hass, _ws_remote_login)
+        websocket_api.async_register_command(hass, _ws_remote_logout)
         websocket_api.async_register_command(hass, _ws_battery_get)
         websocket_api.async_register_command(hass, _ws_battery_set)
         websocket_api.async_register_command(hass, _ws_wake_get)

@@ -113,6 +113,8 @@ class HaService : Service() {
                 var i = 0
                 while (z.running && i++ < 60) Thread.sleep(500)
             }
+            // tailscaled läuft im HA-Linux, das jetzt ersetzt wird → danach neu starten (installiert sich neu)
+            Remote.stop()
             paths.installedMarker.delete()
             inst.install()
             proot.writeHelperScripts()
@@ -128,6 +130,7 @@ class HaService : Service() {
             api?.checkNow()
         }
         startZigbeeIfEnabled()
+        Remote.startIfEnabled(paths)
     }
 
     private val statusListener: (String) -> Unit = { s ->
@@ -167,6 +170,8 @@ class HaService : Service() {
             startZigbeeIfEnabled()
             // ESPHome Builder (standardmäßig aus) läuft in seinem eigenen Linux neben Home Assistant
             try { EspHome.startIfEnabled(applicationContext, paths) } catch (e: Exception) { AppLog.e("ESPHome: Start fehlgeschlagen", e) }
+            // Fernzugriff (Tailscale, standardmäßig aus)
+            try { Remote.startIfEnabled(paths) } catch (e: Exception) { AppLog.e("Fernzugriff: Start fehlgeschlagen", e) }
 
             var crashes = 0
             while (!stopping) {
@@ -191,6 +196,7 @@ class HaService : Service() {
                     stopping = true
                     zigbee?.stop()
                     EspHome.stopAll()
+                    Remote.stop()
                     main.post { releaseLocks(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
                     break
                 }
@@ -277,6 +283,7 @@ class HaService : Service() {
             }
             try { zigbee?.stop() } catch (_: Exception) {}
             try { EspHome.stopAll() } catch (_: Exception) {}
+            try { Remote.stop() } catch (_: Exception) {}
             worker?.interrupt()
             releaseLocks()
             running = false
