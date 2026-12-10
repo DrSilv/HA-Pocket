@@ -108,7 +108,7 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
 
 **D. App und Betrieb**
 23. 🟢 **[P1]** HA-Updates: nur geänderte Schichten laden statt jedes Mal ~660 MB
-24. 🟢 **[P1]** Weniger Schreiben, Teil 2: Recorder `commit_interval` anbieten, harmlose Meldungen ausblenden
+24. 🟢 **[P1 – gebaut 10.12. (Erweiterung 0.21.0), am Gerät noch zu prüfen]** Weniger Schreiben, Teil 2: Recorder `commit_interval` anbieten, harmlose Meldungen ausblenden
 25. 🟢 **[P1 – gebaut 10.12. (Erweiterung 0.20.0), am Gerät noch zu prüfen]** Knopf „Backup jetzt“ und automatisch Backup vor jedem Update
 26. 🟢 **[P1 – Reiter „Backup“ gebaut 10.12., am Gerät noch zu prüfen]** Cloud-Backup mit wenigen Fingertipps (OneDrive), Warnung wenn kein Speicherort außerhalb
     des Handys, Anmelde-Popups in der App reparieren

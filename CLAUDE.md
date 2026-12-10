@@ -538,3 +538,10 @@ Offene Fehler aus heute:
   für Android-Entwickler“) registriert, Status „Registriert“, Signierschlüssel SHA-256 `95:07:86:DF:…:20:61:68` bestätigt. Nachweis über
   `assets/adi-registration.properties` (ab 0.1.149, Datei nicht entfernen). Die Play-Protect-Meldung „für ältere Android-Version“ bleibt
   (targetSdk 28 ist Absicht) – Nutzer schicken die App einmal zur Prüfung; ein Einspruch hilft dagegen nicht.
+- **Speicher schonen (`wear.py`, Erweiterung 0.21.0, Punkt 24):** Datenbank-Takt ohne configuration.yaml: `get_instance(hass)` →
+  `_commit_listener` abmelden, `commit_interval` setzen, neuen `async_track_time_interval(…, inst._async_commit, …)` anlegen. Standard 30 s
+  (Auswahl 5/15/30/60), Optionen `commit_interval`/`quiet_logs` im Eintrag, WS `hapocket/wear/get|set`, Abschnitt in der Übersicht.
+  War der Takt beim ersten Blick ≠ 5 (selbst in YAML gesetzt) → nicht anfassen. Recorder noch nicht bereit → bis 20× alle 30 s neu.
+  Beim Entladen zurück auf 5 s. `HarmlessFilter` an allen Handlern des Haupt-Loggers (psched, aiodhcpwatcher/dhcp/aiodiscover
+  „Permission denied“/„Socket not connected“), zählt Ausgeblendetes. Mit Platzhalter-Modulen getestet, **nicht am Gerät**:
+  ob die Meldungen wirklich so heißen/von diesen Loggern kommen, und ob die Schreiblast messbar sinkt (Sensor „Geschrieben pro Tag“).

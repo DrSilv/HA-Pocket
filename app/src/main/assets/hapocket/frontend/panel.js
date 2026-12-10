@@ -116,6 +116,11 @@ const TEXT = {
     espNoBuilds: "Noch keine fertige Firmware. In ESPHome ein Gerät anlegen und bauen.",
     espFlash: "Flashen", espFlashAsk: (n) => `„${n}“ auf den angesteckten ESP32-C6 schreiben? Was bisher darauf war, wird überschrieben.`,
     espFlashing: "Flashen läuft – den Fortschritt zeigt das Protokoll in der HA-Pocket-App.",
+    wear: "Speicher schonen", wearHint: "Weniger Schreiben verlängert die Lebensdauer des Gerätespeichers – wichtig für Geräte, die jahrelang durchlaufen.",
+    wearCommit: "Datenbank schreiben alle", wearCommitHint: "Home Assistant schreibt normal alle 5 Sekunden. Länger heißt weniger Schreiben; bei einem Absturz fehlen dann höchstens die letzten Sekunden im Verlauf.",
+    wearStd: "(Standard)", wearQuiet: "Harmlose Meldungen ausblenden", wearQuietHint: "Meldungen, die ohne Root unter Android immer kommen und nichts bedeuten.",
+    wearHidden: (n) => `${n} ausgeblendet seit dem Start`,
+    wearStates: { warte: "wird gleich übernommen", aktiv: "aktiv", yaml: "in configuration.yaml festgelegt – bleibt so", nicht_moeglich: "bei dieser Home-Assistant-Version nicht möglich" },
     bak: "Backup", bakHint: "Sichert Einstellungen, Automationen und Verlauf. HA-Pocket macht vor jedem Home-Assistant-Update automatisch eins.",
     bakNow: "Backup jetzt", bakRunning: "Backup läuft …", bakDone: "Backup fertig", bakLast: "Letztes Backup", bakNever: "noch keins",
     bakWhere: "Speicherorte", bakLocal: "nur auf diesem Gerät", bakAuto: "Automatisch",
@@ -237,6 +242,11 @@ const TEXT = {
     espNoBuilds: "No firmware built yet. Create and build a device in ESPHome.",
     espFlash: "Flash", espFlashAsk: (n) => `Write “${n}” to the connected ESP32-C6? Whatever is on it now will be overwritten.`,
     espFlashing: "Flashing – the HA-Pocket app's log shows the progress.",
+    wear: "Save storage", wearHint: "Writing less makes the device's storage last longer – important for devices that run for years.",
+    wearCommit: "Write database every", wearCommitHint: "Home Assistant normally writes every 5 seconds. Longer means less writing; after a crash at most the last seconds of history are missing.",
+    wearStd: "(default)", wearQuiet: "Hide harmless messages", wearQuietHint: "Messages that always appear on Android without root and mean nothing.",
+    wearHidden: (n) => `${n} hidden since start`,
+    wearStates: { warte: "applied shortly", aktiv: "active", yaml: "set in configuration.yaml – left as is", nicht_moeglich: "not possible with this Home Assistant version" },
     bak: "Backup", bakHint: "Saves settings, automations and history. HA-Pocket makes one automatically before every Home Assistant update.",
     bakNow: "Back up now", bakRunning: "Backing up …", bakDone: "Backup done", bakLast: "Last backup", bakNever: "none yet",
     bakWhere: "Locations", bakLocal: "only on this device", bakAuto: "Automatic",
@@ -396,6 +406,14 @@ class HaPocketPanel extends HTMLElement {
             <div class="upd"><div class="grow"><b>Home Assistant</b><small id="u-core"></small></div><button class="act" id="u-core-b" hidden>${t.install}</button></div>
             <div class="upd"><div class="grow"><b>HA-Pocket App</b><small id="u-app"></small></div><button class="act" id="u-app-b" hidden>${t.install}</button></div>
             <div class="upd"><div class="grow"><small>${t.appNote}</small></div><button class="act ghost" id="check">${t.check}</button></div>
+          </section>
+          <section>
+            <h2><ha-icon icon="mdi:sd"></ha-icon>${t.wear}</h2><p class="hint">${t.wearHint}</p>
+            <div class="row first"><span>${t.wearCommit}<small id="wr-state"></small></span><div class="choice" id="wr-commit">
+              ${[5, 15, 30, 60].map((v) => `<label><input type="radio" name="wrc" value="${v}"><span>${v} s${v === 5 ? " " + t.wearStd : ""}</span></label>`).join("")}</div></div>
+            <p class="hint">${t.wearCommitHint}</p>
+            <div class="row"><span>${t.wearQuiet}<small id="wr-hidden"></small></span>${sw("wr-quiet")}</div>
+            <p class="hint">${t.wearQuietHint}</p>
           </section>
         </div>
 
@@ -670,6 +688,8 @@ class HaPocketPanel extends HTMLElement {
     this._$("#u-app-b").addEventListener("click", () => this._call("update", "install", "app_update", {}, t.sent));
     this._$("#m-lan").addEventListener("change", (e) => this._mqttCall({ type: "hapocket/mqtt/set", lan: e.target.checked }));
     this._$("#e-on").addEventListener("change", (e) => this._espCall({ type: "hapocket/esphome/set", on: e.target.checked }));
+    this._all('input[name="wrc"]').forEach((r) => r.addEventListener("change", () => this._wearCall({ type: "hapocket/wear/set", commit: Number(r.value) })));
+    this._$("#wr-quiet").addEventListener("change", (e) => this._wearCall({ type: "hapocket/wear/set", quiet: e.target.checked }));
     this._$("#b-now").addEventListener("click", () => this._bakNow());
     this._$("#b-od").addEventListener("click", () => this._go("/config/integrations/dashboard/add?domain=onedrive"));
     this._$("#b-set").addEventListener("click", () => this._go("/config/backup/settings"));
@@ -768,6 +788,7 @@ class HaPocketPanel extends HTMLElement {
       this._clockPoll = setInterval(() => { if (this.isConnected) this._espCall({ type: "hapocket/esphome/get" }, true); }, 4000);
     }
     if (tab === "backup" && this._hass) this._bakCall(true);
+    if (tab === "overview" && this._hass) this._wearCall({ type: "hapocket/wear/get" }, true);
     if (tab === "remote" && this._hass) {
       this._remCall({ type: "hapocket/remote/get" }, true);
       this._clockPoll = setInterval(() => { if (this.isConnected) this._remCall({ type: "hapocket/remote/get" }, true); }, 3000);
@@ -909,6 +930,7 @@ class HaPocketPanel extends HTMLElement {
     this._loaded = true;
     this._sync();
     if (this._tab === "zigbee") this._mqttCall({ type: "hapocket/mqtt/get" }, true);
+    if (this._tab === "overview") this._wearCall({ type: "hapocket/wear/get" }, true);
     const sws = this._$("#switches");
     sws.innerHTML = "";
     for (const s of states) {
@@ -1511,6 +1533,18 @@ class HaPocketPanel extends HTMLElement {
       try { await this._hass.callWS({ type: "hapocket/esphome/flash", name }); this._toast(t.espFlashing); }
       catch (err) { this._toast(err?.message || t.failed); }
     }));
+  }
+
+  // --- Speicher schonen -----------------------------------------------------------------------------------
+  async _wearCall(msg, quiet = false) {
+    try { this._wear = await this._hass.callWS(msg); if (!quiet) this._toast(this._t.saved); }
+    catch (err) { if (!quiet) this._toast(err?.message || this._t.failed); }
+    const t = this._t, w = this._wear;
+    if (!w) return;
+    this._all('input[name="wrc"]').forEach((r) => { r.checked = Number(r.value) === w.commit; });
+    this._$("#wr-state").textContent = t.wearStates[w.commit_state] || w.commit_state || "";
+    this._$("#wr-quiet").checked = !!w.quiet;
+    this._$("#wr-hidden").textContent = w.quiet ? t.wearHidden(w.hidden || 0) : "";
   }
 
   // --- Backup --------------------------------------------------------------------------------------------

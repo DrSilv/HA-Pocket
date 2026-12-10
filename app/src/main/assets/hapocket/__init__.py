@@ -31,6 +31,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from . import ai_setup
 from .battery import ALLOWED_DOMAINS, BatteryGuard
 from .health import HealthCheck, async_backup_now, async_last_backup, backup_info
+from .wear import COMMIT_CHOICES, DEFAULT_COMMIT, DEFAULT_QUIET, WearControl
 from .const import (
     API_URL, CONF_BATTERY_GUARD, CONF_STANDBY_DATE, CONF_STANDBY_INFO, CONF_STANDBY_ITEMS, DOMAIN, TOKEN_FILE,
 )
@@ -41,7 +42,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT, Platform.ASSIST_SATELLITE,
 ]
-PANEL_VERSION = "0.17.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.18.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -68,6 +69,7 @@ class PocketCoordinator(DataUpdateCoordinator[dict]):
         self._unsub_info = None
         self.battery_guard = BatteryGuard(hass, self)
         self.health = HealthCheck(hass, self)
+        self.wear = WearControl(hass)
 
     def _read_token(self) -> str:
         with open(self.hass.config.path(TOKEN_FILE), encoding="utf-8") as f:
@@ -587,6 +589,52 @@ async def _ws_esphome_flash(hass: HomeAssistant, connection: websocket_api.Activ
     await _mqtt_call(hass, connection, msg, "POST", "/esphome/flash", {"name": msg["name"]}, view=_esphome_view)
 
 
+# --- Speicher schonen (Übersicht → „Speicher schonen“) --------------------------------------------------
+
+CONF_COMMIT = "commit_interval"
+CONF_QUIET = "quiet_logs"
+
+
+@callback
+def _apply_wear(entry: ConfigEntry) -> None:
+    wear = entry.runtime_data.wear
+    wear.set_quiet(bool(entry.options.get(CONF_QUIET, DEFAULT_QUIET)))
+    wear.set_commit(int(entry.options.get(CONF_COMMIT, DEFAULT_COMMIT)))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/wear/get"})
+@websocket_api.require_admin
+@callback
+def _ws_wear_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    entry = _entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        return
+    connection.send_result(msg["id"], entry.runtime_data.wear.info())
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/wear/set",
+    vol.Optional("commit"): vol.In(COMMIT_CHOICES),
+    vol.Optional("quiet"): bool,
+})
+@websocket_api.require_admin
+@callback
+def _ws_wear_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    entry = _entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        return
+    opts = dict(entry.options)
+    if "commit" in msg:
+        opts[CONF_COMMIT] = msg["commit"]
+    if "quiet" in msg:
+        opts[CONF_QUIET] = msg["quiet"]
+    hass.config_entries.async_update_entry(entry, options=opts)
+    _apply_wear(entry)
+    connection.send_result(msg["id"], entry.runtime_data.wear.info())
+
+
 # --- Backup (Reiter „Backup“) -------------------------------------------------------------------------------
 
 @websocket_api.websocket_command({vol.Required("type"): "hapocket/backup/get"})
@@ -820,6 +868,8 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_esphome_set)
         websocket_api.async_register_command(hass, _ws_esphome_flash)
         websocket_api.async_register_command(hass, _ws_backup_get)
+        websocket_api.async_register_command(hass, _ws_wear_get)
+        websocket_api.async_register_command(hass, _ws_wear_set)
         websocket_api.async_register_command(hass, _ws_backup_now)
         websocket_api.async_register_command(hass, _ws_remote_get)
         websocket_api.async_register_command(hass, _ws_remote_set)
@@ -869,6 +919,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator.battery_guard.async_evaluate()
     entry.async_on_unload(coordinator.async_add_listener(coordinator.health.async_evaluate))
     coordinator.health.async_evaluate()
+    _apply_wear(entry)
+    entry.async_on_unload(coordinator.wear.stop)
     entry.async_on_unload(coordinator.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     # Speicherort „SD-Karte“ für Backups (backup.py) an- bzw. abmelden
@@ -882,6 +934,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
     # Kein Neuladen: nur neu hinhören und die Zeilen frisch übertragen
     entry.runtime_data.async_watch_standby_info()
     entry.runtime_data.battery_guard.async_evaluate()
+    _apply_wear(entry)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

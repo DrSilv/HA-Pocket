@@ -2,6 +2,7 @@
 
 **Deutsch**
 
+- **Neu: Speicher schonen** (Seite „HA-Pocket“ → Übersicht): Home Assistant schreibt seine Datenbank jetzt standardmäßig alle 30 statt alle 5 Sekunden (einstellbar 5–60 s), und harmlose Android-Meldungen landen nicht mehr im Protokoll. Das verlängert die Lebensdauer des Speichers bei Geräten im Dauerbetrieb.
 - **Neu: App auf Englisch** – Knöpfe, Meldungen und Hinweise der App sind auf Geräten, die nicht auf Deutsch eingestellt sind, jetzt englisch.
 - **Neu: Backup vor jedem Update** – bevor Home Assistant aktualisiert wird, macht HA-Pocket automatisch ein Backup. Klappt das nicht, wird nicht aktualisiert.
 - **Neu: Reiter „Backup“** auf der Seite „HA-Pocket“: „Backup jetzt“, letztes Backup, Speicherorte und eine Warnung, wenn kein Backup das Gerät verlässt. OneDrive lässt sich mit einem Tipp einrichten. Dazu der Knopf „Backup jetzt“ als Eintrag in Home Assistant.
@@ -28,6 +29,7 @@
 
 **English**
 
+- **New: save storage** (page “HA-Pocket” → Overview): Home Assistant now writes its database every 30 instead of every 5 seconds by default (adjustable 5–60 s), and harmless Android messages no longer end up in the log. This makes storage last longer on devices that run all the time.
 - **New: app in English** – buttons, messages and hints in the app are now English on devices not set to German.
 - **New: backup before every update** – before Home Assistant is updated, HA-Pocket makes a backup automatically. If that fails, the update doesn't run.
 - **New: “Backup” tab** on the “HA-Pocket” page: “Back up now”, last backup, locations and a warning when no backup leaves the device. OneDrive can be set up with one tap. Plus a “Back up now” button entity in Home Assistant.
