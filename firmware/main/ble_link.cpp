@@ -13,7 +13,9 @@
 //     Nonce = Richtung ('E' ESP->Handy, 'P' Handy->ESP) | 7 Nullbytes | zaehler, AAD = [0x02][zaehler]
 //   Der Zähler muss streng steigen (kein Wiedereinspielen). Der ESP beweist seine Echtheit dadurch,
 //   dass er gültige Rahmen erzeugen kann.
-//   Steuerbefehle Handy -> ESP: wie ein Datenpaket, aber Typ 0x05; Klartext "RST" = Neustart.
+//   Steuerbefehle Handy -> ESP: wie ein Datenpaket, aber Typ 0x05; Klartext "RST" = Neustart,
+//   "STA" = Messwerte (Antwort 0x06), "VER" = Version (Antwort 0x07, ab HAP_FW_REV 2; ältere
+//   Stände ignorieren unbekannte Befehle still – die App muss damit klarkommen).
 //   Der ESP bestätigt mit [0x05] (unverschlüsselt) und startet ~0,3 s später neu.
 #include "ble_link.h"
 
@@ -51,6 +53,9 @@ void hap_stat_end(uint8_t, uint8_t) {}
 #include <mbedtls/gcm.h>
 #include <mbedtls/md.h>
 
+#include "hap_crypto.h"
+#include "version.h"
+
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
 #include "host/ble_hs.h"
@@ -79,6 +84,12 @@ static constexpr size_t OVERHEAD = 1 + 4 + 16;         // Typ + Zähler + Tag
 static constexpr size_t MAX_PLAIN = MAX_PKT - OVERHEAD;
 
 static constexpr uint8_t T_HELLO = 0x01, T_DATA = 0x02, T_AUTH = 0x03, T_OK = 0x04, T_CTRL = 0x05;
+static constexpr uint8_t T_STATS = 0x06, T_VERSION = 0x07;
+
+// Stand der HA-Pocket-Bluetooth-Firmware. 1 = alles bis 12/2026 (kennt "VER" noch nicht, antwortet nicht),
+// 2 = meldet die Version. Bei Änderungen am Verhalten hochzählen – nie etwas wegnehmen, was die App
+// von älteren Ständen erwartet (fest verbaute ESPs werden nicht neu geflasht).
+static constexpr uint8_t HAP_FW_REV = 2;
 
 // Nordic UART Service: 6E40000x-B5A3-F393-E0A9-E50E24DCCA9E (x = 1 Dienst, 2 RX, 3 TX)
 static ble_uuid128_t s_uuid_svc, s_uuid_rx, s_uuid_tx;
@@ -122,12 +133,7 @@ static bool load_key() {
 }
 
 static bool hmac(const char* label, const uint8_t* nonce_p, uint8_t out[32]) {
-    uint8_t in[4 + 16 + 16];
-    memcpy(in, label, 4);
-    memcpy(in + 4, s_nonce_e, 16);
-    memcpy(in + 20, nonce_p, 16);
-    return mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256),
-                           s_key, sizeof(s_key), in, sizeof(in), out) == 0;
+    return hap_hmac(s_key, label, s_nonce_e, nonce_p, out);
 }
 
 // Vergleich in gleichbleibender Zeit (verrät nicht, an welcher Stelle es abweicht)
@@ -138,9 +144,7 @@ static bool same(const uint8_t* a, const uint8_t* b, size_t n) {
 }
 
 static void make_iv(uint8_t iv[12], char dir, uint32_t ctr) {
-    memset(iv, 0, 12);
-    iv[0] = (uint8_t)dir;
-    iv[8] = ctr & 0xFF; iv[9] = (ctr >> 8) & 0xFF; iv[10] = (ctr >> 16) & 0xFF; iv[11] = (ctr >> 24) & 0xFF;
+    hap_make_iv(iv, dir, ctr);
 }
 
 static void end_session() {
@@ -325,6 +329,19 @@ void hap_stat_end(uint8_t buf, uint8_t status) {
     if (status) { e->fail++; e->last_status = status; }
 }
 
+// Antwort auf "VER": [0x07][HAP_FW_REV u8][Länge u8][Version als Text, z. B. "1.5.80"]
+static void send_version(uint16_t conn) {
+    const char* v = FW_VERSION_STRING;
+    size_t n = strlen(v);
+    if (n > 40) n = 40;
+    uint8_t p[3 + 40];
+    p[0] = T_VERSION;
+    p[1] = HAP_FW_REV;
+    p[2] = (uint8_t)n;
+    memcpy(p + 3, v, n);
+    notify(conn, p, 3 + n);
+}
+
 // Antwort auf "STA": [0x06][takt u16 (1,25 ms)][puffer_max u16][verworfen u16][offen_max u16][n u8]
 //                    n × { key u16, anzahl u16, fehler u16, mittel_ms u16, max_ms u16, letzter_status u8 }
 static void send_stats(uint16_t conn) {
@@ -333,7 +350,7 @@ static void send_stats(uint16_t conn) {
     auto put16 = [&](uint32_t v) { p[o++] = v & 0xFF; p[o++] = (v >> 8) & 0xFF; };
     struct ble_gap_conn_desc d = {};
     ble_gap_conn_find(conn, &d);
-    p[o++] = 0x06;
+    p[o++] = T_STATS;
     put16(d.conn_itvl); put16(s_txbuf_max); put16(s_txbuf_drop); put16(s_stat_open_max);
     const size_t npos = o++;
     uint8_t n = 0;
@@ -363,6 +380,10 @@ static void handle_ctrl(uint16_t conn, const uint8_t* buf, size_t len) {
     int n = open_frame(buf, len, plain, sizeof(plain));
     if (n == 3 && memcmp(plain, "STA", 3) == 0) {
         send_stats(conn);
+        return;
+    }
+    if (n == 3 && memcmp(plain, "VER", 3) == 0) {
+        send_version(conn);
         return;
     }
     if (n == 3 && memcmp(plain, "RST", 3) == 0) {

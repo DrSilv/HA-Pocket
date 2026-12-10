@@ -101,4 +101,23 @@ class LinkCryptoTest {
         val otherSession = LinkCrypto.Session(key, ByteArray(16) { 1 }, nonceP, 'E', 'P')
         assertNull(otherSession.open(pkt))
     }
+
+    private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+
+    /**
+     * Feste Prüfwerte – dieselben prüft die Firmware in firmware/test/crypto_test.cpp (läuft im CI).
+     * Stimmen beide, rechnen App und ESP gleich. Diese Werte nie ändern: fest verbaute ESPs
+     * werden nicht neu geflasht, die App muss mit ihnen weiter sprechen können.
+     */
+    @Test fun festeWerteWieFirmware() {
+        assertEquals("315ea8fbe74e9c06d07b2469be0acff036a8bf2aa3d69cae63e9391093a04013", hex(LinkCrypto.proof(key, nonceE, nonceP)))
+        val p = phone()
+        val hallo = "HALLO ESP".toByteArray()
+        assertEquals("020100000065b15095db6df83bd30b58d7c6a12eb646a8f7751a8df47837", hex(p.seal(hallo, 0, hallo.size)))
+        val ver = "VER".toByteArray()
+        assertEquals("05020000003dcf5d500da2334fe1effb8a58fd95501ada97", hex(p.seal(ver, 0, ver.size, LinkCrypto.T_CTRL)))
+        val e = esp()
+        val antwort = "HALLO HANDY".toByteArray()
+        assertEquals("0201000000e952561cf54e00b1611d6138ca0198b7ab8c071e7f076cc8a36acd", hex(e.seal(antwort, 0, antwort.size)))
+    }
 }

@@ -26,6 +26,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     ])
     if (c.data or {}).get("light_available"):
         async_add_entities([PocketLight(c, "illuminance")])
+    if (c.data or {}).get("zigbee_bluetooth"):
+        async_add_entities([PocketEspFirmware(c, "esp_firmware")])
 
 
 class PocketBattery(PocketEntity, SensorEntity):
@@ -108,3 +110,30 @@ class PocketNextAlarm(PocketEntity, SensorEntity):
     def native_value(self):
         ts = (self.data.get("clock") or {}).get("next_alarm")
         return datetime.fromtimestamp(ts, timezone.utc) if ts else None
+
+
+class PocketEspFirmware(PocketEntity, SensorEntity):
+    """Firmware auf dem Zigbee-Funkstick (ESP32-C6). Nur zur Info – ältere Stände laufen weiter,
+    neu flashen ist nie Pflicht (fest verbaute ESPs)."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:chip"
+
+    @property
+    def native_value(self):
+        rev = self.data.get("esp_fw_rev") or 0
+        if rev == 0:
+            return None
+        if rev == 1:
+            return "älter (Stand 1)"
+        return f"{self.data.get('esp_fw_version') or '?'} (Stand {rev})"
+
+    @property
+    def extra_state_attributes(self):
+        rev = self.data.get("esp_fw_rev") or 0
+        bundled = self.data.get("esp_fw_bundled_rev")
+        return {
+            "stand": rev or None,
+            "stand_in_der_app": bundled,
+            "neuer_stand_verfuegbar": bool(rev and bundled and rev < bundled),
+        }

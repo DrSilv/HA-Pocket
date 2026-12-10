@@ -40,6 +40,14 @@ jobs:
       - name: Weckwort-Bausteine holen
         run: ./scripts/fetch-wakeword.sh
 
+      # Rechnung der Bluetooth-Anmeldung in der Firmware gegen feste Prüfwerte
+      # (dieselben Werte prüft LinkCryptoTest in der App → App und ESP rechnen gleich)
+      - name: Firmware-Verschlüsselung prüfen
+        run: |
+          sudo apt-get install -y -qq libmbedtls-dev >/dev/null
+          g++ -std=c++17 -Ifirmware/main firmware/test/crypto_test.cpp -lmbedcrypto -o /tmp/crypto_test
+          /tmp/crypto_test
+
       # Firmware für den ESP32-C6: nur neu bauen, wenn sich firmware/ geändert hat
       - name: Firmware aus dem Zwischenspeicher
         id: fwcache

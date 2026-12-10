@@ -44,6 +44,9 @@
       },
       "next_alarm": {
         "name": "Nächster Wecker"
+      },
+      "esp_firmware": {
+        "name": "Funkstick-Firmware"
       }
     },
     "binary_sensor": {

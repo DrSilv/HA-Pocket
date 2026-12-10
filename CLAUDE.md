@@ -545,3 +545,10 @@ Offene Fehler aus heute:
   Beim Entladen zurück auf 5 s. `HarmlessFilter` an allen Handlern des Haupt-Loggers (psched, aiodhcpwatcher/dhcp/aiodiscover
   „Permission denied“/„Socket not connected“), zählt Ausgeblendetes. Mit Platzhalter-Modulen getestet, **nicht am Gerät**:
   ob die Meldungen wirklich so heißen/von diesen Loggern kommen, und ob die Schreiblast messbar sinkt (Sensor „Geschrieben pro Tag“).
+- **Firmware-Version (Punkt 16, 10.12.2026 abends):** Steuerbefehl `"VER"` (Typ 0x05, verschlüsselt wie STA/RST) → Antwort unverschlüsselt
+  `[0x07][HAP_FW_REV u8][Länge u8][FW_VERSION_STRING]`. `HAP_FW_REV` in `ble_link.cpp` = 2; **alte Firmware (Stand 1) kennt VER nicht und
+  verwirft es still** → `BleLink` fragt 0,5 s nach der Anmeldung, wartet 6 s, sonst `fwRev = 1`, alles läuft normal weiter. Status `esp_fw_rev`,
+  `esp_fw_version`, `esp_fw_bundled_rev` (= `EspFlasher.FW_REV`), HA-Sensor „Funkstick-Firmware“ (Diagnose, Attribut `neuer_stand_verfuegbar`).
+  Krypto-Rechnung der Firmware jetzt in `firmware/main/hap_crypto.h` (HMAC, IV), Host-Test `firmware/test/crypto_test.cpp` (CI-Schritt
+  „Firmware-Verschlüsselung prüfen“, libmbedtls) und `LinkCryptoTest.festeWerteWieFirmware` prüfen **dieselben festen Prüfwerte** – nie ändern.
+  Am Gerät zu prüfen: Leffi-ESP (alte Firmware) → „älter (Stand 1)“, Zigbee unverändert; frisch geflashter C6 → „1.5.80 (Stand 2)“.

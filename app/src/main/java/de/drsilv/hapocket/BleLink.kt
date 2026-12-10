@@ -41,10 +41,22 @@ class BleLink(
         @Volatile var connected = false
             private set
 
+        /**
+         * Stand der Firmware auf dem ESP: 0 = noch unbekannt, 1 = alte Firmware (meldet keine Version,
+         * kennt "VER" nicht), ab 2 = was der ESP meldet. Alte Firmware läuft ganz normal weiter –
+         * fest verbaute ESPs werden nicht neu geflasht.
+         */
+        @Volatile var fwRev = 0
+            private set
+        @Volatile var fwVersion: String? = null
+            private set
+
         private const val T_HELLO = 0x01
         private const val T_DATA = 0x02
         private const val T_AUTH = 0x03
         private const val T_OK = 0x04
+        private const val T_VERSION = 0x07
+        private const val VER_WAIT_MS = 6_000L
     }
 
     @Volatile private var closed = false
@@ -154,6 +166,45 @@ class BleLink(
         wCount = 0; wSumMs = 0; wMaxMs = 0; wTimeouts = 0; wBusy = 0; rCount = 0
     }
 
+    /**
+     * Nach der Anmeldung einmal nach der Firmware-Version fragen. Alte Firmware antwortet nicht
+     * (unbekannte Befehle verwirft sie still) – dann gilt sie nach [VER_WAIT_MS] als Stand 1.
+     */
+    @Volatile private var verAnswered = false
+
+    private val versionTimeout = Runnable {
+        if (!verAnswered && ready) {
+            if (fwRev != 1) AppLog.i("Zigbee: ESP meldet keine Version – ältere Firmware (Stand 1), läuft normal weiter")
+            fwRev = 1; fwVersion = null
+        }
+    }
+
+    private fun askVersion() {
+        main.removeCallbacks(versionTimeout)
+        verAnswered = false
+        val s = session ?: return
+        Thread({
+            try {
+                Thread.sleep(500)
+                val ver = "VER".toByteArray(Charsets.US_ASCII)
+                rawWrite(s.seal(ver, 0, ver.size, LinkCrypto.T_CTRL))
+            } catch (_: Exception) {}
+        }, "ble-ver").start()
+        main.postDelayed(versionTimeout, VER_WAIT_MS)
+    }
+
+    /** Antwort auf "VER": [0x07][Stand u8][Länge u8][Version als Text] */
+    private fun onVersion(p: ByteArray) {
+        if (p.size < 3) return
+        val n = (p[2].toInt() and 0xFF).coerceAtMost(p.size - 3)
+        val rev = p[1].toInt() and 0xFF
+        val text = String(p, 3, n, Charsets.US_ASCII)
+        main.removeCallbacks(versionTimeout)
+        verAnswered = true
+        if (rev != fwRev || text != fwVersion) AppLog.i("Zigbee: ESP-Firmware $text (Stand $rev)")
+        fwRev = rev; fwVersion = text
+    }
+
     /** Diagnose aus der Begrüßung: Startzähler, Grund des letzten Starts, Laufzeit. */
     private fun logEspInfo(p: ByteArray) {
         fun u32(o: Int) = (0..3).fold(0L) { acc, k -> acc or ((p[o + k].toLong() and 0xFF) shl (8 * k)) }
@@ -195,9 +246,11 @@ class BleLink(
                 AppLog.i("Zigbee: ESP über Bluetooth verbunden – angemeldet und verschlüsselt (Paketgröße $mtu)")
                 main.removeCallbacks(statsTick)
                 main.postDelayed(statsTick, 30_000)
+                askVersion()
             }
             LinkCrypto.T_CTRL -> if (p.size == 1) resetAck.release()
             0x06 -> logStats(p)
+            T_VERSION -> onVersion(p)
             T_DATA -> {
                 val s = session ?: return
                 if (!ready) return
@@ -337,6 +390,7 @@ class BleLink(
         closed = true
         connected = false
         main.removeCallbacks(statsTick)
+        main.removeCallbacks(versionTimeout)
         ready = false
         session = null
         helloTimeout?.let { main.removeCallbacks(it) }
