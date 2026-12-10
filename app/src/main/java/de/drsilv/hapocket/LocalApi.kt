@@ -150,6 +150,7 @@ class LocalApi(
             .put("written_total_mb", Math.round(WriteMeter.totalMb(ctx)))
             .put("written_per_day_mb", WriteMeter.perDayMb(ctx)?.let { Math.round(it).toDouble() } ?: JSONObject.NULL)
             .put("storage_free_gb", Math.round(WriteMeter.freeGb(ctx) * 10) / 10.0)
+            .put("esphome", EspHome.status(ctx, paths))
             .put("storage_total_gb", Math.round(WriteMeter.totalGb(ctx) * 10) / 10.0)
             .put("battery_level", level ?: JSONObject.NULL)
             .put("battery_temperature", temp?.let { it / 10.0 } ?: JSONObject.NULL)
@@ -402,6 +403,30 @@ class LocalApi(
                 val err = Zigbee.mqttUser(paths, dec("name")?.trim() ?: "", if (query["delete"] == "1") null else dec("password") ?: "")
                 if (err != null) { reply(409, JSONObject().put("error", err)); return }
                 reply(200, status())
+            }
+            // ESPHome Builder ein/aus (?on=1|0)
+            method == "POST" && path == "/esphome" -> {
+                val on = query["on"] == "1"
+                if (on && WriteMeter.freeGb(ctx) < 1.5) {
+                    reply(409, JSONObject().put("error", "Zu wenig freier Speicher – ESPHome braucht etwa 1,5 GB")); return
+                }
+                Thread({ EspHome.setEnabled(ctx, paths, on) }, "esphome-set").start()
+                Thread.sleep(300)
+                reply(200, status())
+            }
+            // Fertige Firmware eines Geräts per USB auf einen angesteckten ESP schreiben (?name=<gerät>)
+            method == "POST" && path == "/esphome/flash" -> {
+                val name = query["name"]?.let { java.net.URLDecoder.decode(it, "UTF-8") } ?: ""
+                val build = EspHome.builds(paths).firstOrNull { it.name == name }
+                when {
+                    build == null -> reply(404, JSONObject().put("error", "Für „$name“ gibt es noch keine fertige Firmware – zuerst in ESPHome bauen („Install“ → „Manual download“ oder „Compile“)"))
+                    EspFlasher.busy -> reply(409, JSONObject().put("error", "Es wird gerade schon geflasht"))
+                    EspFlasher.findDevice(ctx) == null -> reply(409, JSONObject().put("error", "Kein ESP am USB gefunden – bitte per USB-C anstecken"))
+                    else -> {
+                        Thread({ EspFlasher(ctx, EspFlasher.Custom(build.file, build.name)).run() }, "esp-flash").start()
+                        reply(200, JSONObject().put("ok", true))
+                    }
+                }
             }
             else -> reply(404, JSONObject().put("error", "not found"))
         }

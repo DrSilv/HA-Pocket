@@ -446,3 +446,30 @@ Offene Fehler aus heute:
   Stopp aus HA beendet es. Einträge Helligkeit/Bewegung/Nächster Wecker erscheinen. 0.1.135 stürzte beim ersten
   Timer ab (Leiste und Text hatten dieselbe Kennung) – `updateClock()` fängt Fehler jetzt ab.
   **Noch ungetestet:** Weckton/Lautwerden, Wecker per AlarmManager, Schlummern, ✕ am Gerät, Bewegungsmelder.
+
+
+## 10.12.2026 – ESPHome Builder, erste Stufe (ungetestet am Gerät)
+- **Warum ein zweites Linux:** Das HA-Image ist Alpine (musl), die Bau-Werkzeuge von ESPHome/PlatformIO
+  für arm64 sind glibc. Deshalb lädt `ImageInstaller.forEsphome()` das offizielle Image `ghcr.io/esphome/esphome`
+  (Debian, arm64, 16 Schichten, ~257 MB gzip) nach `files/esphome-rootfs`. `ImageInstaller` und `Proot`
+  nehmen dafür jetzt Repo/Zielordner als Parameter (Standard bleibt Home Assistant).
+- **Ordner:** `/config` im ESPHome-Linux = `config/esphome` (die .yaml-Dateien, kommen mit ins HA-Backup).
+  `/cache` und `/build` = `files/esphome-data/{cache,build}` – Werkzeuge und Bau-Ergebnisse bleiben aus dem
+  Backup. `entrypoint.sh` des Images erkennt `/cache` und `/build` von selbst.
+- **Start:** `EspHome.kt` – `/bin/bash /entrypoint.sh dashboard /config --host 127.0.0.1 --port 6052 --log-level warning`
+  (entrypoint leitet „dashboard“ an `esphome-device-builder` weiter). Nur 127.0.0.1, weil ohne Passwort; angezeigt
+  in der App: Knopf „ESP“ → „ESPHome“. Eingeschaltet über `files/esphome-enabled`, standardmäßig aus.
+  Neustart-Schleife mit wachsender Pause. Diagnose: `files/bin/esphome-shell`.
+- **LocalApi:** `POST /esphome?on=1|0` (braucht ≥ 1,5 GB frei), `POST /esphome/flash?name=<gerät>`,
+  Status unter `esphome` (state off|installing|starting|running|error, detail, builds, ram_mb, version).
+  Erweiterung 0.18.0: WS `hapocket/esphome/get|set|flash`, Reiter „ESPHome“ auf der HA-Pocket-Seite.
+- **Flashen per USB:** `EspFlasher(ctx, Custom(file, name))` schreibt `firmware.factory.bin` ab 0x0 – ohne
+  Bluetooth-Schlüssel, Zigbee bleibt unberührt. Schutz: Bootloader-Kopf muss Chip-Kennung 13 (C6) haben, und
+  ein ESP mit der gespeicherten Zigbee-Bluetooth-Adresse wird nie überschrieben (bei Zigbee über USB: gar nicht).
+  Nur ESP32-C6 (USB-Serial/JTAG, VID 0x303A). Download-Knöpfe im ESPHome-Builder gehen in der WebView nicht –
+  dafür die Liste „Per USB flashen“ (sucht `firmware.factory.bin` in `/build/<gerät>/…`).
+- **Zu prüfen am Gerät:** Laden + Entpacken des Debian-Images (Symlinks/harte Links), Start unter proot,
+  erster Bau (Werkzeug-Download, Dauer, Arbeitsspeicher; ggf. `-j` begrenzen), OTA aus dem Builder,
+  Flashen per USB, mDNS-Erkennung der Geräte (vermutlich nicht → feste IP / `use_address`).
+- **Später/Idee:** Der Builder kann Bauen an einen „Remote-Build“-Server abgeben (`--remote-build-only`,
+  Kopplung per Schlüssel) – z. B. ein PC oder Server im Netz, wenn Bauen am Handy zu langsam ist.

@@ -21,12 +21,27 @@ import java.util.zip.GZIPInputStream
  *
  * Fortschritt wird in state.json gemerkt: bricht es ab, geht es bei der nächsten Schicht weiter.
  */
-class ImageInstaller(private val paths: Paths) {
+class ImageInstaller(
+    private val paths: Paths,
+    // Standard: Home Assistant. Für den ESPHome Builder dasselbe mit dem ESPHome-Image (siehe [forEsphome]).
+    private val repo: String = REPO,
+    private val rootfs: File = rootfs,
+    private val stateFile: File = stateFile,
+    private val envFile: File = envFile,
+    private val marker: File = marker,
+    private val label: String = "Home Assistant",
+) {
 
     companion object {
         const val REGISTRY = "https://ghcr.io"
         const val REPO = "home-assistant/home-assistant"
         const val DEFAULT_TAG = "stable"
+        const val ESPHOME_REPO = "esphome/esphome"
+
+        /** Offizielles ESPHome-Image (Debian, arm64, ~260 MB) als zweites Linux für den ESPHome Builder. */
+        fun forEsphome(p: Paths) = ImageInstaller(
+            p, ESPHOME_REPO, p.esphomeRootfs, p.esphomeState, p.esphomeEnv, p.esphomeInstalled, "ESPHome",
+        )
         private const val ACCEPT_INDEX = "application/vnd.oci.image.index.v1+json, " +
             "application/vnd.docker.distribution.manifest.list.v2+json"
         private const val ACCEPT_MANIFEST = "application/vnd.oci.image.manifest.v1+json, " +
@@ -35,36 +50,46 @@ class ImageInstaller(private val paths: Paths) {
 
     @Volatile var cancelled = false
 
+    /** Letzter Fortschritt (z. B. „Schicht 3/16 herunterladen“), für die Anzeige in Home Assistant. */
+    @Volatile var progress = ""
+        private set
+
+    /** Home Assistant zeigt den Fortschritt oben in der App; andere Images (ESPHome) nur im Protokoll. */
+    private fun status(s: String) {
+        progress = s
+        if (repo == REPO) AppLog.setStatus(s) else AppLog.i(s)
+    }
+
     private var token: String? = null
 
-    fun isInstalled(): Boolean = paths.installedMarker.exists()
+    fun isInstalled(): Boolean = marker.exists()
 
     /** Neueste Home-Assistant-Version auf dem Server (nur drei kleine Abfragen, kein Download). */
     fun latestVersion(tag: String = DEFAULT_TAG): String {
         token = fetchToken()
-        val index = JSONObject(httpGetString("$REGISTRY/v2/$REPO/manifests/$tag", ACCEPT_INDEX + ", " + ACCEPT_MANIFEST))
-        val manifest = JSONObject(httpGetString("$REGISTRY/v2/$REPO/manifests/${pickArm64(index)}", ACCEPT_MANIFEST))
+        val index = JSONObject(httpGetString("$REGISTRY/v2/$repo/manifests/$tag", ACCEPT_INDEX + ", " + ACCEPT_MANIFEST))
+        val manifest = JSONObject(httpGetString("$REGISTRY/v2/$repo/manifests/${pickArm64(index)}", ACCEPT_MANIFEST))
         val cfgDigest = manifest.getJSONObject("config").getString("digest")
-        val cfg = JSONObject(httpGetString("$REGISTRY/v2/$REPO/blobs/$cfgDigest", "*/*"))
+        val cfg = JSONObject(httpGetString("$REGISTRY/v2/$repo/blobs/$cfgDigest", "*/*"))
         return cfg.optJSONObject("config")?.optJSONObject("Labels")?.optString("org.opencontainers.image.version").orEmpty()
     }
 
     fun install(tag: String = DEFAULT_TAG) {
-        paths.rootfs.mkdirs()
+        rootfs.mkdirs()
         paths.downloads.mkdirs()
         val state = loadState()
 
-        AppLog.setStatus("Lade Bauplan von Home Assistant ($tag)…")
+        status("Lade Bauplan von $label ($tag)…")
         token = fetchToken()
-        val index = JSONObject(httpGetString("$REGISTRY/v2/$REPO/manifests/$tag", ACCEPT_INDEX + ", " + ACCEPT_MANIFEST))
+        val index = JSONObject(httpGetString("$REGISTRY/v2/$repo/manifests/$tag", ACCEPT_INDEX + ", " + ACCEPT_MANIFEST))
         val manifestDigest = pickArm64(index)
-        val manifest = JSONObject(httpGetString("$REGISTRY/v2/$REPO/manifests/$manifestDigest", ACCEPT_MANIFEST))
+        val manifest = JSONObject(httpGetString("$REGISTRY/v2/$repo/manifests/$manifestDigest", ACCEPT_MANIFEST))
 
         // Wenn sich das Image geändert hat (neue HA-Version), von vorn anfangen
         if (state.optString("manifest") != manifestDigest) {
             if (state.has("manifest")) {
                 AppLog.i("Neue Image-Version – alter Ordner wird gelöscht")
-                paths.rootfs.deleteRecursively(); paths.rootfs.mkdirs()
+                rootfs.deleteRecursively(); rootfs.mkdirs()
             }
             state.put("manifest", manifestDigest).put("done", 0)
             saveState(state)
@@ -72,9 +97,9 @@ class ImageInstaller(private val paths: Paths) {
 
         // Umgebungsvariablen (PATH usw.) aus der Image-Konfiguration merken
         val cfgDigest = manifest.getJSONObject("config").getString("digest")
-        val cfg = JSONObject(httpGetString("$REGISTRY/v2/$REPO/blobs/$cfgDigest", "*/*"))
+        val cfg = JSONObject(httpGetString("$REGISTRY/v2/$repo/blobs/$cfgDigest", "*/*"))
         val env = cfg.optJSONObject("config")?.optJSONArray("Env")
-        paths.envFile.writeText(buildString {
+        envFile.writeText(buildString {
             if (env != null) for (i in 0 until env.length()) {
                 val e = env.getString(i)
                 if (!e.startsWith("S6_")) append(e).append('\n')
@@ -82,7 +107,7 @@ class ImageInstaller(private val paths: Paths) {
         })
         val version = cfg.optJSONObject("config")?.optJSONObject("Labels")
             ?.optString("org.opencontainers.image.version").orEmpty()
-        if (version.isNotEmpty()) AppLog.i("Home Assistant Version im Image: $version")
+        if (version.isNotEmpty()) AppLog.i("$label: Version im Image: $version")
 
         val layers = manifest.getJSONArray("layers")
         val total = layers.length()
@@ -98,10 +123,10 @@ class ImageInstaller(private val paths: Paths) {
             val type = layer.getString("mediaType")
             val blob = File(paths.downloads, digest.replace(':', '_'))
 
-            AppLog.setStatus("Schicht ${i + 1}/$total: herunterladen (${size / 1_000_000} MB)")
-            download("$REGISTRY/v2/$REPO/blobs/$digest", blob, size, digest)
+            status("$label: Schicht ${i + 1}/$total herunterladen (${size / 1_000_000} MB)")
+            download("$REGISTRY/v2/$repo/blobs/$digest", blob, size, digest)
 
-            AppLog.setStatus("Schicht ${i + 1}/$total: entpacken")
+            status("$label: Schicht ${i + 1}/$total entpacken")
             extractLayer(blob, type)
             blob.delete()
 
@@ -109,14 +134,14 @@ class ImageInstaller(private val paths: Paths) {
         }
 
         postInstallFixes()
-        paths.installedMarker.writeText(manifestDigest + "\n" + version + "\n")
-        AppLog.setStatus("Einrichtung fertig")
+        marker.writeText(manifestDigest + "\n" + version + "\n")
+        status("$label: Einrichtung fertig")
     }
 
     // ---------- Registry ----------
 
     private fun fetchToken(): String {
-        val txt = URL("$REGISTRY/token?scope=repository:$REPO:pull&service=ghcr.io").readText()
+        val txt = URL("$REGISTRY/token?scope=repository:$repo:pull&service=ghcr.io").readText()
         return JSONObject(txt).getString("token")
     }
 
@@ -224,7 +249,7 @@ class ImageInstaller(private val paths: Paths) {
             mediaType.endsWith("gzip") || mediaType.endsWith("tar.gzip") -> GZIPInputStream(raw, 1 shl 16)
             else -> GZIPInputStream(raw, 1 shl 16)
         }
-        val root = paths.rootfs.canonicalFile
+        val root = rootfs.canonicalFile
         var count = 0
         TarArchiveInputStream(BufferedInputStream(stream, 1 shl 20)).use { tar ->
             while (true) {
@@ -352,18 +377,18 @@ class ImageInstaller(private val paths: Paths) {
     // ---------- Nacharbeiten ----------
 
     private fun postInstallFixes() {
-        val etc = File(paths.rootfs, "etc").apply { mkdirs() }
+        val etc = File(rootfs, "etc").apply { mkdirs() }
         // Namensauflösung: Android hat kein /etc/resolv.conf, also feste DNS-Server
         File(etc, "resolv.conf").apply { delete() }.writeText("nameserver 1.1.1.1\nnameserver 8.8.8.8\n")
         File(etc, "hosts").apply { delete() }.writeText("127.0.0.1 localhost\n::1 localhost ip6-localhost\n")
-        File(paths.rootfs, "tmp").mkdirs()
-        File(paths.rootfs, "config").mkdirs()
+        File(rootfs, "tmp").mkdirs()
+        File(rootfs, "config").mkdirs()
     }
 
     // ---------- Zustand ----------
 
     private fun loadState(): JSONObject =
-        try { JSONObject(paths.stateFile.readText()) } catch (_: Exception) { JSONObject() }
+        try { JSONObject(stateFile.readText()) } catch (_: Exception) { JSONObject() }
 
-    private fun saveState(s: JSONObject) { paths.stateFile.writeText(s.toString()) }
+    private fun saveState(s: JSONObject) { stateFile.writeText(s.toString()) }
 }

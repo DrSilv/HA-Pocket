@@ -23,6 +23,17 @@ class Paths(ctx: Context) {
     val envFile = File(files, "image-env.txt")
     val installedMarker = File(files, "installed.txt")
 
+    // ESPHome Builder: eigenes kleines Linux (offizielles ESPHome-Image, Debian), getrennt von Home Assistant.
+    // Die Geräte-Dateien (*.yaml) liegen in /config/esphome und kommen so mit ins HA-Backup; Werkzeuge und
+    // Bau-Ergebnisse (mehrere hundert MB) liegen außerhalb von /config, damit die Backups klein bleiben.
+    val esphomeRootfs = File(files, "esphome-rootfs")
+    val esphomeData = File(files, "esphome-data")       // /cache (Werkzeuge) und /build (Bau-Ergebnisse)
+    val esphomeConfig = File(config, "esphome")         // /config im ESPHome-Linux
+    val esphomeState = File(files, "esphome-install-state.json")
+    val esphomeEnv = File(files, "esphome-image-env.txt")
+    val esphomeInstalled = File(files, "esphome-installed.txt")
+    val esphomeEnabled = File(files, "esphome-enabled")
+
     /**
      * Backup-Ordner auf einer eingelegten SD-Karte (App-eigener Bereich, braucht keine Erlaubnis), oder null.
      * Im Linux erscheint er als [SD_MOUNT]. Achtung: Android löscht den Ordner beim Deinstallieren der App.

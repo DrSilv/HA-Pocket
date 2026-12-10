@@ -70,7 +70,7 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
 1. 🟢 **[P2]** Grundgerüst: Liste in der App mit Installieren / Start / Stopp / Update / Protokoll, je
    Erweiterung ein Schalter und ein Update-Eintrag in HA, Arbeitsspeicher-Anzeige
 2. 🟢 **[P2–3]** Terminal & SSH: dropbear auf Port 2222, Anmeldung per Schlüssel
-3. 🟢 **[P1]** ESPHome Device Builder: Oberfläche (Port 6052), OTA-Update, Kompilieren auf dem Handy testen,
+3. 🟢 **[P1 – in Arbeit seit 10.12., erste Stufe gebaut, am Gerät ungetestet]** ESPHome Device Builder: Oberfläche (Port 6052), OTA-Update, Kompilieren auf dem Handy testen,
    Flashen per USB über die App wie beim C6
 4. 🟢 **[P5]** Node-RED
 5. 🟢 **[P2]** Datei-Editor / VS Code (code-server)

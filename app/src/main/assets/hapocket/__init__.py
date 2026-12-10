@@ -555,6 +555,36 @@ async def _ws_mqtt_user(hass: HomeAssistant, connection: websocket_api.ActiveCon
     await _mqtt_call(hass, connection, msg, "POST", "/mqtt/user", params)
 
 
+# --- ESPHome Builder (Reiter „ESPHome“) -----------------------------------------------------------------
+
+def _esphome_view(body: dict) -> dict:
+    return body.get("esphome", body) if isinstance(body, dict) else {}
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/esphome/get"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_esphome_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    await _mqtt_call(hass, connection, msg, "GET", "/status", view=_esphome_view)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/esphome/set", vol.Required("on"): bool})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_esphome_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    await _mqtt_call(hass, connection, msg, "POST", "/esphome", {"on": int(msg["on"])}, view=_esphome_view)
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "hapocket/esphome/flash",
+    vol.Required("name"): vol.All(str, vol.Length(min=1, max=128)),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_esphome_flash(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    await _mqtt_call(hass, connection, msg, "POST", "/esphome/flash", {"name": msg["name"]}, view=_esphome_view)
+
+
 @websocket_api.websocket_command({vol.Required("type"): "hapocket/battery/get"})
 @websocket_api.require_admin
 @callback
@@ -711,6 +741,9 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_mqtt_get)
         websocket_api.async_register_command(hass, _ws_mqtt_set)
         websocket_api.async_register_command(hass, _ws_mqtt_user)
+        websocket_api.async_register_command(hass, _ws_esphome_get)
+        websocket_api.async_register_command(hass, _ws_esphome_set)
+        websocket_api.async_register_command(hass, _ws_esphome_flash)
         websocket_api.async_register_command(hass, _ws_battery_get)
         websocket_api.async_register_command(hass, _ws_battery_set)
         websocket_api.async_register_command(hass, _ws_wake_get)

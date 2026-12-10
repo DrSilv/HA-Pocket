@@ -694,7 +694,7 @@ class MainActivity : Activity() {
     private val haUrl = "http://127.0.0.1:8123"
     private val zigbeeUrl = "http://127.0.0.1:${Zigbee.FRONTEND_PORT}"
 
-    /** Zeigt Home Assistant (Standard) oder die Zigbee2MQTT-Oberfläche in der App. */
+    /** Zeigt Home Assistant (Standard), die Zigbee2MQTT- oder die ESPHome-Oberfläche in der App. */
     private fun showWeb(on: Boolean, site: String = haUrl) {
         showingWeb = on
         web.visibility = if (on) View.VISIBLE else View.GONE
@@ -794,6 +794,7 @@ class MainActivity : Activity() {
         showWeb(false) // Protokoll zeigen, dort steht der Fortschritt
         if (EspFlasher.busy) { AppLog.i("ESP: Flashen läuft bereits"); return }
         val found = EspFlasher.findDevice(this) != null
+        val paths = Paths(this)
         android.app.AlertDialog.Builder(this)
             .setTitle("ESP32-C6 flashen")
             .setMessage(
@@ -805,6 +806,14 @@ class MainActivity : Activity() {
                 Thread({ EspFlasher(app).run() }, "esp-flash").start()
             }
             .setNegativeButton("Abbrechen", null)
+            // ESPHome Builder: eingeschaltet wird er auf der HA-Pocket-Seite in Home Assistant (Reiter „ESPHome“)
+            .setNeutralButton("ESPHome") { _, _ ->
+                when {
+                    !EspHome.enabled(paths) -> AppLog.i("ESPHome ist aus – einschalten in Home Assistant: Seite „HA-Pocket“ → Reiter „ESPHome“")
+                    EspHome.state != "running" -> AppLog.i("ESPHome: noch nicht bereit (${EspHome.state}${if (EspHome.detail.isNotEmpty()) ", " + EspHome.detail else ""})")
+                    else -> showWeb(true, EspHome.URL)
+                }
+            }
             .show()
     }
 

@@ -2,6 +2,7 @@
 
 **Deutsch**
 
+- **Neu (Beta, standardmäßig aus): ESPHome Builder im Gerät** – eigene ESP32-Geräte bauen ohne PC. Einschalten unter „HA-Pocket“ → „ESPHome“; beim ersten Mal lädt die App ESPHome (etwa 260 MB). Geöffnet wird die Oberfläche in der App über „ESP“ → „ESPHome“. Die erste Firmware kommt per USB-C aus der App auf einen ESP32-C6, danach drahtlos.
 - **Neu: eigene Webseite** – alles zu HA-Pocket zum Ausprobieren, in 17 Sprachen: https://ha-pocket.de
 - **Neu: Backups auf SD-Karte:** Steckt eine microSD-Karte im Gerät, erscheint in Home Assistant unter Einstellungen → System → Backups der Speicherort „SD-Karte“. Achtung: Beim Deinstallieren der App löscht Android den Ordner auf der Karte mit.
 - Behoben: Im Panel-Modus sprang die Anzeige manchmal auf die Startseite zurück. Eine einzelne langsame Antwort von Home Assistant lädt jetzt nicht mehr neu; nach einer echten Unterbrechung kommt die zuletzt offene Seite wieder.
@@ -23,6 +24,7 @@
 
 **English**
 
+- **New (beta, off by default): ESPHome Builder on the device** – build your own ESP32 devices without a PC. Switch it on under “HA-Pocket” → “ESPHome”; the first time, the app downloads ESPHome (about 260 MB). Open the interface in the app via “ESP” → “ESPHome”. The first firmware goes onto an ESP32-C6 via USB-C from the app, after that wirelessly.
 - **New: project website** – everything about HA-Pocket, try it in your browser, in 17 languages: https://ha-pocket.de/en/
 - **New: backups to SD card:** with a microSD card in the device, Home Assistant offers the backup location “SD-Karte” (Settings → System → Backups). Note: Android deletes that folder on the card when the app is uninstalled.
 - Fixed: in panel mode the view sometimes jumped back to the start page. A single slow reply from Home Assistant no longer reloads; after a real interruption the last open page comes back.

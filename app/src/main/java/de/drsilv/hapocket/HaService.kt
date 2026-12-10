@@ -165,6 +165,8 @@ class HaService : Service() {
             killLeftovers()
             IntegrationInstaller.install(applicationContext, paths)
             startZigbeeIfEnabled()
+            // ESPHome Builder (standardmäßig aus) läuft in seinem eigenen Linux neben Home Assistant
+            try { EspHome.startIfEnabled(applicationContext, paths) } catch (e: Exception) { AppLog.e("ESPHome: Start fehlgeschlagen", e) }
 
             var crashes = 0
             while (!stopping) {
@@ -188,6 +190,7 @@ class HaService : Service() {
                     AppLog.i("Home Assistant wurde heruntergefahren")
                     stopping = true
                     zigbee?.stop()
+                    EspHome.stopAll()
                     main.post { releaseLocks(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
                     break
                 }
@@ -273,6 +276,7 @@ class HaService : Service() {
                 haPids().forEach { android.os.Process.sendSignal(it, 9) } // nichts darf übrig bleiben
             }
             try { zigbee?.stop() } catch (_: Exception) {}
+            try { EspHome.stopAll() } catch (_: Exception) {}
             worker?.interrupt()
             releaseLocks()
             running = false

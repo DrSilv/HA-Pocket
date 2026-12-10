@@ -7,7 +7,28 @@ import java.util.TimeZone
  * Baut den Befehl, mit dem ein Programm im Linux-Ordner gestartet wird (über proot).
  * Die Optionen entsprechen dem, was proot-distro in Termux verwendet.
  */
-class Proot(private val p: Paths) {
+class Proot(
+    private val p: Paths,
+    // Standard: das Home-Assistant-Linux. Für ESPHome siehe [forEsphome].
+    private val rootfs: File = p.rootfs,
+    private val envFile: File = p.envFile,
+    private val configDir: File = p.config,
+    private val extraBinds: List<Pair<File, String>> = emptyList(),
+    private val withSd: Boolean = true,
+) {
+    companion object {
+        /**
+         * ESPHome-Linux: /config = config/esphome (Geräte-Dateien, kommen mit ins HA-Backup),
+         * /cache und /build außerhalb von /config (Werkzeuge und Bau-Ergebnisse, mehrere hundert MB).
+         * Das entrypoint.sh des Images nimmt /cache und /build von selbst, wenn es die Ordner gibt.
+         */
+        fun forEsphome(p: Paths) = Proot(
+            p, p.esphomeRootfs, p.esphomeEnv, p.esphomeConfig,
+            listOf(File(p.esphomeData, "cache") to "/cache", File(p.esphomeData, "build") to "/build"),
+            withSd = false,
+        )
+    }
+
 
     fun hostEnv(): Map<String, String> {
         val env = linkedMapOf(
@@ -32,7 +53,7 @@ class Proot(private val p: Paths) {
     /** Programm-Umgebung im Linux: aus dem Image plus ein paar Ergänzungen. */
     fun guestEnv(): List<String> {
         val env = linkedMapOf<String, String>()
-        if (p.envFile.exists()) p.envFile.readLines().filter { '=' in it }.forEach {
+        if (envFile.exists()) envFile.readLines().filter { '=' in it }.forEach {
             env[it.substringBefore('=')] = it.substringAfter('=')
         }
         env.putIfAbsent("PATH", "/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin")
@@ -57,7 +78,7 @@ class Proot(private val p: Paths) {
             "-L",
             "--kernel-release=\\Linux\\localhost\\6.2.1-HAPocket\\#1 SMP PREEMPT_DYNAMIC\\aarch64\\localdomain\\-1\\",
             "-0",
-            "--rootfs=${p.rootfs.path}",
+            "--rootfs=${rootfs.path}",
             "--cwd=$cwd",
             "--bind=/dev",
             "--bind=/proc",
@@ -68,10 +89,11 @@ class Proot(private val p: Paths) {
             "--bind=/proc/self/fd/1:/dev/stdout",
             "--bind=/proc/self/fd/2:/dev/stderr",
             "--bind=${p.shm.path}:/dev/shm",
-            "--bind=${p.config.path}:/config",
+            "--bind=${configDir.path}:/config",
         )
+        for ((dir, target) in extraBinds) { dir.mkdirs(); args += "--bind=${dir.path}:$target" }
         // SD-Karte (falls eingelegt) für Backups einblenden – die Erweiterung bietet sie als Speicherort an
-        p.sdBackupDir()?.let { args += "--bind=${it.path}:${Paths.SD_MOUNT}" }
+        if (withSd) p.sdBackupDir()?.let { args += "--bind=${it.path}:${Paths.SD_MOUNT}" }
         // Android sperrt einige /proc-Dateien – dann Ersatzdateien einblenden
         for ((name, content) in fakeProcFiles()) {
             val real = File("/proc/$name")
@@ -90,7 +112,7 @@ class Proot(private val p: Paths) {
     }
 
     fun prepare() {
-        listOf(p.prootTmp, p.shm, p.fakeProc, p.config, p.bin).forEach { it.mkdirs() }
+        listOf(p.prootTmp, p.shm, p.fakeProc, p.config, configDir, p.bin).forEach { it.mkdirs() }
         try { android.system.Os.chmod(p.shm.path, 0x3ff) } catch (_: Exception) {}
     }
 

@@ -27,7 +27,13 @@ import java.security.MessageDigest
  * WICHTIG: Hier werden niemals eFuses geschrieben (Secure Boot, Flash-Verschlüsselung). Die eFuses
  * werden nur gelesen (MAC-Adresse).
  */
-class EspFlasher(private val ctx: Context) {
+class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
+
+    /**
+     * Eigene Firmware statt der Zigbee-Firmware, z. B. ein Gerät aus dem ESPHome Builder
+     * (firmware.factory.bin, ab 0x0). Dann kein Bluetooth-Schlüssel und Zigbee bleibt, wie es ist.
+     */
+    class Custom(val file: File, val name: String)
 
     companion object {
         const val ESP_VID = 0x303A // Espressif
@@ -85,7 +91,7 @@ class EspFlasher(private val ctx: Context) {
         var ok = false
         try {
             Thread.sleep(600) // die Zigbee-Brücke gibt den USB-Anschluss frei, sobald busy gesetzt ist
-            val fw = loadFirmware()
+            val fw = if (custom != null) loadCustom(custom) else loadFirmware()
             log("Suche ESP am USB-Anschluss …")
             // Die USB-Strecke hat gelegentlich Aussetzer (ESP antwortet auf einen Befehl nicht).
             // Dann von vorn: neu in den Flash-Modus schalten und alles noch einmal schreiben.
@@ -98,6 +104,11 @@ class EspFlasher(private val ctx: Context) {
                     val mac = readMac()
                     val ble = bleMacOf(mac)
                     log("MAC-Adresse: $mac (Bluetooth: $ble)")
+                    if (custom != null) {
+                        guardZigbeeEsp(ble)
+                        flash(fw, withKey = false)
+                        break
+                    }
                     flash(fw)
                     EspBridge.saveBleMac(ctx, ble) // ab jetzt spricht Zigbee per Bluetooth mit genau diesem ESP
                     break
@@ -113,6 +124,10 @@ class EspFlasher(private val ctx: Context) {
             }
             log("Starte ESP neu …")
             hardReset()
+            if (custom != null) {
+                log("FERTIG – „${custom.name}“ ist auf dem ESP32-C6. Er startet jetzt mit der neuen Firmware.")
+                return
+            }
             log("FERTIG – Zigbee-Firmware $FW_VERSION ist auf dem ESP32-C6.")
             ok = true
         } catch (e: Throwable) {
@@ -141,6 +156,32 @@ class EspFlasher(private val ctx: Context) {
         if (data.size < 100_000 || (data[0].toInt() and 0xFF) != 0xE9) throw IOException("Beigelegte Firmware ist ungültig")
         log("Firmware bereit (${data.size / 1024} kB, Kennung ${sha256(data).take(12)})")
         return data
+    }
+
+    /** Firmware aus dem ESPHome Builder (oder einer anderen Quelle) prüfen und laden. */
+    private fun loadCustom(c: Custom): ByteArray {
+        val data = try { c.file.readBytes() } catch (e: IOException) { throw IOException("Firmware-Datei nicht lesbar: ${e.message}") }
+        if (data.size < 50_000 || (data[0].toInt() and 0xFF) != 0xE9) throw WrongChip("„${c.name}“: keine gültige Firmware-Datei")
+        // Im Kopf des Bootloaders steht, für welchen Chip gebaut wurde (Byte 12–13, 13 = ESP32-C6).
+        // Firmware für einen anderen Chip würde den ESP nicht starten lassen.
+        val chip = (data[12].toInt() and 0xFF) or ((data[13].toInt() and 0xFF) shl 8)
+        if (chip.toLong() != CHIP_ID_C6) throw WrongChip("„${c.name}“ ist nicht für den ESP32-C6 gebaut (Chip-Kennung $chip). " +
+            "Flashen per USB aus der App geht bisher nur mit dem ESP32-C6.")
+        log("Firmware „${c.name}“ bereit (${data.size / 1024} kB, Kennung ${sha256(data).take(12)})")
+        return data
+    }
+
+    /**
+     * Nie aus Versehen den Zigbee-ESP überschreiben (er hängt oft zum Laden am selben USB-Anschluss).
+     * Erkannt wird er an seiner Bluetooth-Adresse, die beim Zigbee-Flashen gespeichert wurde.
+     */
+    private fun guardZigbeeEsp(ble: String) {
+        if (!Zigbee.enabled(Paths(ctx))) return
+        val zig = EspBridge.bleMac(ctx)
+        if (zig == null) throw WrongChip("Zigbee läuft über USB – zur Sicherheit wird hier nichts überschrieben. " +
+            "Bitte den Zigbee-ESP abstecken und nur den neuen ESP anschließen.")
+        if (zig.equals(ble, ignoreCase = true)) throw WrongChip("Das ist dein Zigbee-ESP – Abbruch, nichts geschrieben. " +
+            "Bitte den ESP anstecken, der „${custom?.name}“ bekommen soll.")
     }
 
     /** Bluetooth-Adresse des ESP32-C6 = Grund-MAC + 2. */
@@ -409,12 +450,13 @@ class EspFlasher(private val ctx: Context) {
 
     // ---------------------------------------------------------------- Flashen
 
-    private fun flash(fw: ByteArray) {
+    private fun flash(fw: ByteArray, withKey: Boolean = true) {
         command(0x0D, ByteArray(8))                                             // SPI_ATTACH
         command(0x0B, words(0, 4L * 1024 * 1024, 64L * 1024, 4L * 1024, 256, 0xFFFF)) // SPI_SET_PARAMS (4 MB)
 
         log("Lösche Speicher (kann bis zu einer Minute dauern) …")
         writeRegion(fw, 0L, "Firmware", showProgress = true)
+        if (!withKey) return
 
         // Geheimer Schlüssel für die Bluetooth-Verbindung, in eine eigene Partition (hap_key)
         val key = EspBridge.loadOrCreateKey(ctx)

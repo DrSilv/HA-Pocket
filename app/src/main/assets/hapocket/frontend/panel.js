@@ -16,7 +16,7 @@ const PIPELINE_NAME = "HA-Pocket";
 
 const TEXT = {
   de: {
-    tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", clock: "Wecker", battery: "Akku", zigbee: "Zigbee & MQTT" },
+    tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", clock: "Wecker", battery: "Akku", zigbee: "Zigbee & MQTT", esphome: "ESPHome" },
     sub: "Home Assistant auf diesem Gerät",
     ok: "Alles in Ordnung", upd: "Update verfügbar", off: "App antwortet nicht",
     battery: "Akku", charging: "lädt", discharging: "auf Akku", temp: "Akku-Temperatur", free: "Freier Speicher",
@@ -104,9 +104,21 @@ const TEXT = {
                off_still_charging: "Die Steckdose ist aus, aber das Gerät lädt weiter. Hängt das Ladegerät woanders?" },
     guardNote: "Sicherheit: Ist der Akkustand unbekannt oder die App nicht erreichbar, wird die Steckdose eingeschaltet. Manche Geräte haben zusätzlich einen eigenen Ladeschutz (z. B. Laden nur bis 60 %) – dann liegt die obere Grenze am besten darunter.",
     missing: "Die HA-Pocket-App antwortet nicht. Läuft Home Assistant in HA-Pocket?",
+    esp: "ESPHome Builder",
+    espHint: "Eigene Geräte mit ESP32 bauen – direkt auf diesem Gerät, ohne PC. Beim ersten Einschalten lädt HA-Pocket ESPHome herunter (etwa 260 MB), beim ersten Bauen holt ESPHome noch seine Werkzeuge (einige hundert MB). Bauen dauert auf einem Handy ein paar Minuten und braucht viel Arbeitsspeicher – ausschalten, wenn du ihn nicht brauchst.",
+    espOn: "ESPHome Builder einschalten", espState: "Zustand",
+    espStates: { off: "Aus", installing: "Wird eingerichtet", starting: "Startet …", running: "Läuft", error: "Problem" },
+    espOpen: "ESPHome öffnen",
+    espOpenHint: "Die Oberfläche von ESPHome lässt sich nur am Gerät selbst öffnen (in der HA-Pocket-App: Knopf „ESP“ → „ESPHome“).",
+    espRam: (mb) => `Das Gerät hat ${mb} MB Arbeitsspeicher – Bauen kann knapp werden.`,
+    espBuilds: "Per USB flashen",
+    espFlashHint: "Das erste Mal kommt die Firmware per Kabel auf den ESP, danach geht es in ESPHome drahtlos („Install“ → „Wirelessly“). In ESPHome zuerst „Install“ → „Manual download“ wählen, dann hier den ESP32-C6 per USB-C anstecken und „Flashen“ drücken. Geht bisher nur mit dem ESP32-C6.",
+    espNoBuilds: "Noch keine fertige Firmware. In ESPHome ein Gerät anlegen und bauen.",
+    espFlash: "Flashen", espFlashAsk: (n) => `„${n}“ auf den angesteckten ESP32-C6 schreiben? Was bisher darauf war, wird überschrieben.`,
+    espFlashing: "Flashen läuft – den Fortschritt zeigt das Protokoll in der HA-Pocket-App.",
   },
   en: {
-    tabs: { overview: "Overview", display: "Display", voice: "Voice", clock: "Alarm & timer", battery: "Battery", zigbee: "Zigbee & MQTT" },
+    tabs: { overview: "Overview", display: "Display", voice: "Voice", clock: "Alarm & timer", battery: "Battery", zigbee: "Zigbee & MQTT", esphome: "ESPHome" },
     sub: "Home Assistant on this device",
     ok: "All good", upd: "Update available", off: "App does not answer",
     battery: "Battery", charging: "charging", discharging: "on battery", temp: "Battery temperature", free: "Free storage",
@@ -194,6 +206,18 @@ const TEXT = {
                off_still_charging: "The plug is off but the device keeps charging. Is the charger plugged in elsewhere?" },
     guardNote: "Safety: if the battery level is unknown or the app cannot be reached, the plug is switched on. Some devices also have their own charge protection (e.g. charging only up to 60 %) – then set the upper limit below that.",
     missing: "The HA-Pocket app does not answer. Is Home Assistant running inside HA-Pocket?",
+    esp: "ESPHome Builder",
+    espHint: "Build your own ESP32 devices – right on this device, no PC needed. The first time you switch it on, HA-Pocket downloads ESPHome (about 260 MB); the first build fetches ESPHome's tools (a few hundred MB). Building takes a few minutes on a phone and needs a lot of memory – switch it off when you don't need it.",
+    espOn: "Switch on ESPHome Builder", espState: "State",
+    espStates: { off: "Off", installing: "Setting up", starting: "Starting …", running: "Running", error: "Problem" },
+    espOpen: "Open ESPHome",
+    espOpenHint: "The ESPHome interface can only be opened on the device itself (in the HA-Pocket app: button “ESP” → “ESPHome”).",
+    espRam: (mb) => `This device has ${mb} MB of memory – building may be tight.`,
+    espBuilds: "Flash via USB",
+    espFlashHint: "The first time, the firmware goes onto the ESP by cable; after that ESPHome updates it wirelessly (“Install” → “Wirelessly”). In ESPHome choose “Install” → “Manual download” first, then plug the ESP32-C6 into this device via USB-C and press “Flash”. Only the ESP32-C6 is supported so far.",
+    espNoBuilds: "No firmware built yet. Create and build a device in ESPHome.",
+    espFlash: "Flash", espFlashAsk: (n) => `Write “${n}” to the connected ESP32-C6? Whatever is on it now will be overwritten.`,
+    espFlashing: "Flashing – the HA-Pocket app's log shows the progress.",
   },
 };
 
@@ -509,6 +533,20 @@ class HaPocketPanel extends HTMLElement {
             </div>
           </section>
         </div>
+
+        <div class="page" data-page="esphome">
+          <section>
+            <h2><ha-icon icon="mdi:chip"></ha-icon>${t.esp}</h2><p class="hint">${t.espHint}</p>
+            <div class="row first"><span>${t.espOn}</span>${sw("e-on")}</div>
+            <div class="row"><span>${t.espState}<small id="e-detail"></small></span><b id="e-state" style="font-weight:500">–</b></div>
+            <p class="bad" id="e-ram" hidden></p>
+            <div class="row"><span><small id="e-open-hint"></small></span><button class="act" id="e-open">${t.espOpen}</button></div>
+          </section>
+          <section>
+            <h2><ha-icon icon="mdi:usb"></ha-icon>${t.espBuilds}</h2><p class="hint">${t.espFlashHint}</p>
+            <div id="e-builds"></div>
+          </section>
+        </div>
       </main>
       <div id="msg" role="status"></div>`;
 
@@ -554,6 +592,12 @@ class HaPocketPanel extends HTMLElement {
     this._$("#u-core-b").addEventListener("click", () => this._call("update", "install", "core_update", {}, t.sent));
     this._$("#u-app-b").addEventListener("click", () => this._call("update", "install", "app_update", {}, t.sent));
     this._$("#m-lan").addEventListener("change", (e) => this._mqttCall({ type: "hapocket/mqtt/set", lan: e.target.checked }));
+    this._$("#e-on").addEventListener("change", (e) => this._espCall({ type: "hapocket/esphome/set", on: e.target.checked }));
+    this._$("#e-open").addEventListener("click", () => {
+      // Die Oberfläche lauscht nur auf 127.0.0.1 – erreichbar also nur in der App auf dem Gerät selbst
+      if (this._onDevice()) window.location.href = "http://127.0.0.1:6052/";
+      else this._toast(this._t.espOpenHint);
+    });
     this._$("#g-save").addEventListener("click", () => this._guardSave());
     this._$("#w-on").addEventListener("change", (e) => this._wakeCall({ enabled: e.target.checked }));
     this._$("#v-on").addEventListener("change", (e) => this._wakeCall({ voice: e.target.checked }));
@@ -626,6 +670,10 @@ class HaPocketPanel extends HTMLElement {
     if (tab === "battery" && this._hass) this._guardLoad();
     if (tab === "voice" && this._hass) this._wakeLoad();
     clearInterval(this._clockPoll);
+    if (tab === "esphome" && this._hass) {
+      this._espCall({ type: "hapocket/esphome/get" }, true);
+      this._clockPoll = setInterval(() => { if (this.isConnected) this._espCall({ type: "hapocket/esphome/get" }, true); }, 4000);
+    }
     if (tab === "display" && this._hass) {
       this._motionCall({ type: "hapocket/motion/get" }, true);
       this._clockPoll = setInterval(() => { if (this.isConnected) this._motionCall({ type: "hapocket/motion/get" }, true); }, 5000);
@@ -1319,6 +1367,55 @@ class HaPocketPanel extends HTMLElement {
       box.append(chip);
     }
   }
+
+  // --- ESPHome Builder ------------------------------------------------------------------------------
+  _onDevice() { return ["127.0.0.1", "localhost"].includes(window.location.hostname); }
+
+  async _espCall(msg, quiet = false) {
+    try {
+      this._esp = await this._hass.callWS(msg);
+      if (!quiet) this._toast(this._t.saved);
+    } catch (err) {
+      if (!quiet) this._toast(err?.message || this._t.failed);
+      if (!this._esp) this._$("#e-detail").textContent = err?.message || this._t.missing;
+    }
+    this._espRender();
+  }
+
+  _espRender() {
+    const t = this._t, e = this._esp;
+    if (!e) return;
+    const on = this._$("#e-on");
+    if (this.shadowRoot.activeElement !== on) on.checked = !!e.enabled;
+    const st = e.state || "off";
+    this._$("#e-state").textContent = t.espStates[st] || st;
+    this._$("#e-state").className = st === "error" ? "bad" : "";
+    this._$("#e-detail").textContent = st === "running" ? (e.version ? `ESPHome ${e.version}` : "") : (e.detail || "");
+    const ram = this._$("#e-ram");
+    ram.hidden = !(e.ram_mb > 0 && e.ram_mb < 2800);
+    if (!ram.hidden) ram.textContent = t.espRam(e.ram_mb);
+    const open = this._$("#e-open");
+    open.disabled = st !== "running";
+    this._$("#e-open-hint").textContent = this._onDevice() ? "" : t.espOpenHint;
+    const list = this._$("#e-builds");
+    const builds = e.builds || [];
+    const key = JSON.stringify(builds);
+    if (list.dataset.key === key) return;   // nicht bei jedem Abruf neu zeichnen
+    list.dataset.key = key;
+    if (!builds.length) { list.innerHTML = `<p class="hint">${t.espNoBuilds}</p>`; return; }
+    const lang = this._hass?.language || "en";
+    list.innerHTML = builds.map((b, i) => `<div class="row${i ? "" : " first"}"><span>${this._esc(b.name)}
+        <small>${new Date(b.time * 1000).toLocaleString(lang)} · ${Math.round(b.size / 1024)} kB</small></span>
+        <button class="act ghost" data-flash="${i}">${t.espFlash}</button></div>`).join("");
+    list.querySelectorAll("button[data-flash]").forEach((btn) => btn.addEventListener("click", async () => {
+      const name = builds[Number(btn.dataset.flash)].name;
+      if (!window.confirm(t.espFlashAsk(name))) return;
+      try { await this._hass.callWS({ type: "hapocket/esphome/flash", name }); this._toast(t.espFlashing); }
+      catch (err) { this._toast(err?.message || t.failed); }
+    }));
+  }
+
+  _esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
   _toast(text) {
     const m = this._$("#msg");
