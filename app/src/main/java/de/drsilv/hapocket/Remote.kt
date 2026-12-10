@@ -191,7 +191,7 @@ object Remote {
             while (!stopping) {
                 if (!ensureInstalled(p)) {
                     set("error", "Tailscale konnte nicht installiert werden (Internet?)")
-                    sleep(60_000 shl minOf(fails++, 3)); continue
+                    sleep(60_000L shl minOf(fails++, 3)); continue
                 }
                 set("starting")
                 stateDir(p).mkdirs()
