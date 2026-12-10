@@ -221,10 +221,25 @@ class EspHome(private val ctx: Context, private val paths: Paths) {
         val q = { s: String -> "'" + s.replace("'", "'\\''") + "'" }
         val env = proot.hostEnv().entries.joinToString("") { "export ${it.key}=${q(it.value)}\n" }
         val base = proot.command(emptyList()).joinToString(" ") { q(it) }
+        // Dieselben Ordner, die /entrypoint.sh des Images für den Builder setzt. Ohne sie baut ein
+        // `esphome compile` aus dieser Shell nach /config/.esphome (landet im HA-Backup) und lädt die
+        // Werkzeuge (~3 GB) nach /root/.cache statt nach /cache.
+        val guestEnv = listOf(
+            "PLATFORMIO_PLATFORMS_DIR=/cache/platformio/platforms",
+            "PLATFORMIO_PACKAGES_DIR=/cache/platformio/packages",
+            "PLATFORMIO_CACHE_DIR=/cache/platformio/cache",
+            "ESPHOME_ESP_IDF_PREFIX=/cache/idf",
+            "ESPHOME_SDK_NRF_PREFIX=/cache/sdk-nrf",
+            "ESPHOME_ARDUINO8266_PREFIX=/cache/arduino8266",
+            "ESPHOME_HOST_PREFIX=/cache/host",
+            "ESPHOME_PLATFORMIO_CCACHE_DIR=/cache/platformio-ccache",
+            "ESPHOME_BUILD_PATH=/build",
+        ).joinToString(" ")
         File(paths.bin, "esphome-shell").apply {
             writeText(
                 "#!/system/bin/sh\n# Startet einen Befehl im ESPHome-Linux. Ohne Argumente: Shell.\n" +
-                    "if [ \$# -eq 0 ]; then set -- /bin/bash -l; fi\n" + env + "exec $base \"\$@\"\n"
+                    "if [ \$# -eq 0 ]; then set -- /bin/bash -l; fi\n" + env +
+                    "exec $base /usr/bin/env $guestEnv \"\$@\"\n"
             )
             setExecutable(true, false)
         }
