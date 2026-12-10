@@ -1,5 +1,11 @@
 # HA-Pocket – technische Notizen für die Entwicklung (mit Claude)
 
+## ⚠️ PRIO 1+: Abwärtskompatibel zur geflashten C6-Firmware (Nutzer, 10.12.2026)
+Im Leffi ist der ESP32-C6 fest verbaut – neu flashen heißt aufwendiger Ausbau. **Jede Änderung an App, Firmware oder
+Bluetooth-Protokoll muss mit der Firmware funktionieren, die schon auf den C6 liegt.** Neue Firmware-Funktionen nur
+zusätzlich (alte Befehle/Pakete unverändert lassen), die App muss eine alte Firmware erkennen und ohne die neue Funktion
+weiterlaufen. Nie etwas bauen, das ein Nachflashen erzwingt.
+
 ## Projekt
 Home Assistant (der Server, nicht die Companion-App) als eigene Android-App.
 Siehe README.md für den Aufbau. Kurz:
