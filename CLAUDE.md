@@ -473,3 +473,20 @@ Offene Fehler aus heute:
   Flashen per USB, mDNS-Erkennung der Geräte (vermutlich nicht → feste IP / `use_address`).
 - **Später/Idee:** Der Builder kann Bauen an einen „Remote-Build“-Server abgeben (`--remote-build-only`,
   Kopplung per Schlüssel) – z. B. ein PC oder Server im Netz, wenn Bauen am Handy zu langsam ist.
+
+## 10.12.2026 – ESPHome Builder am Gerät geprüft (moto g05, Android 15, 0.1.143/0.1.144)
+- **Einrichten:** `POST /esphome?on=1` → Image (16 Schichten) geladen und entpackt in ~70 s, `files/esphome-rootfs`
+  ~890 MB. Builder (ESPHome 2026.11.2) läuft unter proot, `http://127.0.0.1:6052` antwortet 200. Startet nach
+  einem App-Update von selbst wieder (vor HA). Status `esphome.state` = running, `builds` findet die Firmware.
+- **Bauen** (Testgerät ESP32-C3, nur WLAN + API + OTA, esp-idf): erster Bau ~17 min inkl. Download der Werkzeuge
+  (ESP-IDF 5.5.6 nach `/cache/idf`, zusammen ~2,8 GB in `files/esphome-data/cache`), Ergebnis in `/build/<gerät>`
+  (~270 MB). Neubau ohne Änderung 10 s, kompletter Neubau mit vorhandenen Werkzeugen ~2 min. Freier RAM fiel
+  nie unter ~1,15 GB (Gerät 3,7 GB). `-j` musste nicht begrenzt werden. `/config/esphome` bleibt klein (~1,6 MB:
+  .yaml, `.esphome/storage`, `.git` und `.device-builder*` des Builders).
+- **Fehler behoben (0.1.144):** `files/bin/esphome-shell` setzte die Ordner aus `/entrypoint.sh` nicht → ein
+  `esphome compile` aus der Shell baute nach `/config/.esphome` (im HA-Backup!) und lud die Werkzeuge nach
+  `/root/.cache`. Jetzt setzt die Shell dieselben Variablen (PLATFORMIO_*, ESPHOME_*_PREFIX, ESPHOME_BUILD_PATH).
+  Zum Bauen in der Shell auch `/entrypoint.sh compile <datei>` möglich.
+- **Noch offen:** Bau über die Oberfläche angeklickt (gleiche Ordner, aber nicht durchgespielt), Reiter „ESPHome“
+  auf der HA-Pocket-Seite, OTA an ein echtes Gerät, Flashen per USB (nur C6), mDNS-Erkennung der Geräte.
+

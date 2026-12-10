@@ -70,8 +70,9 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
 1. 🟢 **[P2]** Grundgerüst: Liste in der App mit Installieren / Start / Stopp / Update / Protokoll, je
    Erweiterung ein Schalter und ein Update-Eintrag in HA, Arbeitsspeicher-Anzeige
 2. 🟢 **[P2–3]** Terminal & SSH: dropbear auf Port 2222, Anmeldung per Schlüssel
-3. 🟢 **[P1 – in Arbeit seit 10.12., erste Stufe gebaut, am Gerät ungetestet]** ESPHome Device Builder: Oberfläche (Port 6052), OTA-Update, Kompilieren auf dem Handy testen,
-   Flashen per USB über die App wie beim C6
+3. 🟢 **[P1 – in Arbeit seit 10.12.; am Gerät: Einrichten, Start und Bauen laufen (0.1.144), OTA + USB-Flashen offen]** ESPHome Device Builder: Oberfläche (Port 6052), OTA-Update, Kompilieren auf dem Handy testen,
+   Flashen per USB über die App wie beim C6. Ergebnis 10.12. am Android-15-Handy: Einrichten ~1 min, erster Bau
+   ~17 min (inkl. ~2,8 GB Werkzeuge), Neubau mit vorhandenen Werkzeugen ~2 min, ≥ 1,1 GB RAM blieben frei.
 4. 🟢 **[P5]** Node-RED
 5. 🟢 **[P2]** Datei-Editor / VS Code (code-server)
 6. 🟡 **[P2–3]** Matter Server (python-matter-server); zuerst testen, ob Thread-Geräte über vorhandene
