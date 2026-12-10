@@ -16,7 +16,7 @@ const PIPELINE_NAME = "HA-Pocket";
 
 const TEXT = {
   de: {
-    tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", clock: "Wecker", battery: "Akku", zigbee: "Zigbee & MQTT", esphome: "ESPHome", remote: "Fernzugriff" },
+    tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", clock: "Wecker", battery: "Akku", zigbee: "Zigbee & MQTT", esphome: "ESPHome", remote: "Fernzugriff", backup: "Backup" },
     sub: "Home Assistant auf diesem Gerät",
     ok: "Alles in Ordnung", upd: "Update verfügbar", off: "App antwortet nicht",
     battery: "Akku", charging: "lädt", discharging: "auf Akku", temp: "Akku-Temperatur", free: "Freier Speicher",
@@ -116,6 +116,14 @@ const TEXT = {
     espNoBuilds: "Noch keine fertige Firmware. In ESPHome ein Gerät anlegen und bauen.",
     espFlash: "Flashen", espFlashAsk: (n) => `„${n}“ auf den angesteckten ESP32-C6 schreiben? Was bisher darauf war, wird überschrieben.`,
     espFlashing: "Flashen läuft – den Fortschritt zeigt das Protokoll in der HA-Pocket-App.",
+    bak: "Backup", bakHint: "Sichert Einstellungen, Automationen und Verlauf. HA-Pocket macht vor jedem Home-Assistant-Update automatisch eins.",
+    bakNow: "Backup jetzt", bakRunning: "Backup läuft …", bakDone: "Backup fertig", bakLast: "Letztes Backup", bakNever: "noch keins",
+    bakWhere: "Speicherorte", bakLocal: "nur auf diesem Gerät", bakAuto: "Automatisch",
+    bakSched: { never: "aus", daily: "täglich", mon: "wöchentlich", tue: "wöchentlich", wed: "wöchentlich", thu: "wöchentlich", fri: "wöchentlich", sat: "wöchentlich", sun: "wöchentlich", custom_days: "an festen Tagen" },
+    bakWarn: "Kein Speicherort außerhalb des Geräts. Geht das Gerät verloren oder kaputt, sind alle Einstellungen weg.",
+    bakOk: "Backups gehen auch außer Haus – gut so.",
+    bakCloud: "Cloud-Speicher", bakCloudHint: "Am einfachsten: OneDrive. Anmelden, erlauben, fertig – Home Assistant bringt alles mit. Danach unter „Backup-Einstellungen“ OneDrive bei den automatischen Backups anhaken.",
+    bakOneDrive: "OneDrive einrichten", bakSettings: "Backup-Einstellungen",
     rem: "Fernzugriff (Tailscale)",
     remHint: "Home Assistant von unterwegs erreichen – über Tailscale, ohne Portfreigabe am Router und ohne Cloud-Abo. Du brauchst ein kostenloses Tailscale-Konto (oder einen eigenen Headscale-Server) und die Tailscale-App auf dem Handy, mit dem du von unterwegs zugreifst. Auf diesem Gerät ist keine Tailscale-App nötig.",
     remOn: "Fernzugriff einschalten", remState: "Zustand",
@@ -129,7 +137,7 @@ const TEXT = {
     remSafe: "Aus dem Tailnet erreichbar ist nur Home Assistant (mit Anmeldung). MQTT, Zigbee2MQTT und ESPHome bleiben gesperrt.",
   },
   en: {
-    tabs: { overview: "Overview", display: "Display", voice: "Voice", clock: "Alarm & timer", battery: "Battery", zigbee: "Zigbee & MQTT", esphome: "ESPHome", remote: "Remote access" },
+    tabs: { overview: "Overview", display: "Display", voice: "Voice", clock: "Alarm & timer", battery: "Battery", zigbee: "Zigbee & MQTT", esphome: "ESPHome", remote: "Remote access", backup: "Backup" },
     sub: "Home Assistant on this device",
     ok: "All good", upd: "Update available", off: "App does not answer",
     battery: "Battery", charging: "charging", discharging: "on battery", temp: "Battery temperature", free: "Free storage",
@@ -229,6 +237,14 @@ const TEXT = {
     espNoBuilds: "No firmware built yet. Create and build a device in ESPHome.",
     espFlash: "Flash", espFlashAsk: (n) => `Write “${n}” to the connected ESP32-C6? Whatever is on it now will be overwritten.`,
     espFlashing: "Flashing – the HA-Pocket app's log shows the progress.",
+    bak: "Backup", bakHint: "Saves settings, automations and history. HA-Pocket makes one automatically before every Home Assistant update.",
+    bakNow: "Back up now", bakRunning: "Backing up …", bakDone: "Backup done", bakLast: "Last backup", bakNever: "none yet",
+    bakWhere: "Locations", bakLocal: "only on this device", bakAuto: "Automatic",
+    bakSched: { never: "off", daily: "daily", mon: "weekly", tue: "weekly", wed: "weekly", thu: "weekly", fri: "weekly", sat: "weekly", sun: "weekly", custom_days: "on set days" },
+    bakWarn: "No location outside this device. If the device is lost or broken, all settings are gone.",
+    bakOk: "Backups also leave the house – good.",
+    bakCloud: "Cloud storage", bakCloudHint: "Easiest: OneDrive. Sign in, allow, done – Home Assistant brings everything it needs. Then tick OneDrive for automatic backups under “Backup settings”.",
+    bakOneDrive: "Set up OneDrive", bakSettings: "Backup settings",
     rem: "Remote access (Tailscale)",
     remHint: "Reach Home Assistant from anywhere – via Tailscale, without opening ports on your router and without a cloud subscription. You need a free Tailscale account (or your own Headscale server) and the Tailscale app on the phone you use when you're away. No Tailscale app is needed on this device.",
     remOn: "Switch on remote access", remState: "State",
@@ -592,6 +608,22 @@ class HaPocketPanel extends HTMLElement {
             <div class="row"><span></span><span><button class="act ghost" id="r-save">${t.remSave}</button> <button class="act ghost" id="r-logout">${t.remLogout}</button></span></div>
           </section>
         </div>
+
+        <div class="page" data-page="backup">
+          <section>
+            <h2><ha-icon icon="mdi:backup-restore"></ha-icon>${t.bak}</h2><p class="hint">${t.bakHint}</p>
+            <div class="row first"><span>${t.bakLast}</span><b id="b-last" style="font-weight:500">–</b></div>
+            <div class="row"><span>${t.bakWhere}</span><b id="b-where" style="font-weight:500">–</b></div>
+            <div class="row"><span>${t.bakAuto}</span><b id="b-auto" style="font-weight:500">–</b></div>
+            <p class="bad" id="b-warn" hidden>${t.bakWarn}</p>
+            <p class="hint" id="b-ok" hidden>${t.bakOk}</p>
+            <div class="row"><span></span><button class="act" id="b-now">${t.bakNow}</button></div>
+          </section>
+          <section>
+            <h2><ha-icon icon="mdi:cloud-upload"></ha-icon>${t.bakCloud}</h2><p class="hint">${t.bakCloudHint}</p>
+            <div class="row first"><span></span><span><button class="act" id="b-od">${t.bakOneDrive}</button> <button class="act ghost" id="b-set">${t.bakSettings}</button></span></div>
+          </section>
+        </div>
       </main>
       <div id="msg" role="status"></div>`;
 
@@ -638,6 +670,9 @@ class HaPocketPanel extends HTMLElement {
     this._$("#u-app-b").addEventListener("click", () => this._call("update", "install", "app_update", {}, t.sent));
     this._$("#m-lan").addEventListener("change", (e) => this._mqttCall({ type: "hapocket/mqtt/set", lan: e.target.checked }));
     this._$("#e-on").addEventListener("change", (e) => this._espCall({ type: "hapocket/esphome/set", on: e.target.checked }));
+    this._$("#b-now").addEventListener("click", () => this._bakNow());
+    this._$("#b-od").addEventListener("click", () => this._go("/config/integrations/dashboard/add?domain=onedrive"));
+    this._$("#b-set").addEventListener("click", () => this._go("/config/backup/settings"));
     this._$("#r-on").addEventListener("change", (e) => this._remCall({ type: "hapocket/remote/set", on: e.target.checked }));
     this._$("#r-login").addEventListener("click", () => {
       const key = this._$("#r-key").value.trim();
@@ -732,6 +767,7 @@ class HaPocketPanel extends HTMLElement {
       this._espCall({ type: "hapocket/esphome/get" }, true);
       this._clockPoll = setInterval(() => { if (this.isConnected) this._espCall({ type: "hapocket/esphome/get" }, true); }, 4000);
     }
+    if (tab === "backup" && this._hass) this._bakCall(true);
     if (tab === "remote" && this._hass) {
       this._remCall({ type: "hapocket/remote/get" }, true);
       this._clockPoll = setInterval(() => { if (this.isConnected) this._remCall({ type: "hapocket/remote/get" }, true); }, 3000);
@@ -1475,6 +1511,39 @@ class HaPocketPanel extends HTMLElement {
       try { await this._hass.callWS({ type: "hapocket/esphome/flash", name }); this._toast(t.espFlashing); }
       catch (err) { this._toast(err?.message || t.failed); }
     }));
+  }
+
+  // --- Backup --------------------------------------------------------------------------------------------
+  async _bakCall(quiet = true) {
+    try { this._bak = await this._hass.callWS({ type: "hapocket/backup/get" }); }
+    catch (err) { if (!quiet) this._toast(err?.message || this._t.failed); }
+    this._bakRender();
+  }
+
+  async _bakNow() {
+    const b = this._$("#b-now");
+    b.disabled = true; b.textContent = this._t.bakRunning;
+    try { this._bak = await this._hass.callWS({ type: "hapocket/backup/now" }); this._toast(this._t.bakDone); }
+    catch (err) { this._toast(err?.message || this._t.failed); }
+    b.disabled = false; b.textContent = this._t.bakNow;
+    this._bakRender();
+  }
+
+  _bakRender() {
+    const t = this._t, b = this._bak;
+    if (!b || !b.available) return;
+    const fmt = (iso) => { try { return new Date(iso).toLocaleString(this._hass?.language || undefined, { dateStyle: "medium", timeStyle: "short" }); } catch (e) { return iso; } };
+    this._$("#b-last").textContent = b.last_backup ? fmt(b.last_backup) : t.bakNever;
+    this._$("#b-where").textContent = (b.agents || []).length ? b.agents.map((a) => a.name).join(", ") : t.bakLocal;
+    this._$("#b-auto").textContent = t.bakSched[b.schedule] || b.schedule || "–";
+    this._$("#b-warn").hidden = !!b.offsite;
+    this._$("#b-ok").hidden = !b.offsite;
+    if (b.running) { this._$("#b-now").disabled = true; this._$("#b-now").textContent = t.bakRunning; }
+  }
+
+  _go(path) {
+    history.pushState(null, "", path);
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
   }
 
   // --- Fernzugriff ---------------------------------------------------------------------------------------

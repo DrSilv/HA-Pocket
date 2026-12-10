@@ -68,7 +68,7 @@ object AppUpdater {
             updateAvailable(ctx)
         } catch (e: Exception) {
             lastError = if (e is IOException && e.message?.contains("404") == true)
-                "Update-Server nicht erreichbar (Repository privat?)" else "Update-Prüfung fehlgeschlagen: ${e.message}"
+                tr("Update-Server nicht erreichbar (Repository privat?)", "Update server not reachable (repository private?)") else tr("Update-Prüfung fehlgeschlagen: ", "Update check failed: ") + e.message
             false
         }
     }
@@ -82,7 +82,7 @@ object AppUpdater {
                 if (!check(ctx)) { AppLog.i(lastError ?: "App ist aktuell"); return@Thread }
                 if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
                     AppLog.i("Update: bitte „Unbekannte Apps installieren“ für HA-Pocket erlauben")
-                    notify(ctx, "Update: Erlaubnis nötig", "Tippen und „Unbekannte Apps installieren“ für HA-Pocket erlauben.",
+                    notify(ctx, tr("Update: Erlaubnis nötig", "Update: permission needed"), tr("Tippen und „Unbekannte Apps installieren“ für HA-Pocket erlauben.", "Tap and allow “Install unknown apps” for HA-Pocket."),
                         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}")))
                     return@Thread
                 }
@@ -167,7 +167,7 @@ object AppUpdater {
                     confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     try { ctx.startActivity(confirm) } catch (_: Exception) {}
                     // Falls Android den Dialog aus dem Hintergrund nicht zeigt: Benachrichtigung als Weg dorthin
-                    notify(ctx, "HA-Pocket-Update bereit", "Tippen, um die neue Version zu installieren.", confirm)
+                    notify(ctx, tr("HA-Pocket-Update bereit", "HA-Pocket update ready"), tr("Tippen, um die neue Version zu installieren.", "Tap to install the new version."), confirm)
                 }
                 PackageInstaller.STATUS_SUCCESS -> AppLog.i("Update installiert")
                 else -> AppLog.i("Update nicht installiert: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
@@ -178,7 +178,7 @@ object AppUpdater {
     /** Hinweis „neue App-Version“ – Antippen öffnet die App, dort kommt der Update-Dialog. */
     fun notifyAvailable(ctx: Context) {
         val i = Intent(ctx, MainActivity::class.java).putExtra("app_update", true)
-        notify(ctx, "HA-Pocket $latestName ist da", "Tippen zum Aktualisieren.", i)
+        notify(ctx, tr("HA-Pocket $latestName ist da", "HA-Pocket $latestName is available"), tr("Tippen zum Aktualisieren.", "Tap to update."), i)
     }
 
     private fun notify(ctx: Context, title: String, text: String, target: Intent) {

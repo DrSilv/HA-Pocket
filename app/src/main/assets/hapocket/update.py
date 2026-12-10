@@ -7,6 +7,7 @@ from typing import Any
 from homeassistant.components.update import UpdateEntity, UpdateEntityFeature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .entity import PocketEntity
@@ -38,7 +39,13 @@ class PocketCoreUpdate(PocketEntity, UpdateEntity):
 
     async def async_install(self, version: str | None, backup: bool, **kwargs: Any) -> None:
         # Die App beendet Home Assistant, tauscht das Programm aus und startet es neu.
-        # Einstellungen (/config) bleiben erhalten.
+        # Einstellungen (/config) bleiben erhalten. Vorher immer ein Backup (Speicherorte wie bei den
+        # automatischen Backups); klappt das nicht, wird nicht aktualisiert.
+        from .health import async_backup_now
+        try:
+            await async_backup_now(self.hass, f"HA-Pocket vor Update {self.latest_version or ''}".strip())
+        except Exception as err:  # noqa: BLE001
+            raise HomeAssistantError(f"Backup vor dem Update fehlgeschlagen, Update abgebrochen: {err}") from err
         await self.coordinator.async_post("/update")
 
 

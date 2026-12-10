@@ -134,11 +134,11 @@ object Clock {
         val title: String
         if (snoozeAt in 1..now + 60_000) {
             prefs(ctx).edit().remove("clock_snooze_at").apply()
-            title = prefs(ctx).getString("clock_snooze_label", null) ?: "Wecker"
+            title = prefs(ctx).getString("clock_snooze_label", null) ?: tr("Wecker", "Alarm")
         } else {
             val due = alarms(ctx).filter { it.enabled && nextTime(it, planned - 61_000)?.let { t -> kotlin.math.abs(t - planned) < 61_000 } == true }
             val a = due.firstOrNull()
-            title = a?.let { "%02d:%02d".format(it.hour, it.minute) + if (it.label.isNotBlank()) " · ${it.label}" else "" } ?: "Wecker"
+            title = a?.let { "%02d:%02d".format(it.hour, it.minute) + if (it.label.isNotBlank()) " · ${it.label}" else "" } ?: tr("Wecker", "Alarm")
             // einmalige Wecker ausschalten
             if (due.any { it.days == 0 }) setAlarms(ctx, alarms(ctx).map { if (it in due && it.days == 0) it.copy(enabled = false) else it })
         }
@@ -158,7 +158,7 @@ object Clock {
             "cancelled" -> timers.remove(id)
             "finished" -> {
                 timers.remove(id)
-                val title = if (name.isNotBlank()) "Timer „$name“" else "Timer"
+                val title = if (name.isNotBlank()) tr("Timer „$name“", "Timer “$name”") else "Timer"
                 AppLog.i("$title abgelaufen")
                 ring(ctx, "timer", title)
             }

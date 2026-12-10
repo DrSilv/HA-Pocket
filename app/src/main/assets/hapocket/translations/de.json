@@ -107,12 +107,33 @@
       },
       "restart_zigbee": {
         "name": "Zigbee2MQTT neu starten"
+      },
+      "backup_now": {
+        "name": "Backup jetzt"
       }
     },
     "assist_satellite": {
       "assistant": {
         "name": "Sprachassistent"
       }
+    }
+  },
+  "issues": {
+    "battery_optimization": {
+      "title": "Android-Akku-Optimierung ist für HA-Pocket an",
+      "description": "Android darf HA-Pocket im Tiefschlaf beenden oder bremsen. Dann ist Home Assistant zeitweise nicht erreichbar und Automationen laufen nicht.\n\nAbhilfe: In der HA-Pocket-App auf „Akku“ tippen und „Nicht optimieren“ bzw. „Keine Beschränkungen“ wählen. Bei Samsung, Xiaomi und Huawei zusätzlich den Autostart erlauben."
+    },
+    "wifi_on_zigbee_channel": {
+      "title": "WLAN funkt auf dem Zigbee-Kanal",
+      "description": "Das WLAN, mit dem das Gerät verbunden ist, sendet auf WLAN-Kanal {wifi}. Zigbee läuft auf Kanal {zigbee} – die beiden überlagern sich. Folge: Zigbee-Geräte reagieren träge oder gar nicht.\n\nAbhilfe: Den Router auf einen anderen WLAN-Kanal stellen (1, 6 oder 11 – möglichst weit weg). Zigbee-Kanal 25 passt gut zu WLAN-Kanal 1 und 6. Den Zigbee-Kanal zu wechseln geht auch, dann müssen aber alle Zigbee-Geräte neu angelernt werden."
+    },
+    "esp_disconnected": {
+      "title": "Zigbee-Funkstick (ESP32-C6) ist getrennt",
+      "description": "Seit über 5 Minuten besteht keine Bluetooth-Verbindung zum ESP32-C6. Zigbee-Geräte lassen sich so nicht schalten.\n\nPrüfen: Hat der ESP Strom? Ist er in Reichweite (ein paar Meter, wenig Wände)? Ist Bluetooth am Gerät an? Hilft das nicht, den ESP kurz vom Strom nehmen."
+    },
+    "no_offsite_backup": {
+      "title": "Kein Backup außerhalb des Geräts",
+      "description": "Backups liegen nur auf diesem Gerät (oder seiner SD-Karte). Geht es verloren oder kaputt, sind alle Einstellungen weg.\n\nAbhilfe: Seite „HA-Pocket“ → Reiter „Backup“ → „OneDrive einrichten“, oder unter Einstellungen → System → Backups einen Cloud-Speicherort wählen und bei den automatischen Backups anhaken."
     }
   }
 }

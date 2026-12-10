@@ -79,7 +79,7 @@ class ImageInstaller(
         paths.downloads.mkdirs()
         val state = loadState()
 
-        status("Lade Bauplan von $label ($tag)…")
+        status(tr("Lade Bauplan von $label ($tag)…", "Loading manifest of $label ($tag)…"))
         token = fetchToken()
         val index = JSONObject(httpGetString("$REGISTRY/v2/$repo/manifests/$tag", ACCEPT_INDEX + ", " + ACCEPT_MANIFEST))
         val manifestDigest = pickArm64(index)
@@ -123,10 +123,10 @@ class ImageInstaller(
             val type = layer.getString("mediaType")
             val blob = File(paths.downloads, digest.replace(':', '_'))
 
-            status("$label: Schicht ${i + 1}/$total herunterladen (${size / 1_000_000} MB)")
+            status(tr("$label: Schicht ${i + 1}/$total herunterladen (${size / 1_000_000} MB)", "$label: downloading layer ${i + 1}/$total (${size / 1_000_000} MB)"))
             download("$REGISTRY/v2/$repo/blobs/$digest", blob, size, digest)
 
-            status("$label: Schicht ${i + 1}/$total entpacken")
+            status(tr("$label: Schicht ${i + 1}/$total entpacken", "$label: unpacking layer ${i + 1}/$total"))
             extractLayer(blob, type)
             blob.delete()
 
@@ -135,7 +135,7 @@ class ImageInstaller(
 
         postInstallFixes()
         marker.writeText(manifestDigest + "\n" + version + "\n")
-        status("$label: Einrichtung fertig")
+        status(tr("$label: Einrichtung fertig", "$label: setup finished"))
     }
 
     // ---------- Registry ----------

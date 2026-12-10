@@ -98,7 +98,7 @@ class HaService : Service() {
         if (worker?.isAlive != true) { AppLog.i("Update: Home Assistant läuft nicht – bitte zuerst starten"); return }
         updateRequested = true
         updating = true
-        AppLog.setStatus("Update: Home Assistant wird beendet…")
+        AppLog.setStatus(tr("Update: Home Assistant wird beendet…", "Update: stopping Home Assistant…"))
         val pids = haPids()
         pids.forEach { android.os.Process.sendSignal(it, 15) }
         if (pids.isEmpty()) process?.destroy()
@@ -107,7 +107,7 @@ class HaService : Service() {
     /** Neues Image holen. /config (Einstellungen) bleibt, das Programm wird ersetzt. */
     private fun doUpdate(inst: ImageInstaller, proot: Proot) {
         try {
-            AppLog.setStatus("Update: lade neue Version von Home Assistant…")
+            AppLog.setStatus(tr("Update: lade neue Version von Home Assistant…", "Update: downloading new Home Assistant version…"))
             zigbee?.let { z ->
                 z.stop()
                 var i = 0
@@ -124,7 +124,7 @@ class HaService : Service() {
             throw e
         } catch (e: Throwable) {
             AppLog.e("Update fehlgeschlagen – beim nächsten Start wird es fortgesetzt", e)
-            AppLog.setStatus("Update unterbrochen: " + Requirements.explain(e))
+            AppLog.setStatus(tr("Update unterbrochen: ", "Update interrupted: ") + Requirements.explain(e))
         } finally {
             updating = false
             api?.checkNow()
@@ -177,7 +177,7 @@ class HaService : Service() {
             while (!stopping) {
                 // Nach einem abgebrochenen Update fehlt die Markierung – dann erst fertig einrichten
                 if (!inst.isInstalled()) { AppLog.i("Einrichtung wird fortgesetzt"); inst.install(); proot.writeHelperScripts() }
-                AppLog.setStatus("Home Assistant startet…")
+                AppLog.setStatus(tr("Home Assistant startet…", "Home Assistant is starting…"))
                 val started = System.currentTimeMillis()
                 val code = runHa(proot)
                 if (stopping) break
@@ -203,7 +203,7 @@ class HaService : Service() {
                 AppLog.e("Home Assistant beendet (Code $code) nach ${ranFor}s")
                 crashes = if (ranFor > 300) 0 else crashes + 1
                 if (crashes >= 5) {
-                    AppLog.setStatus("Home Assistant stürzt immer wieder ab – bitte Protokoll ansehen")
+                    AppLog.setStatus(tr("Home Assistant stürzt immer wieder ab – bitte Protokoll ansehen", "Home Assistant keeps crashing – please check the log"))
                     break
                 }
                 val wait = 5L * crashes
@@ -218,7 +218,7 @@ class HaService : Service() {
             AppLog.e("Fehler im Ablauf", e)
             AppLog.setStatus(Requirements.explain(e))
         } finally {
-            if (stopping && AppLog.status != "Gestoppt") AppLog.setStatus("Gestoppt")
+            if (stopping && AppLog.status != St.STOPPED) AppLog.setStatus(St.STOPPED)
             running = false
         }
     }
@@ -245,7 +245,7 @@ class HaService : Service() {
                     val code = c.responseCode
                     c.disconnect()
                     if (code in 200..499) {
-                        if (p.isAlive && !stopping) AppLog.setStatus("Home Assistant läuft")
+                        if (p.isAlive && !stopping) AppLog.setStatus(St.RUNNING)
                         return@Thread
                     }
                 } catch (_: Exception) {}
@@ -267,7 +267,7 @@ class HaService : Service() {
     private fun shutdown() {
         stopping = true
         installer?.cancelled = true
-        AppLog.setStatus("Wird gestoppt…")
+        AppLog.setStatus(tr("Wird gestoppt…", "Stopping…"))
         Thread {
             process?.let { p ->
                 // SIGTERM direkt an Python, damit HA sauber herunterfährt (Datenbank schließen usw.).
@@ -287,7 +287,7 @@ class HaService : Service() {
             worker?.interrupt()
             releaseLocks()
             running = false
-            if (AppLog.status != "Gestoppt") AppLog.setStatus("Gestoppt")
+            if (AppLog.status != St.STOPPED) AppLog.setStatus(St.STOPPED)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }.start()

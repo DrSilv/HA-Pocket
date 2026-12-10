@@ -195,7 +195,22 @@ class LocalApi(
             .put("motion", Motion.status(ctx))
             .put("light_available", LightSensor.available)
             .put("light_lux", LightSensor.rounded() ?: JSONObject.NULL)
+            .put("battery_optimized", batteryOptimized())
+            .put("wifi_mhz", wifiMhz() ?: JSONObject.NULL)
     }
+
+    /** Spart Android bei HA-Pocket Akku (Dienst kann dann im Tiefschlaf beendet werden)? Für die Reparatur-Hinweise. */
+    private fun batteryOptimized(): Boolean = try {
+        val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+        pm != null && !pm.isIgnoringBatteryOptimizations(ctx.packageName)
+    } catch (_: Exception) { false }
+
+    /** Frequenz des verbundenen WLANs in MHz (null ohne WLAN). Braucht keine Standort-Erlaubnis. */
+    @Suppress("DEPRECATION")
+    private fun wifiMhz(): Int? = try {
+        val wm = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as android.net.wifi.WifiManager
+        wm.connectionInfo?.frequency?.takeIf { it > 0 }
+    } catch (_: Exception) { null }
 
     // ---------------------------------------------------------------- kleiner HTTP-Server
 

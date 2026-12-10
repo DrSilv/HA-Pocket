@@ -510,3 +510,21 @@ Offene Fehler aus heute:
   (~25 s). Seite mit Beispieldaten gerendert (beide Zustände). **Noch nicht geprüft:** echte Anmeldung, Zugriff aus
   dem Tailnet auf :8123, Sperre der anderen Anschlüsse per serve, Headscale, Auth-Key, Verhalten nach HA-Update,
   Akkuverbrauch.
+
+## 10.12.2026 abends – Backup, Reparatur-Hinweise, Englisch (im Chat gebaut, ungetestet am Gerät)
+- **Backup (`health.py`):** `async_backup_now()` nimmt die Speicherorte/Passwort der automatischen Backups
+  (`manager.config.data.create_backup`); ist dort nichts eingerichtet → lokal (`backup.local`). Wartet bis fertig
+  (`async_create_backup` wartet auf `_backup_finish_task`). Aufgerufen von: Knopf „Backup jetzt“ (`button.py`),
+  `PocketCoreUpdate.async_install` (immer vor dem Update; scheitert das Backup, kein Update), WS `hapocket/backup/now`.
+  WS `hapocket/backup/get`: Speicherorte, `offsite` (Speicherort außer `backup.*`/`hapocket.*`), Zeitplan, neuestes Backup.
+  Reiter „Backup“ in panel.js (PANEL_VERSION 0.17.0) mit Knöpfen „OneDrive einrichten“
+  (`/config/integrations/dashboard/add?domain=onedrive`) und „Backup-Einstellungen“.
+- **Reparatur-Hinweise (`HealthCheck`, nach jedem Statusabruf):** `battery_optimization` (neues Statusfeld
+  `battery_optimized`), `wifi_on_zigbee_channel` (neues Feld `wifi_mhz` = verbundenes WLAN; Zigbee-Kanal aus
+  `/config/zigbee2mqtt/configuration.yaml`, alle 10 min gelesen; Überlappung wenn |MHz-Abstand| < 11),
+  `esp_disconnected` (BLE-Zigbee, > 5 min getrennt), `no_offsite_backup`. Texte in translations/*.json unter `issues`.
+  Nur das *verbundene* WLAN wird geprüft (Nachbar-WLANs bräuchten Standort-Erlaubnis).
+- **Englisch:** `I18n.kt` – `tr(de, en)` (Deutsch nur bei Gerätesprache de). Status-Vergleiche über `St.RUNNING` /
+  `St.STOPPED`, nie über den Text. Protokollzeilen bleiben deutsch.
+- **Zu prüfen am Gerät:** Knopf „Backup jetzt“, Backup vor Core-Update, Reiter „Backup“ (inkl. OneDrive-Knopf in der
+  App-Ansicht), die vier Reparatur-Hinweise erscheinen/verschwinden, App mit Gerätesprache Englisch.

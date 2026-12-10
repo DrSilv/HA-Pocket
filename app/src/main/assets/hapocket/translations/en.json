@@ -107,12 +107,33 @@
       },
       "restart_zigbee": {
         "name": "Restart Zigbee2MQTT"
+      },
+      "backup_now": {
+        "name": "Back up now"
       }
     },
     "assist_satellite": {
       "assistant": {
         "name": "Voice assistant"
       }
+    }
+  },
+  "issues": {
+    "battery_optimization": {
+      "title": "Android battery optimization is on for HA-Pocket",
+      "description": "Android may stop or throttle HA-Pocket while the device sleeps. Home Assistant is then unreachable at times and automations don't run.\n\nFix: In the HA-Pocket app tap “Battery” and choose “Don't optimize” or “No restrictions”. On Samsung, Xiaomi and Huawei also allow autostart."
+    },
+    "wifi_on_zigbee_channel": {
+      "title": "Wi-Fi transmits on the Zigbee channel",
+      "description": "The Wi-Fi this device is connected to uses Wi-Fi channel {wifi}. Zigbee runs on channel {zigbee} – they overlap. As a result Zigbee devices react slowly or not at all.\n\nFix: Move the router to another Wi-Fi channel (1, 6 or 11 – as far away as possible). Zigbee channel 25 works well next to Wi-Fi channels 1 and 6. Changing the Zigbee channel is possible too, but then all Zigbee devices must be paired again."
+    },
+    "esp_disconnected": {
+      "title": "Zigbee radio (ESP32-C6) is disconnected",
+      "description": "There has been no Bluetooth connection to the ESP32-C6 for more than 5 minutes. Zigbee devices can't be controlled.\n\nCheck: Does the ESP have power? Is it in range (a few metres, few walls)? Is Bluetooth on? If that doesn't help, unplug the ESP for a moment."
+    },
+    "no_offsite_backup": {
+      "title": "No backup outside this device",
+      "description": "Backups are only stored on this device (or its SD card). If it is lost or broken, all settings are gone.\n\nFix: Page “HA-Pocket” → tab “Backup” → “Set up OneDrive”, or pick a cloud location under Settings → System → Backups and tick it for automatic backups."
     }
   }
 }

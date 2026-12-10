@@ -2,6 +2,10 @@
 
 **Deutsch**
 
+- **Neu: App auf Englisch** – Knöpfe, Meldungen und Hinweise der App sind auf Geräten, die nicht auf Deutsch eingestellt sind, jetzt englisch.
+- **Neu: Backup vor jedem Update** – bevor Home Assistant aktualisiert wird, macht HA-Pocket automatisch ein Backup. Klappt das nicht, wird nicht aktualisiert.
+- **Neu: Reiter „Backup“** auf der Seite „HA-Pocket“: „Backup jetzt“, letztes Backup, Speicherorte und eine Warnung, wenn kein Backup das Gerät verlässt. OneDrive lässt sich mit einem Tipp einrichten. Dazu der Knopf „Backup jetzt“ als Eintrag in Home Assistant.
+- **Neu: Reparatur-Hinweise** in Home Assistant (Einstellungen → System → Reparaturen): wenn Android die App per Akku-Optimierung bremst, wenn das WLAN auf dem Zigbee-Kanal funkt, wenn der ESP32-C6 länger getrennt ist und wenn kein Backup außer Haus geht.
 - **Neu (Beta, standardmäßig aus): ESPHome Builder im Gerät** – eigene ESP32-Geräte bauen ohne PC. Einschalten unter „HA-Pocket“ → „ESPHome“; beim ersten Mal lädt die App ESPHome (etwa 260 MB). Geöffnet wird die Oberfläche in der App über „ESP“ → „ESPHome“. Die erste Firmware kommt per USB-C aus der App auf einen ESP32-C6, danach drahtlos.
 - **Neu: eigene Webseite** – alles zu HA-Pocket zum Ausprobieren, in 17 Sprachen: https://ha-pocket.de
 - **Neu: Backups auf SD-Karte:** Steckt eine microSD-Karte im Gerät, erscheint in Home Assistant unter Einstellungen → System → Backups der Speicherort „SD-Karte“. Achtung: Beim Deinstallieren der App löscht Android den Ordner auf der Karte mit.
@@ -24,6 +28,10 @@
 
 **English**
 
+- **New: app in English** – buttons, messages and hints in the app are now English on devices not set to German.
+- **New: backup before every update** – before Home Assistant is updated, HA-Pocket makes a backup automatically. If that fails, the update doesn't run.
+- **New: “Backup” tab** on the “HA-Pocket” page: “Back up now”, last backup, locations and a warning when no backup leaves the device. OneDrive can be set up with one tap. Plus a “Back up now” button entity in Home Assistant.
+- **New: repair hints** in Home Assistant (Settings → System → Repairs): when Android throttles the app through battery optimization, when the Wi-Fi transmits on the Zigbee channel, when the ESP32-C6 has been disconnected for a while and when no backup leaves the house.
 - **New (beta, off by default): ESPHome Builder on the device** – build your own ESP32 devices without a PC. Switch it on under “HA-Pocket” → “ESPHome”; the first time, the app downloads ESPHome (about 260 MB). Open the interface in the app via “ESP” → “ESPHome”. The first firmware goes onto an ESP32-C6 via USB-C from the app, after that wirelessly.
 - **New: project website** – everything about HA-Pocket, try it in your browser, in 17 languages: https://ha-pocket.de/en/
 - **New: backups to SD card:** with a microSD card in the device, Home Assistant offers the backup location “SD-Karte” (Settings → System → Backups). Note: Android deletes that folder on the card when the app is uninstalled.

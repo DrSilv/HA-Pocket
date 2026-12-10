@@ -30,6 +30,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from . import ai_setup
 from .battery import ALLOWED_DOMAINS, BatteryGuard
+from .health import HealthCheck, async_backup_now, async_last_backup, backup_info
 from .const import (
     API_URL, CONF_BATTERY_GUARD, CONF_STANDBY_DATE, CONF_STANDBY_INFO, CONF_STANDBY_ITEMS, DOMAIN, TOKEN_FILE,
 )
@@ -40,7 +41,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT, Platform.ASSIST_SATELLITE,
 ]
-PANEL_VERSION = "0.16.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.17.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -66,6 +67,7 @@ class PocketCoordinator(DataUpdateCoordinator[dict]):
         self._info_sent: str | None = None
         self._unsub_info = None
         self.battery_guard = BatteryGuard(hass, self)
+        self.health = HealthCheck(hass, self)
 
     def _read_token(self) -> str:
         with open(self.hass.config.path(TOKEN_FILE), encoding="utf-8") as f:
@@ -585,6 +587,32 @@ async def _ws_esphome_flash(hass: HomeAssistant, connection: websocket_api.Activ
     await _mqtt_call(hass, connection, msg, "POST", "/esphome/flash", {"name": msg["name"]}, view=_esphome_view)
 
 
+# --- Backup (Reiter „Backup“) -------------------------------------------------------------------------------
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/backup/get"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_backup_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    info = backup_info(hass)
+    if info.get("available"):
+        info["last_backup"] = await async_last_backup(hass)
+    connection.send_result(msg["id"], info)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/backup/now"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_backup_now(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    try:
+        await async_backup_now(hass, "HA-Pocket Backup")
+    except Exception as err:  # noqa: BLE001
+        connection.send_error(msg["id"], "backup_failed", str(err))
+        return
+    info = backup_info(hass)
+    info["last_backup"] = await async_last_backup(hass)
+    connection.send_result(msg["id"], info)
+
+
 # --- Fernzugriff (Tailscale, Reiter „Fernzugriff“) ---------------------------------------------------------
 
 def _remote_view(body: dict) -> dict:
@@ -791,6 +819,8 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_esphome_get)
         websocket_api.async_register_command(hass, _ws_esphome_set)
         websocket_api.async_register_command(hass, _ws_esphome_flash)
+        websocket_api.async_register_command(hass, _ws_backup_get)
+        websocket_api.async_register_command(hass, _ws_backup_now)
         websocket_api.async_register_command(hass, _ws_remote_get)
         websocket_api.async_register_command(hass, _ws_remote_set)
         websocket_api.async_register_command(hass, _ws_remote_login)
@@ -837,6 +867,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator.async_watch_standby_info()
     entry.async_on_unload(coordinator.async_add_listener(coordinator.battery_guard.async_evaluate))
     coordinator.battery_guard.async_evaluate()
+    entry.async_on_unload(coordinator.async_add_listener(coordinator.health.async_evaluate))
+    coordinator.health.async_evaluate()
     entry.async_on_unload(coordinator.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     # Speicherort „SD-Karte“ für Backups (backup.py) an- bzw. abmelden

@@ -22,7 +22,7 @@ object AppLog {
     private var file: File? = null
     private val fmt = SimpleDateFormat("HH:mm:ss", Locale.GERMANY)
 
-    @Volatile var status: String = "Bereit"
+    @Volatile var status: String = tr("Bereit", "Ready")
         private set
     private val statusListeners = mutableListOf<(String) -> Unit>()
 
