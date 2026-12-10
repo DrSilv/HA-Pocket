@@ -64,7 +64,10 @@ class MainActivity : Activity() {
         }
         holdToTrigger(btn("Start") {}, "Start") { startWithCheck() }
         holdToTrigger(btn("Stopp") {}, "Stopp") { HaService.stop(this) }
-        toggle = btn("Oberfläche") { showWeb(!showingWeb) }
+        toggle = btn("Oberfläche") {
+            // Auf ESPHome/Zigbee führt der Knopf zurück zu Home Assistant, sonst Oberfläche ↔ Protokoll
+            if (showingWeb && loadedSite != null && loadedSite != haUrl) showWeb(true, haUrl) else showWeb(!showingWeb)
+        }
         btn("Akku") { askBatteryExemption(force = true) }
         btn("ESP") { askFlashEsp() }
         btn("Zigbee") {
@@ -700,7 +703,7 @@ class MainActivity : Activity() {
         web.visibility = if (on) View.VISIBLE else View.GONE
         logScroll.visibility = if (on) View.GONE else View.VISIBLE
         diagBtn.visibility = if (on) View.GONE else View.VISIBLE
-        toggle.text = if (on) "Protokoll" else "Oberfläche"
+        toggle.text = if (!on) "Oberfläche" else if (site != haUrl) "Zurück zu HA" else "Protokoll"
         if (on) {
             // Home Assistant noch nicht da: Warte-Hinweis statt Fehlerseite; [haCheck] lädt nach
             if (site == haUrl && !haReady) { loadedSite = haUrl; setHaReady(false); return }
@@ -846,7 +849,14 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (showingWeb && web.canGoBack()) web.goBack()
+        val other = loadedSite?.takeIf { showingWeb && it != haUrl }
+        if (other != null) {
+            // ESPHome/Zigbee: innerhalb der Seite zurück, sonst zurück zu Home Assistant
+            val h = web.copyBackForwardList()
+            val prev = if (h.currentIndex > 0) h.getItemAtIndex(h.currentIndex - 1)?.url else null
+            if (prev?.startsWith(other) == true) web.goBack() else showWeb(true, haUrl)
+        }
+        else if (showingWeb && web.canGoBack()) web.goBack()
         else if (panel) Unit // im Panel bleibt Home Assistant stehen; verlassen über den Eckknopf
         else if (showingWeb) showWeb(false) else super.onBackPressed()
     }
