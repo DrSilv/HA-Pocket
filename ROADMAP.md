@@ -44,7 +44,7 @@ P1 = zuerst, P5 = irgendwann. Nummern siehe Liste darunter.
 
 | Prio | Punkte |
 |---|---|
-| **P1** | 3 ESPHome Builder · 8 Fernzugriff als Schalter · 16 Firmware-Version/Verschlüsselungstest · 17 C6-Update per Bluetooth · 23 kleinere HA-Updates · 24 weniger Schreiben · 25 „Backup jetzt“ + Backup vor Update · 26 Cloud-Backup in der Erweiterung · 27 Reparatur-Hinweise · 29 App auf Englisch · 30 echte Screenshots · 33 Play Protect / Entwickler-Registrierung |
+| **P1** | 3 ESPHome Builder (Test am Gerät offen, s. u.) · 8 Fernzugriff als Schalter · 16 Firmware-Version/Verschlüsselungstest · 17 C6-Update per Bluetooth · 23 kleinere HA-Updates · 24 weniger Schreiben · 25 „Backup jetzt“ + Backup vor Update · 26 Cloud-Backup in der Erweiterung · 27 Reparatur-Hinweise · 29 App auf Englisch · 30 echte Screenshots · 33 Play Protect / Entwickler-Registrierung |
 | **P2** | 1 Grundgerüst Erweiterungen · 5 Datei-Editor · 14 Zigbee-Kanal vorschlagen · 15 Ausreißer 6–7 s · 19 Add-on-Ersatzliste · 34 Code aufräumen |
 | **P2–3** | 2 Terminal & SSH · 6 Matter Server |
 | **P3** | 7 E-Paper-Bilder · 13 Thread-Funk · 18 Umzugs-Assistent · 28 Hersteller-Anleitungen · 31 feste Versionen + Obtainium + IzzyOnDroid · 35 zweiter ESP als Bluetooth-Proxy |
@@ -73,6 +73,9 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
 3. 🟢 **[P1 – in Arbeit seit 10.12.; am Gerät: Einrichten, Start und Bauen laufen (0.1.144), OTA + USB-Flashen offen]** ESPHome Device Builder: Oberfläche (Port 6052), OTA-Update, Kompilieren auf dem Handy testen,
    Flashen per USB über die App wie beim C6. Ergebnis 10.12. am Android-15-Handy: Einrichten ~1 min, erster Bau
    ~17 min (inkl. ~2,8 GB Werkzeuge), Neubau mit vorhandenen Werkzeugen ~2 min, ≥ 1,1 GB RAM blieben frei.
+   **Test am Gerät [P1, offen]:** Bauen per Klick in der Builder-Oberfläche, „Zurück zu HA“ aus der Builder-Ansicht
+   (0.1.145), Reiter „ESPHome“ auf der HA-Pocket-Seite, OTA an ein echtes Gerät, Flashen per USB (C6),
+   mDNS-Erkennung der Geräte.
 4. 🟢 **[P5]** Node-RED
 5. 🟢 **[P2]** Datei-Editor / VS Code (code-server)
 6. 🟡 **[P2–3]** Matter Server (python-matter-server); zuerst testen, ob Thread-Geräte über vorhandene
