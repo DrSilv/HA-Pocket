@@ -118,7 +118,7 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
 30. 🟢 **[P1]** Echte Screenshots für GitHub und Webseite
 31. 🟢 **[P3 – Ziel: IzzyOnDroid; Selbst-Updater dafür standardmäßig aus]** Feste Versionen mit Änderungsliste, Anleitung für Obtainium, IzzyOnDroid einreichen
 32. 🟡 **[P5]** proot aus dem Quelltext bauen (für F-Droid)
-33. 🟡 **[P1 – Google-Entwicklerkonto (25 €) ist vorhanden]** Play-Protect-Scan bei jedem Update: Entwickler-Registrierung bei Google prüfen
+33. 🟢 **[erledigt 10.12.: Paketname de.drsilv.hapocket in der Play Console registriert und bestätigt (Schlüssel 95:07:86:DF…); Hinweis „ältere Android-Version“ bleibt wegen targetSdk 28 – Nutzer tippen einmal „App prüfen lassen“]** Play-Protect-Scan bei jedem Update: Entwickler-Registrierung bei Google prüfen
 34. 🟢 **[P2]** Aufräumen im Code: doppelter USB-Code, doppelte Prozess-Suche, psched-Ersatzdatei,
     BLUETOOTH_ADMIN, Zustände als Text
 

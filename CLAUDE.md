@@ -528,3 +528,7 @@ Offene Fehler aus heute:
   `St.STOPPED`, nie über den Text. Protokollzeilen bleiben deutsch.
 - **Zu prüfen am Gerät:** Knopf „Backup jetzt“, Backup vor Core-Update, Reiter „Backup“ (inkl. OneDrive-Knopf in der
   App-Ansicht), die vier Reparatur-Hinweise erscheinen/verschwinden, App mit Gerätesprache Englisch.
+- **Android-Entwickler-Bestätigung (10.12.2026):** Paketname `de.drsilv.hapocket` in der Play Console (Konto DrSilv, „Identitätsbestätigung
+  für Android-Entwickler“) registriert, Status „Registriert“, Signierschlüssel SHA-256 `95:07:86:DF:…:20:61:68` bestätigt. Nachweis über
+  `assets/adi-registration.properties` (ab 0.1.149, Datei nicht entfernen). Die Play-Protect-Meldung „für ältere Android-Version“ bleibt
+  (targetSdk 28 ist Absicht) – Nutzer schicken die App einmal zur Prüfung; ein Einspruch hilft dagegen nicht.
