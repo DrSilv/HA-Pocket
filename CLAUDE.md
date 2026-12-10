@@ -552,3 +552,13 @@ Offene Fehler aus heute:
   Krypto-Rechnung der Firmware jetzt in `firmware/main/hap_crypto.h` (HMAC, IV), Host-Test `firmware/test/crypto_test.cpp` (CI-Schritt
   „Firmware-Verschlüsselung prüfen“, libmbedtls) und `LinkCryptoTest.festeWerteWieFirmware` prüfen **dieselben festen Prüfwerte** – nie ändern.
   Am Gerät zu prüfen: Leffi-ESP (alte Firmware) → „älter (Stand 1)“, Zigbee unverändert; frisch geflashter C6 → „1.5.80 (Stand 2)“.
+
+## Übergabe 10.12.2026 nachts – als Nächstes (Gerätetest mit Claude Code am Surface)
+Im Chat gebaut, alles **nur per CI geprüft**, nichts am Gerät: 0.1.148 (Backup vor Update, „Backup jetzt“, Reiter „Backup“,
+Reparatur-Hinweise, App auf Englisch), 0.1.149 (Besitznachweis Google), 0.1.150 (Speicher schonen), 0.1.151 (Firmware-Version).
+Reihenfolge für den Test:
+1. Leffi-Tablet auf 0.1.151 bringen → Zigbee läuft wie vorher? Sensor „Funkstick-Firmware“ = „älter (Stand 1)“? (**wichtigster Test**, PRIO 1+)
+2. Seite „HA-Pocket“: Übersicht → „Speicher schonen“ zeigt „aktiv“ bei 30 s; nach 1–2 Tagen „Geschrieben pro Tag“ vergleichen.
+3. Reiter „Backup“: „Backup jetzt“, OneDrive-Knopf in der App-Ansicht; Reparaturen unter Einstellungen → System → Reparaturen.
+4. Gerätesprache Englisch: Knöpfe/Dialoge englisch, Status „Home Assistant is running“ öffnet die Oberfläche.
+Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am Handy.
