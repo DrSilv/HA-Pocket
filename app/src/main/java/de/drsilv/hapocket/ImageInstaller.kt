@@ -25,10 +25,10 @@ class ImageInstaller(
     private val paths: Paths,
     // Standard: Home Assistant. Für den ESPHome Builder dasselbe mit dem ESPHome-Image (siehe [forEsphome]).
     private val repo: String = REPO,
-    private val rootfs: File = rootfs,
-    private val stateFile: File = stateFile,
-    private val envFile: File = envFile,
-    private val marker: File = marker,
+    private val rootfs: File = paths.rootfs,
+    private val stateFile: File = paths.stateFile,
+    private val envFile: File = paths.envFile,
+    private val marker: File = paths.installedMarker,
     private val label: String = "Home Assistant",
 ) {
 
