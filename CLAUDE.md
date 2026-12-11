@@ -585,3 +585,19 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - **Auffällig (offen):** HA-Sensor „Funkstick-Firmware“ am Pad noch nicht gegengeprüft (nur App-Protokoll).
 - Offen aus der Übergabe: Punkte 2–4 (Speicher schonen, Backup/Reparaturen, Englisch) – besser am Pad testen, nicht am Lenovo.
 
+## 11.12.2026 spät – Gerätetests am Redmi Pad (0.1.151, per adb über WLAN + Screenshots)
+- **Speicher schonen (24):** Übersicht zeigt „Datenbank schreiben alle 30 s – aktiv“, „Harmlose Meldungen ausblenden“ an,
+  2 ausgeblendet seit Start. Vergleichswert vorher: Ø 180 MB/Tag (gestern 200 MB) → in 1–2 Tagen „Geschrieben pro Tag“ ansehen.
+- **Backup (25/26):** „Backup jetzt“ → Toast „Backup fertig“ nach ~3 s, `config/backups/HA-Pocket_Backup_2026-12-11_22.29_….tar` (4 MB),
+  „Letztes Backup“ aktualisiert. Rote Warnung ohne Speicherort außer Haus da. „OneDrive einrichten“ öffnet in der App-Ansicht
+  „Möchtest du OneDrive einrichten?“ (abgebrochen, keine Anmeldung). **Offen:** Backup vor Core-Update (Pad hat 2026.11.3 → 2026.12.2 offen).
+- **Reparaturen (27):** „Kein Backup außerhalb des Geräts“ erscheint. WLAN auf 5640 MHz, Akku-Ausnahme gesetzt → zu Recht keine
+  Hinweise. ESP-getrennt nicht provoziert.
+- **Englisch (29):** per `cmd locale set-app-locales de.drsilv.hapocket --locales en-US` getestet (danach zurückgesetzt).
+  Knöpfe englisch, nach HA-Neustart Status „Home Assistant is running“, Oberfläche öffnet sich automatisch, HA-Frontend ebenfalls englisch.
+  **Randfall:** Sprachwechsel bei laufendem HA → Status bleibt als alter Text stehen („Home Assistant läuft“), und
+  `s == St.RUNNING` in `MainActivity` passt dann nicht mehr (Oberfläche öffnet sich nicht automatisch), bis HA neu startet.
+  Abhilfe wäre, den Status als Schlüssel statt als Text zu speichern. Klein, nicht dringend.
+- Bedienung per adb: Start/Stopp sind Halte-Knöpfe (`holdToTrigger`) → `input swipe x y x y 4500`. Pad hat PIN – Nutzer entsperrt;
+  für Tests `svc power stayon true`, danach wieder `false` (Ausgangswert 0).
+

@@ -108,13 +108,13 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
 
 **D. App und Betrieb**
 23. 🟢 **[P1]** HA-Updates: nur geänderte Schichten laden statt jedes Mal ~660 MB
-24. 🟢 **[P1 – gebaut 10.12. (Erweiterung 0.21.0), am Gerät noch zu prüfen]** Weniger Schreiben, Teil 2: Recorder `commit_interval` anbieten, harmlose Meldungen ausblenden
-25. 🟢 **[P1 – gebaut 10.12. (Erweiterung 0.20.0), am Gerät noch zu prüfen]** Knopf „Backup jetzt“ und automatisch Backup vor jedem Update
-26. 🟢 **[P1 – Reiter „Backup“ gebaut 10.12., am Gerät noch zu prüfen]** Cloud-Backup mit wenigen Fingertipps (OneDrive), Warnung wenn kein Speicherort außerhalb
+24. 🟢 **[P1 – am Pad geprüft 11.12.: 30 s „aktiv“, 2 Meldungen ausgeblendet; Schreib-Vergleich (vorher Ø 180 MB/Tag) nach 1–2 Tagen offen]** Weniger Schreiben, Teil 2: Recorder `commit_interval` anbieten, harmlose Meldungen ausblenden
+25. 🟢 **[P1 – „Backup jetzt“ am Pad geprüft 11.12. (~3 s, 4 MB); Backup vor Core-Update noch offen]** Knopf „Backup jetzt“ und automatisch Backup vor jedem Update
+26. ✅ **[P1 – am Pad geprüft 11.12.: Reiter, Warnung, OneDrive-Knopf öffnet die Einrichtung in der App-Ansicht]** Cloud-Backup mit wenigen Fingertipps (OneDrive), Warnung wenn kein Speicherort außerhalb
     des Handys, Anmelde-Popups in der App reparieren
-27. 🟢 **[P1 – gebaut 10.12., am Gerät noch zu prüfen]** Reparatur-Hinweise in HA (WLAN auf dem Zigbee-Kanal, Akku-Optimierung aktiv, ESP getrennt)
+27. 🟢 **[P1 – am Pad 11.12.: „Kein Backup außerhalb“ erscheint; WLAN 5 GHz und Akku-Ausnahme gesetzt → zu Recht keine Hinweise; Auslösen der anderen drei nicht provoziert]** Reparatur-Hinweise in HA (WLAN auf dem Zigbee-Kanal, Akku-Optimierung aktiv, ESP getrennt)
 28. 🟢 **[P3]** Anleitungen je Hersteller gegen Stromsparfunktionen (Samsung, Huawei, Xiaomi, …)
-29. 🟢 **[P1 – gebaut 10.12.: Knöpfe, Dialoge, Status, Benachrichtigungen; Protokoll bleibt deutsch]** App-Knöpfe auf Englisch
+29. ✅ **[P1 – am Pad geprüft 11.12. (App-Sprache en-US): Knöpfe, Status, Oberfläche öffnet sich; Randfall Sprachwechsel im Betrieb s. CLAUDE.md]** App-Knöpfe auf Englisch
 30. 🟢 **[P1]** Echte Screenshots für GitHub und Webseite
 31. 🟢 **[P3 – Ziel: IzzyOnDroid; Selbst-Updater dafür standardmäßig aus]** Feste Versionen mit Änderungsliste, Anleitung für Obtainium, IzzyOnDroid einreichen
 32. 🟡 **[P5]** proot aus dem Quelltext bauen (für F-Droid)
