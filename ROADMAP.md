@@ -93,7 +93,7 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
 14. 🟢 **[P2]** Zigbee-Kanal anhand der WLANs der Umgebung vorschlagen + Warnung bei starkem WLAN auf dem
     Zigbee-Kanal (aktuell fest Kanal 25)
 15. 🟡 **[P2]** Einzelne Ausreißer von 6–7 s beim Schalten untersuchen; Funk-Abstimmung BLE/Zigbee
-16. 🟢 **[P1 – gebaut 10.12.: „VER“-Abfrage ab Firmware-Stand 2, alte Firmware = Stand 1 läuft weiter; gemeinsamer Krypto-Test im CI; am Gerät noch zu prüfen]** Firmware: eigene Versionskennung, gemeinsamer Verschlüsselungs-Test Firmware ↔ App
+16. ✅ **[P1 – am Gerät geprüft 11.12.: Lenovo/Leffi mit alter Firmware → „älter (Stand 1)“, Zigbee läuft weiter; frisch geflashter C6 am Redmi Pad → „1.5.80 (Stand 2)“]** Firmware: eigene Versionskennung, gemeinsamer Verschlüsselungs-Test Firmware ↔ App
 17. 🟡 **[P1]** C6-Firmware-Update über Bluetooth statt Kabel
 35. 🟢 **[P3]** Zweiten ESP32 aus der App als Bluetooth-Proxy flashen (BLE-Sensoren für HA,
     getrennt vom Zigbee-C6)

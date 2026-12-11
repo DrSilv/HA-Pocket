@@ -27,6 +27,10 @@ Siehe README.md für den Aufbau. Kurz:
 - Laptop: **Surface Laptop 7 (Windows on ARM)**. Arbeitsordner:
   der Ordner über dem Repo (dort liegen `platform-tools\adb.exe` von Google,
   `HA-Pocket.apk` und zwei Hilfs-.bat-Dateien aus dem ersten Versuch).
+- **Geräte unterscheiden (11.12.2026):** Das **Lenovo im Leffi** ist das Produktivgerät (fest verbauter C6, Entitäten
+  `mr_lefferson_*`) – **muss weiterlaufen, nichts daran ändern ohne ausdrückliches OK**. Das **Redmi Pad 2** ist ein
+  Testgerät mit eigenem Zigbee-Netz. Vor jedem Test klären, welches Gerät gemeint ist (z. B. Akkustand per adb vs. HA).
+- Zweiter Arbeitsplatz: **Mac** (adb aus Googles platform-tools, kein Homebrew/gh).
 
 ## Stand (25.11.2026)
 - **Läuft auf dem moto g05**: Einrichtung (22 Schichten, 659 MB) ca. 6 Min., HA 2026.11.3 startet,
@@ -562,3 +566,22 @@ Reihenfolge für den Test:
 3. Reiter „Backup“: „Backup jetzt“, OneDrive-Knopf in der App-Ansicht; Reparaturen unter Einstellungen → System → Reparaturen.
 4. Gerätesprache Englisch: Knöpfe/Dialoge englisch, Status „Home Assistant is running“ öffnet die Oberfläche.
 Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am Handy.
+
+## 11.12.2026 – Gerätetest (Claude Code am Mac)
+- **PRIO 1+ bestanden (Lenovo im Leffi, 0.1.151):** Sensor „Funkstick-Firmware“ = „älter (Stand 1)“ (seit 16:54), Zigbee mit
+  dem fest verbauten C6 und alter Firmware läuft unverändert (Funkstick verbunden, Z2M-Bridge an, Messwerte kommen).
+  Am Lenovo wurde nur gelesen, nichts geändert.
+- **Redmi Pad 2:** 0.1.107 → 0.1.151 (Xiaomi blockt `adb install` mit USER_RESTRICTED → Umweg über `/sdcard/Download` +
+  Installer per `content://media/external/file/<id>`, wie unten vom 27.11. beschrieben). Der alte Pad-ESP `10:BD:A3:93:00:8E`
+  war schon seit 09.12. nicht erreichbar (BLE-Verbindung kommt nie zustande, `status -1`) – unabhängig vom Update.
+- **Frisch geflashter C6 am Pad (über die App, USB-OTG):** Flash in ~13 s, „1.5.80 (Stand 2)“ im Protokoll, BLE angemeldet
+  und verschlüsselt, Z2M startet (`Form network`, Kanal 25, PAN 4121). Neue Adresse `10:BD:A3:92:7D:B6`.
+  Der Schlüssel bleibt beim Neuflashen derselbe (`loadOrCreateKey`); alte Adresse gesichert in `files/zigbee-ble.txt.alt-leffi-esp`
+  (Name irreführend: ist der alte **Pad**-ESP).
+- **Folge am Pad:** neuer Koordinator → Z2M-Datenbank leer (`started (reset)`). Vorher 2 Geräte (TS0001 USB-Schalter,
+  ZG-204ZV Präsenzmelder) – neu anlernen. Sicherung: `/config/zigbee2mqtt.backup-2026-12-11`.
+  **Merke:** ZBOSS hat kein Koordinator-Backup – ESP tauschen heißt Geräte neu anlernen. Gehört in die Anleitung.
+- **Gut gemacht:** Chip-Prüfung im Flasher hat einen versehentlich angesteckten **ESP32-C3** (Chip-ID 5) erkannt und nichts geschrieben.
+- **Auffällig (offen):** HA-Sensor „Funkstick-Firmware“ am Pad noch nicht gegengeprüft (nur App-Protokoll).
+- Offen aus der Übergabe: Punkte 2–4 (Speicher schonen, Backup/Reparaturen, Englisch) – besser am Pad testen, nicht am Lenovo.
+
