@@ -11,8 +11,10 @@ import android.bluetooth.BluetoothProfile
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 
@@ -50,13 +52,112 @@ class BleLink(
             private set
         @Volatile var fwVersion: String? = null
             private set
+        /** Laufender App-Platz auf dem ESP (0 = ota_0, 1 = ota_1), -1 = unbekannt. Meldet erst Stand 3. */
+        @Volatile var fwSlot = -1
+            private set
 
         private const val T_HELLO = 0x01
         private const val T_DATA = 0x02
         private const val T_AUTH = 0x03
         private const val T_OK = 0x04
         private const val T_VERSION = 0x07
+        private const val T_OTA_DATA = 0x08   // ab Stand 3
+        private const val T_OTA_ACK = 0x09
         private const val VER_WAIT_MS = 6_000L
+
+        // Antworten auf das Update über Bluetooth (siehe firmware/main/ble_link.cpp, Abschnitt OTA)
+        private const val OTA_OK = 0
+        private const val OTA_GAP = 6
+        private fun otaStatusText(st: Int) = when (st) {
+            1 -> "kein freier zweiter Platz (Firmware vor Stand 3?)"
+            2 -> "Firmware zu groß für den Platz"
+            3 -> "Schreibfehler im Flash"
+            4 -> "Prüfsumme stimmt nicht"
+            5 -> "Image ungültig"
+            7 -> "kein Update begonnen"
+            else -> "Code $st"
+        }
+    }
+
+    class OtaFailed(msg: String) : Exception(msg)
+
+    private val otaAcks = LinkedBlockingQueue<ByteArray>()
+
+    private fun le32(v: Int) = byteArrayOf((v and 0xFF).toByte(), ((v shr 8) and 0xFF).toByte(), ((v shr 16) and 0xFF).toByte(), ((v shr 24) and 0xFF).toByte())
+    private fun u32(p: ByteArray, o: Int) = (0..3).fold(0) { acc, k -> acc or ((p[o + k].toInt() and 0xFF) shl (8 * k)) }
+
+    private fun sendCtrl(s: LinkCrypto.Session, b: ByteArray): Boolean = rawWrite(s.seal(b, 0, b.size, LinkCrypto.T_CTRL))
+
+    /** Wartet nach der Anmeldung auf die Antwort auf "VER". Gibt den Stand zurück (1 = alte Firmware). */
+    fun awaitVersion(timeoutMs: Long): Int {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (!verAnswered && !closed && System.currentTimeMillis() < end) Thread.sleep(100)
+        return if (verAnswered) fwRev else 1
+    }
+
+    /**
+     * Spielt ein App-Image über Bluetooth auf den ESP (ab Stand 3). Wirft [OtaFailed]. Nach dem
+     * Erfolg startet der ESP mit dem neuen Image neu; die Verbindung reißt dabei ab.
+     */
+    fun otaUpdate(img: ByteArray, progress: (Int) -> Unit) {
+        val s = session ?: throw OtaFailed("keine Verbindung zum ESP")
+        if (!ready) throw OtaFailed("keine Verbindung zum ESP")
+        val sha = MessageDigest.getInstance("SHA-256").digest(img)
+        otaAcks.clear()
+        if (!sendCtrl(s, "OTB".toByteArray(Charsets.US_ASCII) + le32(img.size) + sha)) throw OtaFailed("Bluetooth-Verbindung weg")
+        val b = otaAcks.poll(20, TimeUnit.SECONDS) ?: throw OtaFailed("ESP antwortet nicht auf den Update-Beginn")
+        if ((b[1].toInt() and 0xFF) != OTA_OK) throw OtaFailed(otaStatusText(b[1].toInt() and 0xFF))
+
+        // Gleitendes Fenster: höchstens ~10 Pakete unbestätigt (der ESP puffert 20). Verliert er
+        // eines, meldet er eine Lücke mit dem Versatz, ab dem es weitergehen muss.
+        val chunk = (mtu - 3 - LinkCrypto.OVERHEAD - 4).coerceIn(16, 219)
+        val window = 10 * chunk
+        var acked = 0
+        var sent = 0
+        var rewound = -1
+        var stalls = 0
+        var lastPct = -1
+        while (acked < img.size) {
+            while (sent < img.size && sent - acked < window) {
+                val n = minOf(chunk, img.size - sent)
+                val pl = le32(sent) + img.copyOfRange(sent, sent + n)
+                if (closed || !ready || !rawWrite(s.seal(pl, 0, pl.size, T_OTA_DATA))) throw OtaFailed("Bluetooth-Verbindung während des Updates abgerissen")
+                sent += n
+            }
+            val a = otaAcks.poll(3, TimeUnit.SECONDS)
+            if (a == null) {
+                if (++stalls > 10) throw OtaFailed("ESP bestätigt nicht mehr (bei ${acked / 1024} kB)")
+                sent = acked   // alles Unbestätigte noch einmal
+                continue
+            }
+            stalls = 0
+            if (a.size < 6) continue
+            val st = a[1].toInt() and 0xFF
+            val next = u32(a, 2)
+            when (st) {
+                OTA_OK -> if (next > acked) acked = next
+                OTA_GAP -> {
+                    if (next >= acked) acked = next
+                    if (next != rewound) { sent = next; rewound = next }
+                }
+                else -> throw OtaFailed(otaStatusText(st))
+            }
+            val pct = acked * 100 / img.size
+            if (pct / 10 != lastPct / 10) { lastPct = pct; progress(pct) }
+        }
+
+        otaAcks.clear()
+        if (!sendCtrl(s, "OTE".toByteArray(Charsets.US_ASCII))) throw OtaFailed("Bluetooth-Verbindung weg")
+        val end = System.currentTimeMillis() + 30_000
+        while (System.currentTimeMillis() < end) {
+            val e = otaAcks.poll(1, TimeUnit.SECONDS) ?: continue
+            if (e.size < 6) continue
+            val st = e[1].toInt() and 0xFF
+            if (st == OTA_GAP) continue                     // Nachzügler von wiederholten Paketen
+            if (st == OTA_OK && u32(e, 2) == img.size) return
+            throw OtaFailed(otaStatusText(st))
+        }
+        throw OtaFailed("ESP bestätigt den Abschluss nicht")
     }
 
     @Volatile private var closed = false
@@ -201,8 +302,11 @@ class BleLink(
         val text = String(p, 3, n, Charsets.US_ASCII)
         main.removeCallbacks(versionTimeout)
         verAnswered = true
+        // ab Stand 3 folgt der laufende App-Platz (0/1, 0xFF = unbekannt)
+        val slot = if (p.size > 3 + n) (p[3 + n].toInt() and 0xFF).let { if (it == 0xFF) -1 else it } else -1
         if (rev != fwRev || text != fwVersion) AppLog.i("Zigbee: ESP-Firmware $text (Stand $rev)")
-        fwRev = rev; fwVersion = text
+        if (slot >= 0 && slot != fwSlot) AppLog.i("Zigbee: ESP läuft aus Platz ota_$slot")
+        fwRev = rev; fwVersion = text; fwSlot = slot
     }
 
     /** Diagnose aus der Begrüßung: Startzähler, Grund des letzten Starts, Laufzeit. */
@@ -251,6 +355,7 @@ class BleLink(
             LinkCrypto.T_CTRL -> if (p.size == 1) resetAck.release()
             0x06 -> logStats(p)
             T_VERSION -> onVersion(p)
+            T_OTA_ACK -> otaAcks.offer(p)
             T_DATA -> {
                 val s = session ?: return
                 if (!ready) return

@@ -802,6 +802,33 @@ class MainActivity : Activity() {
     private fun askFlashEsp() {
         showWeb(false) // Protokoll zeigen, dort steht der Fortschritt
         if (EspFlasher.busy) { AppLog.i("ESP: Flashen läuft bereits"); return }
+        if (EspOta.busy) { AppLog.i("ESP: Update über Bluetooth läuft bereits"); return }
+        // Ab Firmware-Stand 3 geht das Update ohne Kabel. Ältere Stände (z. B. fest verbaute ESPs)
+        // bekommen diese Frage nicht – für sie bleibt alles wie bisher.
+        if (EspOta.possible(this)) {
+            val now = BleLink.fwVersion ?: "?"
+            android.app.AlertDialog.Builder(this)
+                .setTitle(tr("ESP-Firmware aktualisieren", "Update ESP firmware"))
+                .setMessage(tr(
+                    "Auf dem ESP läuft $now (Stand ${BleLink.fwRev}). In der App: ${EspFlasher.FW_VERSION} (Stand ${EspFlasher.FW_REV}).\n\n" +
+                        "Über Bluetooth: ohne Kabel, Zigbee ist 1–3 Minuten aus, das Zigbee-Netz bleibt. Klappt etwas nicht, " +
+                        "behält der ESP die bisherige Firmware.",
+                    "The ESP runs $now (rev ${BleLink.fwRev}). In the app: ${EspFlasher.FW_VERSION} (rev ${EspFlasher.FW_REV}).\n\n" +
+                        "Over Bluetooth: no cable, Zigbee is off for 1–3 minutes, the Zigbee network stays. If anything fails, " +
+                        "the ESP keeps its current firmware."))
+                .setPositiveButton(tr("Über Bluetooth", "Over Bluetooth")) { _, _ ->
+                    val app = applicationContext
+                    Thread({ EspOta.run(app) }, "esp-ota").start()
+                }
+                .setNeutralButton(tr("Per USB …", "Via USB …")) { _, _ -> askFlashEspUsb() }
+                .setNegativeButton(tr("Abbrechen", "Cancel"), null)
+                .show()
+            return
+        }
+        askFlashEspUsb()
+    }
+
+    private fun askFlashEspUsb() {
         val found = EspFlasher.findDevice(this) != null
         val paths = Paths(this)
         android.app.AlertDialog.Builder(this)

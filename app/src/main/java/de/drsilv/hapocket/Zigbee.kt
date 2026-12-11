@@ -32,6 +32,9 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
 
     companion object {
         const val FRONTEND_PORT = 8080
+        /** Die laufende Instanz (für das ESP-Update über Bluetooth, das Zigbee kurz anhalten muss). */
+        @Volatile var current: Zigbee? = null
+            private set
         private fun marker(p: Paths) = File(p.files, "zigbee-enabled")
         fun enabled(p: Paths) = marker(p).exists()
         fun enable(p: Paths) { marker(p).writeText("1\n") }
@@ -124,6 +127,8 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
             } catch (e: Exception) { "Fehlgeschlagen: ${e.message}" }
         }
     }
+
+    init { current = this }
 
     private val proot = Proot(paths)
     private val procs = CopyOnWriteArrayList<Process>()

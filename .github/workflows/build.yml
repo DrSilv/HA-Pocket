@@ -67,6 +67,8 @@ jobs:
             idf.py build
             cd build
             python -m esptool --chip esp32c6 merge_bin -o /project/out/zigbee-c6-factory.bin @flash_args
+            # Nur das App-Image (ohne Bootloader/Partitionstabelle) für das Update über Bluetooth
+            cp esp-coordinator.bin /project/out/zigbee-c6-app.bin
             cat flash_args
             ls -l /project/out *.bin
           '
@@ -84,8 +86,8 @@ jobs:
       - name: Firmware der App beilegen
         run: |
           mkdir -p app/src/main/assets
-          cp firmware/out/zigbee-c6-factory.bin app/src/main/assets/
-          sha256sum app/src/main/assets/zigbee-c6-factory.bin
+          cp firmware/out/zigbee-c6-factory.bin firmware/out/zigbee-c6-app.bin app/src/main/assets/
+          sha256sum app/src/main/assets/zigbee-c6-factory.bin app/src/main/assets/zigbee-c6-app.bin
 
       # Signierschlüssel aus den GitHub-Secrets (falls hinterlegt), sonst Debug-Schlüssel
       - name: Signierschlüssel bereitstellen
@@ -136,3 +138,17 @@ jobs:
             --title "HA-Pocket 0.1.$(( ${{ github.run_number }} + 100 )) (Beta)" \
             --notes-file docs/NEUIGKEITEN.md \
             --target "${{ github.sha }}" --prerelease
+
+      # Versuche auf anderen Zweigen: eigenes Vorab-Release "test" – die App der Nutzer schaut nur
+      # auf "aktuell", bekommt davon also nichts mit. Zum Testen die APK von hier laden.
+      - name: Release "test" für andere Zweige
+        if: github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete test --yes --cleanup-tag || true
+          gh release create test HA-Pocket.apk version.json \
+            --title "HA-Pocket Test ${{ github.ref_name }} 0.1.$(( ${{ github.run_number }} + 100 ))" \
+            --notes "Nur zum Testen (Zweig ${{ github.ref_name }}), nicht für Nutzer." \
+            --target "${{ github.sha }}" --prerelease
+

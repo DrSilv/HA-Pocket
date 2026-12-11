@@ -40,11 +40,13 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
 
         // Eigene Firmware aus firmware/ (ZBOSS-NCP-Koordinator von busware/tostmann, MIT, plus
         // Bluetooth-Verbindung zum Handy). Komplettes Image ab Adresse 0x0, liegt der App bei.
-        const val FW_VERSION = "1.5.80 mit Bluetooth"
+        const val FW_VERSION = "1.5.81 mit Bluetooth"
         /** Stand der mitgelieferten Firmware (HAP_FW_REV in firmware/main/ble_link.cpp). Nur zur Anzeige,
          *  ob ein neuer Stand bereitliegt – die App muss mit jedem älteren Stand weiter funktionieren. */
-        const val FW_REV = 2
+        const val FW_REV = 3
         private const val FW_ASSET = "zigbee-c6-factory.bin"
+        /** Nur das App-Image (ohne Bootloader/Partitionstabelle) für das Update über Bluetooth, ab Stand 3. */
+        const val APP_ASSET = "zigbee-c6-app.bin"
 
         private const val BLOCK = 0x400          // Blockgröße des ROM-Bootloaders beim Schreiben
         private const val KEY_OFFSET = 0x200000L // Partition hap_key (siehe firmware/partitions.csv)
