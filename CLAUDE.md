@@ -590,7 +590,9 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
   2 ausgeblendet seit Start. Vergleichswert vorher: Ø 180 MB/Tag (gestern 200 MB) → in 1–2 Tagen „Geschrieben pro Tag“ ansehen.
 - **Backup (25/26):** „Backup jetzt“ → Toast „Backup fertig“ nach ~3 s, `config/backups/HA-Pocket_Backup_2026-12-11_22.29_….tar` (4 MB),
   „Letztes Backup“ aktualisiert. Rote Warnung ohne Speicherort außer Haus da. „OneDrive einrichten“ öffnet in der App-Ansicht
-  „Möchtest du OneDrive einrichten?“ (abgebrochen, keine Anmeldung). **Offen:** Backup vor Core-Update (Pad hat 2026.11.3 → 2026.12.2 offen).
+  „Möchtest du OneDrive einrichten?“ (abgebrochen, keine Anmeldung). **Backup vor Core-Update geprüft:** Knopf „Installieren“ (2026.11.3 → 2026.12.2) → zuerst
+  `HA-Pocket_vor_Update_2026.12.2_….tar` (22:39), dann „HA wird beendet“; HA 2026.12.2 lief nach ~4½ min (inkl. apk-Neuinstallation
+  von Zigbee2MQTT/Mosquitto), ESP wieder verbunden, keine Fehler im HA-Protokoll.
 - **Reparaturen (27):** „Kein Backup außerhalb des Geräts“ erscheint. WLAN auf 5640 MHz, Akku-Ausnahme gesetzt → zu Recht keine
   Hinweise. ESP-getrennt nicht provoziert.
 - **Englisch (29):** per `cmd locale set-app-locales de.drsilv.hapocket --locales en-US` getestet (danach zurückgesetzt).

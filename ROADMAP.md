@@ -109,7 +109,7 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
 **D. App und Betrieb**
 23. 🟢 **[P1]** HA-Updates: nur geänderte Schichten laden statt jedes Mal ~660 MB
 24. 🟢 **[P1 – am Pad geprüft 11.12.: 30 s „aktiv“, 2 Meldungen ausgeblendet; Schreib-Vergleich (vorher Ø 180 MB/Tag) nach 1–2 Tagen offen]** Weniger Schreiben, Teil 2: Recorder `commit_interval` anbieten, harmlose Meldungen ausblenden
-25. 🟢 **[P1 – „Backup jetzt“ am Pad geprüft 11.12. (~3 s, 4 MB); Backup vor Core-Update noch offen]** Knopf „Backup jetzt“ und automatisch Backup vor jedem Update
+25. ✅ **[P1 – am Pad geprüft 11.12.: „Backup jetzt“ (~3 s, 4 MB) und Backup vor Core-Update 2026.11.3 → 2026.12.2]** Knopf „Backup jetzt“ und automatisch Backup vor jedem Update
 26. ✅ **[P1 – am Pad geprüft 11.12.: Reiter, Warnung, OneDrive-Knopf öffnet die Einrichtung in der App-Ansicht]** Cloud-Backup mit wenigen Fingertipps (OneDrive), Warnung wenn kein Speicherort außerhalb
     des Handys, Anmelde-Popups in der App reparieren
 27. 🟢 **[P1 – am Pad 11.12.: „Kein Backup außerhalb“ erscheint; WLAN 5 GHz und Akku-Ausnahme gesetzt → zu Recht keine Hinweise; Auslösen der anderen drei nicht provoziert]** Reparatur-Hinweise in HA (WLAN auf dem Zigbee-Kanal, Akku-Optimierung aktiv, ESP getrennt)
