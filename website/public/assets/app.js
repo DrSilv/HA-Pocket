@@ -370,77 +370,104 @@ function drawCf() {
   if (bits.length) requestAnimationFrame(drawCf); else { running = false; cx.clearRect(0, 0, cf.width, cf.height); }
 }
 
-/* ---------- Explosionsansicht: Tablet zerlegt sich beim Scrollen ---------- */
+/* ---------- Explosionsansicht: Tablet zerlegt sich beim Scrollen in Schichten und Einzelteile ---------- */
 (function buildExplode() {
   const sec = $("#innen"), stage = $("#xvStage"), scene = $("#xvScene"), lines = $("#xvLines"), out = $("#xvOut");
   if (!sec || !stage) return;
   const INK = "#1f2937";
-  const plate = fill => `<rect x="2" y="2" width="256" height="166" rx="20" fill="${fill}" stroke="${INK}" stroke-width="4"/>`;
-  const anc = (n, x, y) => `<circle data-part="${n}" cx="${x}" cy="${y}" r="1.5" opacity="0"/>`;
-  const pins = (x, y, w, h) => { let o = ""; for (let i = 0; i < 5; i++) { const t = 8 + i * (w - 16) / 4;
-    o += `<path d="M${x + t} ${y - 7}v7M${x + t} ${y + h}v7M${x - 7} ${y + t}h7M${x + w} ${y + t}h7" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`; } return o; };
-  const L = [
-    // Rückseite
-    plate("#64748b") + `<g fill="#cbd5e1" stroke="${INK}" stroke-width="2.5"><circle cx="24" cy="24" r="5"/><circle cx="236" cy="24" r="5"/><circle cx="24" cy="146" r="5"/><circle cx="236" cy="146" r="5"/></g>`,
-    // Akku
-    plate("#e2e8f0") + `<rect x="38" y="36" width="168" height="98" rx="14" fill="#fbbf24" stroke="${INK}" stroke-width="4"/><rect x="206" y="64" width="16" height="42" rx="5" fill="#94a3b8" stroke="${INK}" stroke-width="4"/>
-      <path d="M128 50l-26 40h22l-8 30 30-42h-22z" fill="#fff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>` + anc("battery", 62, 122),
-    // Lautsprecher + Mikrofon
-    plate("#fffdf7") + `<circle cx="74" cy="85" r="42" fill="#cbd5e1" stroke="${INK}" stroke-width="4"/><circle cx="74" cy="85" r="16" fill="${INK}"/>
-      <g fill="${INK}"><circle cx="50" cy="62" r="3"/><circle cx="98" cy="62" r="3"/><circle cx="50" cy="108" r="3"/><circle cx="98" cy="108" r="3"/><circle cx="74" cy="52" r="3"/><circle cx="74" cy="118" r="3"/></g>
-      <rect x="176" y="46" width="30" height="56" rx="15" fill="#18bcf2" stroke="${INK}" stroke-width="4"/><path d="M164 88a27 27 0 0 0 54 0M191 115v16M176 131h30" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>` + anc("audio", 44, 112),
-    // Platine
-    plate("#16a34a") + `<path d="M82 50h30v20M160 85h34v16M130 115v36M55 70v50h45" fill="none" stroke="#86efac" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>` +
-      pins(100, 55, 60, 60) + `<rect x="100" y="55" width="60" height="60" rx="7" fill="${INK}"/><rect x="113" y="68" width="34" height="34" rx="4" fill="#475569"/>` +
-      `<rect x="26" y="26" width="58" height="44" rx="7" fill="#e0f6fe" stroke="${INK}" stroke-width="3.5"/><path d="M40 46a22 22 0 0 1 30 0M46 53a13 13 0 0 1 18 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><circle cx="55" cy="60" r="3" fill="${INK}"/>` +
-      `<rect x="178" y="100" width="56" height="46" rx="7" fill="#fff" stroke="${INK}" stroke-width="3.5"/><path d="M197 113l18 19-9 9v-36l9 9-18 19" fill="none" stroke="#18bcf2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<rect x="104" y="148" width="52" height="18" rx="9" fill="#94a3b8" stroke="${INK}" stroke-width="3.5"/>` +
-      anc("cpu", 150, 70) + anc("wifi", 40, 48) + anc("bt", 222, 123) + anc("usb", 118, 158),
-    // Display mit Gesicht
-    `<rect x="2" y="2" width="256" height="166" rx="20" fill="${INK}"/><rect x="14" y="15" width="232" height="140" rx="10" fill="#fff"/>
-      <circle cx="130" cy="8.5" r="3.5" fill="#18bcf2"/>
-      <circle cx="96" cy="72" r="13" fill="${INK}"/><circle cx="164" cy="72" r="13" fill="${INK}"/><circle cx="100" cy="68" r="4" fill="#fff"/><circle cx="168" cy="68" r="4" fill="#fff"/>
-      <circle cx="68" cy="100" r="11" fill="#fca5a5" opacity=".75"/><circle cx="192" cy="100" r="11" fill="#fca5a5" opacity=".75"/>
-      <path class="m1" d="M94 100Q130 136 166 100Z" fill="${INK}"/><ellipse class="m2" cx="130" cy="112" rx="11" ry="14" fill="${INK}" style="display:none"/>` + anc("cam", 130, 8.5) + anc("display", 214, 50)
+  const plate = (fill, extra = "") => `<rect x="2" y="2" width="256" height="166" rx="20" fill="${fill}" stroke="${INK}" stroke-width="4"/>` + extra;
+  const pins = (w, h) => { let o = ""; for (let k = 0; k < 5; k++) { const t = 8 + k * (w - 16) / 4;
+    o += `<path d="M${t} -7v7M${t} ${h}v7M-7 ${t}h7M${w} ${t}h7" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`; } return o; };
+  const screw = `<circle cx="7" cy="7" r="6" fill="#cbd5e1" stroke="${INK}" stroke-width="2.5"/><path d="M3.5 7h7M7 3.5v7" stroke="${INK}" stroke-width="2"/>`;
+  // Schichten von hinten nach vorn; parts = Einzelteile, die aus ihrer Schicht herausfliegen
+  // [name, x, y, w, h, svg, lift (hoch), dx, dy (seitlich), spin (Grad), Rundung]
+  const DEF = [
+    { svg: plate("#64748b", `<g fill="${INK}"><circle cx="24" cy="24" r="4"/><circle cx="236" cy="24" r="4"/><circle cx="24" cy="146" r="4"/><circle cx="236" cy="146" r="4"/></g>`),
+      parts: [["s1", 17, 17, 14, 14, screw, -46, -26, -18, 200, 7], ["s2", 229, 17, 14, 14, screw, -46, 26, -18, -200, 7],
+              ["s3", 17, 139, 14, 14, screw, -46, -26, 18, -200, 7], ["s4", 229, 139, 14, 14, screw, -46, 26, 18, 200, 7]] },
+    { svg: plate("#e2e8f0", `<rect x="36" y="34" width="190" height="102" rx="14" fill="#cbd5e1" stroke="${INK}" stroke-width="2.5" stroke-dasharray="5 6"/>`),
+      parts: [["battery", 38, 36, 184, 98, `<rect x="2" y="2" width="164" height="94" rx="13" fill="#fbbf24" stroke="${INK}" stroke-width="4"/><rect x="166" y="28" width="16" height="42" rx="5" fill="#94a3b8" stroke="${INK}" stroke-width="4"/>
+        <path d="M90 14l-26 40h22l-8 30 30-42h-22z" fill="#fff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`, 50, -150, 6, -7, 14]] },
+    { svg: plate("#fffdf7", `<circle cx="74" cy="85" r="40" fill="#e7e5e4" stroke="${INK}" stroke-width="2.5" stroke-dasharray="5 6"/><rect x="176" y="46" width="30" height="56" rx="15" fill="#e7e5e4" stroke="${INK}" stroke-width="2.5" stroke-dasharray="5 6"/>`),
+      parts: [["speaker", 30, 41, 88, 88, `<circle cx="44" cy="44" r="42" fill="#cbd5e1" stroke="${INK}" stroke-width="4"/><circle cx="44" cy="44" r="16" fill="${INK}"/>
+        <g fill="${INK}"><circle cx="20" cy="21" r="3"/><circle cx="68" cy="21" r="3"/><circle cx="20" cy="67" r="3"/><circle cx="68" cy="67" r="3"/><circle cx="44" cy="11" r="3"/><circle cx="44" cy="77" r="3"/></g>`, 46, 10, 128, -160, 44],
+              ["mic", 161, 46, 60, 90, `<rect x="15" y="2" width="30" height="54" rx="15" fill="#18bcf2" stroke="${INK}" stroke-width="4"/><path d="M3 42a27 27 0 0 0 54 0M30 69v16M15 85h30" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`, 46, 178, 14, 14, 16]] },
+    { svg: plate("#16a34a", `<path d="M82 50h30v20M160 85h34v16M130 115v36M55 70v50h45" fill="none" stroke="#86efac" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#15803d" stroke="${INK}" stroke-width="2" stroke-dasharray="4 5"><rect x="100" y="55" width="60" height="60" rx="7"/><rect x="26" y="26" width="58" height="44" rx="7"/><rect x="178" y="100" width="56" height="46" rx="7"/></g>`),
+      parts: [["cpu", 100, 55, 60, 60, pins(60, 60) + `<rect width="60" height="60" rx="7" fill="${INK}"/><rect x="13" y="13" width="34" height="34" rx="4" fill="#475569"/><circle cx="12" cy="48" r="3" fill="#fbbf24"/>`, 58, -128, 4, 90, 7],
+              ["wifi", 26, 26, 58, 44, `<rect x="2" y="2" width="54" height="40" rx="7" fill="#e0f6fe" stroke="${INK}" stroke-width="3.5"/><path d="M14 20a22 22 0 0 1 30 0M20 27a13 13 0 0 1 18 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><circle cx="29" cy="34" r="3" fill="${INK}"/>`, 40, -40, -96, -12, 7],
+              ["bt", 178, 100, 56, 46, `<rect x="2" y="2" width="52" height="42" rx="7" fill="#fff" stroke="${INK}" stroke-width="3.5"/><path d="M19 13l18 19-9 9V5l9 9-18 19" fill="none" stroke="#18bcf2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`, 40, 112, -4, 12, 7],
+              ["usb", 104, 148, 52, 18, `<rect x="2" y="2" width="48" height="14" rx="7" fill="#94a3b8" stroke="${INK}" stroke-width="3.5"/><rect x="14" y="7" width="24" height="4" rx="2" fill="${INK}"/>`, 6, 0, 56, 0, 9]] },
+    { svg: `<rect x="2" y="2" width="256" height="166" rx="20" fill="${INK}"/><rect x="14" y="15" width="232" height="140" rx="10" fill="#fff"/>
+        <circle cx="96" cy="72" r="13" fill="${INK}"/><circle cx="164" cy="72" r="13" fill="${INK}"/><circle cx="100" cy="68" r="4" fill="#fff"/><circle cx="168" cy="68" r="4" fill="#fff"/>
+        <circle cx="68" cy="100" r="11" fill="#fca5a5" opacity=".75"/><circle cx="192" cy="100" r="11" fill="#fca5a5" opacity=".75"/>
+        <path class="m1" d="M94 100Q130 136 166 100Z" fill="${INK}"/><ellipse class="m2" cx="130" cy="112" rx="11" ry="14" fill="${INK}" style="display:none"/>
+        <circle data-part="display" cx="214" cy="50" r="1.5" opacity="0"/>`,
+      parts: [["cam", 123, 1, 14, 14, `<circle cx="7" cy="7" r="6.5" fill="${INK}" stroke="#fff" stroke-width="1.5"/><circle cx="7" cy="7" r="3" fill="#18bcf2"/>`, 44, 0, -34, 0, 7]] }
   ];
-  const layers = L.map(inner => {
+  const parts = {}, plist = [];
+  const layers = DEF.map((L, li) => {
     const d = document.createElement("div"); d.className = "xl";
-    d.innerHTML = `<div class="xl-t" style="transform:translateZ(-10px)"></div><div class="xl-t" style="transform:translateZ(-5px)"></div><svg viewBox="0 0 260 170" width="260" height="170">${inner}</svg>`;
+    d.innerHTML = `<div class="xl-t" style="transform:translateZ(-10px)"></div><div class="xl-t" style="transform:translateZ(-5px)"></div><svg viewBox="0 0 260 170" width="260" height="170">${L.svg}</svg>`;
+    L.parts.forEach(([name, x, y, w, h, svg, lift, dx, dy, spin, rad], k) => {
+      const e = document.createElement("div"); e.className = "xp"; e.dataset.part = name;
+      e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+      e.innerHTML = `<div class="xp-t" style="border-radius:${rad}px"></div><svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${svg}</svg>`;
+      d.appendChild(e);
+      const o = { e, lift, dx, dy, spin, li, k: plist.length, ph: plist.length * 1.7 }; parts[name] = o; plist.push(o);
+    });
     scene.appendChild(d); return d;
   });
   const m1 = scene.querySelector(".m1"), m2 = scene.querySelector(".m2");
   const NS = "http://www.w3.org/2000/svg";
+  const TARGET = { audio: ["speaker", "mic"] };
   const labs = $$(".xv-lab", stage).map((el, i) => {
-    const path = document.createElementNS(NS, "path"), dot = document.createElementNS(NS, "circle");
-    dot.setAttribute("r", 5); lines.append(path, dot);
-    return { el, i, path, dot, a: scene.querySelector(`[data-part="${el.dataset.for}"]`), side: el.dataset.side, rot: (i % 2 ? 2 : -2) };
+    const as = (TARGET[el.dataset.for] || [el.dataset.for]).map(n => {
+      const a = parts[n] ? parts[n].e : scene.querySelector(`[data-part="${n}"]`);
+      const path = document.createElementNS(NS, "path"), dot = document.createElementNS(NS, "circle");
+      dot.setAttribute("r", 5); lines.append(path, dot); return { a, path, dot };
+    });
+    return { el, i, as, side: el.dataset.side, rot: (i % 2 ? 2 : -2) };
   });
   const cl = x => Math.min(1, Math.max(0, x));
   const ease = x => { x = cl(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
-  const back = x => { x = cl(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-  let queued = false;
-  function update() {
-    queued = false;
+  const back = (x, c = 1.7) => { x = cl(x); return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const n = layers.length;
+  function update(now) {
     const r = sec.getBoundingClientRect(), total = r.height - innerHeight;
-    if (!reduce && (r.bottom < -50 || r.top > innerHeight + 50)) return;
-    const p = reduce || total <= 0 ? .6 : cl(-r.top / total);
-    const e = ease((p - .05) / .28) * (1 - ease((p - .8) / .17));
+    const p = reduce || total <= 0 ? .62 : cl(-r.top / total);
+    const t = reduce ? 0 : now / 1000;
+    const x = cl((p - .04) / .3), close = 1 - ease((p - .8) / .17);   // x: Zerlegen, close: wieder zusammensetzen
+    const e = ease(x) * close;                                        // Kippen der ganzen Szene
+    const hold = cl((p - .3) / .5);                                   // während die Sticker stehen: langsam weiterdrehen
     const sw = stage.clientWidth, sh = stage.clientHeight, small = sw < 520;
-    const sExp = Math.min(1.1, sw / (small ? 640 : 700), sh / (small ? 620 : 600)), sFront = Math.min(1.5, sw / 330, sh / 300);
+    const sExp = Math.min(1.1, sw / (small ? 680 : 720), sh / (small ? 640 : 620)), sFront = Math.min(1.5, sw / 330, sh / 300);
     const s = sFront + (sExp - sFront) * e;
-    const gap = small ? 150 : 108, n = layers.length;
-    scene.style.transform = `scale(${s.toFixed(3)}) rotateX(${(57 * e).toFixed(2)}deg) rotateZ(${(-6 - 28 * e).toFixed(2)}deg)`;
-    layers.forEach((l, i) => l.style.transform = `translateZ(${((i - (n - 1) / 2) * gap * e + i * .6).toFixed(2)}px)`);
+    const gap = small ? 150 : 112;
+    const sway = Math.sin(t * .7) * 2.2 * e;
+    scene.style.transform = `scale(${s.toFixed(3)}) rotateX(${(57 * e + Math.sin(t * .9) * 1.2 * e).toFixed(2)}deg) rotateZ(${(-6 - 22 * e - 16 * hold * e + sway).toFixed(2)}deg)`;
+    // Schichten nacheinander (oben zuerst), mit kleinem Überschwinger und leichtem Schweben
+    layers.forEach((l, i) => {
+      const xi = cl((x - (n - 1 - i) * .07) / .62), ei = back(xi, 1.4) * close;
+      const bob = Math.sin(t * 1.5 + i * 1.3) * 5 * e;
+      l.style.transform = `translateZ(${((i - (n - 1) / 2) * gap * ei + i * .6 + bob).toFixed(2)}px) rotateZ(${((i % 2 ? 1 : -1) * 3.5 * ei).toFixed(2)}deg)`;
+    });
+    // Einzelteile springen danach aus ihrer Schicht
+    for (const o of plist) {
+      const xp = cl((x - .5 - o.k * .028) / .34), ep = back(xp, 2.2) * close;
+      const f = Math.sin(t * 2 + o.ph) * e;
+      o.e.style.transform = `translate3d(${(o.dx * ep).toFixed(2)}px,${(o.dy * ep).toFixed(2)}px,${(o.lift * ep + (ep > .01 ? 2 + f * 4 : 0)).toFixed(2)}px) rotateZ(${(o.spin * (1 - ep) * (xp > 0 && xp < 1 ? 1 : 0) + f * 3).toFixed(2)}deg)`;
+    }
     const wow = e > .4; m1.style.display = wow ? "none" : ""; m2.style.display = wow ? "" : "none";
     // Beschriftungen an ihre Bauteile hängen
     const sr = stage.getBoundingClientRect(), pad = small ? 6 : 14, hide = cl((p - .775) / .04);
     const col = { l: [], r: [] };
     for (const b of labs) {
-      const ar = b.a.getBoundingClientRect();
-      b.cx = ar.left + ar.width / 2 - sr.left; b.cy = ar.top + ar.height / 2 - sr.top;
+      let sy = 0;
+      for (const a of b.as) { const ar = a.a.getBoundingClientRect(); a.cx = ar.left + ar.width / 2 - sr.left; a.cy = ar.top + ar.height / 2 - sr.top; sy += a.cy; }
       b.w = b.el.offsetWidth; b.h = b.el.offsetHeight;
-      b.v = reduce ? 1 : cl((p - (.24 + b.i * .045)) / .06) * (1 - hide);
-      b.x = b.side === "l" ? pad : sw - pad - b.w; b.y = b.cy - b.h / 2;
+      b.v = reduce ? 1 : cl((p - (.3 + b.i * .04)) / .06) * (1 - hide);
+      b.x = b.side === "l" ? pad : sw - pad - b.w; b.y = sy / b.as.length - b.h / 2;
       col[b.side].push(b);
     }
     for (const side of ["l", "r"]) {
@@ -452,19 +479,24 @@ function drawCf() {
     for (const b of labs) {
       const k = back(b.v);
       b.el.style.opacity = cl(b.v * 3).toFixed(2);
-      b.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px) scale(${(.4 + .6 * k).toFixed(3)}) rotate(${b.rot}deg)`;
-      const lx = b.side === "l" ? b.x + b.w - 2 : b.x + 2, ly = b.y + b.h / 2;
-      b.path.setAttribute("d", `M${lx.toFixed(1)} ${ly.toFixed(1)}L${b.cx.toFixed(1)} ${b.cy.toFixed(1)}`);
-      b.dot.setAttribute("cx", b.cx.toFixed(1)); b.dot.setAttribute("cy", b.cy.toFixed(1));
-      b.path.style.opacity = b.dot.style.opacity = cl(b.v * 2 - .6).toFixed(2);
+      b.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px) scale(${(.4 + .6 * k).toFixed(3)}) rotate(${(b.rot + Math.sin(t * 1.3 + b.i) * 1.2).toFixed(2)}deg)`;
+      const lx = b.side === "l" ? b.x + b.w - 2 : b.x + 2, ly = b.y + b.h / 2, op = cl(b.v * 2 - .6).toFixed(2);
+      for (const a of b.as) {
+        a.path.setAttribute("d", `M${lx.toFixed(1)} ${ly.toFixed(1)}L${a.cx.toFixed(1)} ${a.cy.toFixed(1)}`);
+        a.dot.setAttribute("cx", a.cx.toFixed(1)); a.dot.setAttribute("cy", a.cy.toFixed(1));
+        a.path.style.opacity = a.dot.style.opacity = op;
+      }
     }
     out.style.opacity = reduce ? 1 : cl((p - .9) / .06).toFixed(2);
     out.style.transform = `translateY(${((1 - cl((p - .9) / .06)) * 14).toFixed(1)}px)`;
   }
-  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
-  addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask);
-  document.fonts && document.fonts.ready.then(ask);
-  update();
+  // läuft nur, solange der Abschnitt im Bild ist
+  let vis = false, raf = 0;
+  const loop = now => { update(now); raf = vis && !reduce ? requestAnimationFrame(loop) : 0; };
+  new IntersectionObserver(([en]) => { vis = en.isIntersecting; if (vis && !raf) raf = requestAnimationFrame(loop); }).observe(sec);
+  addEventListener("resize", () => update(performance.now()));
+  document.fonts && document.fonts.ready.then(() => update(performance.now()));
+  update(performance.now());
 })();
 
 /* ---------- kleines Easter Egg: Konami → alle Sticker tanzen ---------- */

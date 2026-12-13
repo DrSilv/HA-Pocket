@@ -357,3 +357,6 @@ footer .disc{opacity:.7;font-size:.85rem}
   .xv-out{font-size:1.05rem;padding-bottom:1.1rem}
 }
 @media (prefers-reduced-motion:reduce){.xv{height:auto}.xv-pin{position:relative;height:auto;min-height:100vh}.xv-stage{min-height:540px}}
+.xp{position:absolute;transform-style:preserve-3d;will-change:transform}
+.xp svg{position:absolute;inset:0;display:block;overflow:visible}
+.xp-t{position:absolute;inset:0;background:#1f2937;transform:translateZ(-5px)}
