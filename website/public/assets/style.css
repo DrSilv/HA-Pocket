@@ -22,7 +22,7 @@ html.standby{
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;overflow-x:clip}
-body{margin:0;font-family:var(--font);background:var(--bg);color:var(--fg);font-size:19px;line-height:1.55;overflow-x:hidden;transition:background .6s,color .6s}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--fg);font-size:19px;line-height:1.55;overflow-x:clip;transition:background .6s,color .6s}
 ::selection{background:var(--yellow);color:var(--ink)}
 a{color:inherit}
 img{max-width:100%;display:block}
@@ -331,3 +331,29 @@ footer .disc{opacity:.7;font-size:.85rem}
 .house-wrap.night .house-hint{color:#e5e7eb;background:rgba(15,23,42,.6)}
 @media (max-width:600px){.house-wrap{height:280px}}
 @media (max-width:600px){.tscreen{aspect-ratio:auto;grid-template-rows:auto;grid-auto-rows:minmax(78px,auto)}.tile{font-size:.8rem}.house .scene{top:70%}}
+
+/* ---------- Explosionsansicht: Tablet zerlegt sich beim Scrollen ---------- */
+.xv{height:340vh;position:relative;padding:0}
+.xv-pin{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;padding-top:92px;overflow:hidden}
+.xv-head{text-align:center}
+.xv-head h2{margin:.1em 0 0}
+.xv-stage{position:relative;flex:1;width:min(780px,100%);margin:0 auto;perspective:1400px}
+.xv-scene{position:absolute;left:50%;top:52%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+.xl{position:absolute;left:-130px;top:-85px;width:260px;height:170px;transform-style:preserve-3d;will-change:transform}
+.xl svg{position:absolute;inset:0;display:block;overflow:visible}
+.xl-t{position:absolute;inset:0;border-radius:20px;background:#1f2937}
+.xv-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.xv-lines path{stroke:var(--line);stroke-width:3;fill:none;stroke-linecap:round;stroke-dasharray:1 8}
+.xv-lines circle{fill:var(--yellow);stroke:var(--line);stroke-width:3}
+.xv-lab{position:absolute;left:0;top:0;opacity:0;font-size:1.02rem;max-width:215px;line-height:1.15;will-change:transform,opacity;pointer-events:none}
+.xv-lab:nth-of-type(4n+1){background:var(--yellow)}
+.xv-lab:nth-of-type(4n+3){background:#e0f6fe}
+.xv-lab:nth-of-type(4n){background:var(--green);color:#fff}
+.xv-out{text-align:center;font-weight:900;font-size:1.3rem;padding:0 1rem 1.6rem;margin:0;opacity:0}
+@media (max-width:600px){
+  .xv-pin{padding-top:76px}
+  .xv-head h2{font-size:1.7rem}
+  .xv-lab{font-size:.78rem;max-width:116px;padding:.3em .5em;border-width:2.5px;box-shadow:2px 2px 0 #1f2937}
+  .xv-out{font-size:1.05rem;padding-bottom:1.1rem}
+}
+@media (prefers-reduced-motion:reduce){.xv{height:auto}.xv-pin{position:relative;height:auto;min-height:100vh}.xv-stage{min-height:540px}}

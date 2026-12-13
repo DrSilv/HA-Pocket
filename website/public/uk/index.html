@@ -31,7 +31,7 @@
 <link rel="alternate" hreflang="x-default" href="https://ha-pocket.de/en/">
 <link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/comic-neue-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=5a36c37c">
+<link rel="stylesheet" href="../assets/style.css?v=7b4bd1a3">
 <script>try{if(localStorage.getItem("standby")==="1")document.documentElement.classList.add("standby")}catch(e){}</script>
 
 <script>window.I18N={"locale": "uk-UA", "lines": ["Підключення через USB-Serial/JTAG …", "Чип: ESP32-C6 (rev v0.1) ✓", "Кнопка BOOT не потрібна – скидання через USB ✓", "Запис завантажувача …", "Запис прошивки Zigbee (esp-coordinator) …", "Створення секретного ключа для цього пристрою 🔐", "Запис ключа на ESP …", "Перевірка контрольної суми ✓", "Перезапуск …", "Готово! Тепер від'єднай ✨"], "flash": "⚡ Прошити", "flashing": "⏳ Прошиваю …", "unplug": "🔌 Від'єднати", "again": "↺ Ще раз", "ready": "ESP32-C6 знайдено на USB-C ✓\nГотово до прошивки.", "searching": "\nUSB від'єднано.\nШукаю ESP через Bluetooth …", "connected": "\nПідключено (зашифровано) ✓\nZigbee2MQTT працює – 0,14 с на перемикання 🚀", "charging": "заряджається", "guard": "захист – заряджання вимк.", "abiOk": "👍 Підходить! Твій пристрій 64-бітний.", "abiNo": "😕 На жаль – HA-Pocket потрібен arm64-v8a.", "hold": "▶ Утримуй «Start» 3 секунди", "holding": "Утримуй … {s} с", "started": "🎉 Home Assistant запускається!"};</script>
@@ -113,6 +113,28 @@
 </header>
 
 <div class="marquee" aria-hidden="true"><div class="track" id="track"><span>Без root</span><span>Без Termux</span><span>Без Raspberry Pi</span><span>Zigbee через Bluetooth</span><span>Прошивка за 12 секунд</span><span>Працює з вимкненим екраном</span><span>Оновлення одним дотиком</span><span>Жодного збору даних</span></div></div>
+
+<section class="xv" id="innen">
+  <div class="xv-pin">
+    <div class="wrap xv-head">
+      <span class="kicker">Що ховається у твоєму старому планшеті</span>
+      <h2>Усе вже вбудовано.</h2>
+    </div>
+    <div class="xv-stage" id="xvStage">
+      <div class="xv-scene" id="xvScene" aria-hidden="true"></div>
+      <svg class="xv-lines" id="xvLines" aria-hidden="true"></svg>
+      <span class="sticker xv-lab" data-for="display" data-side="r">Настінна панель</span>
+      <span class="sticker xv-lab" data-for="cam" data-side="l">Камера = датчик руху</span>
+      <span class="sticker xv-lab" data-for="cpu" data-side="r">Енергоощадний процесор</span>
+      <span class="sticker xv-lab" data-for="wifi" data-side="l">Wi-Fi вбудовано</span>
+      <span class="sticker xv-lab" data-for="bt" data-side="r">Bluetooth вбудовано</span>
+      <span class="sticker xv-lab" data-for="usb" data-side="l">USB-C: прошивка ESP</span>
+      <span class="sticker xv-lab" data-for="audio" data-side="r">Готовий до голосового асистента</span>
+      <span class="sticker xv-lab" data-for="battery" data-side="l">ДБЖ у комплекті</span>
+    </div>
+    <p class="xv-out" id="xvOut">Твій старий планшет має все. HA-Pocket це використовує.</p>
+  </div>
+</section>
 
 <section id="zwei">
   <div class="wrap">
@@ -356,6 +378,6 @@
     </div>
   </div>
 </footer>
-<script src="../assets/app.js?v=5a36c37c" defer></script>
+<script src="../assets/app.js?v=7b4bd1a3" defer></script>
 </body>
 </html>

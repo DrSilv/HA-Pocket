@@ -31,7 +31,7 @@
 <link rel="alternate" hreflang="x-default" href="https://ha-pocket.de/en/">
 <link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/comic-neue-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=5a36c37c">
+<link rel="stylesheet" href="../assets/style.css?v=7b4bd1a3">
 <script>try{if(localStorage.getItem("standby")==="1")document.documentElement.classList.add("standby")}catch(e){}</script>
 
 <script>window.I18N={"locale": "nb-NO", "lines": ["Kobler til via USB-Serial/JTAG …", "Brikke: ESP32-C6 (rev v0.1) ✓", "Ingen BOOT-knapp nødvendig – tilbakestilling via USB ✓", "Skriver oppstartslaster …", "Skriver Zigbee-fastvare (esp-coordinator) …", "Lager hemmelig nøkkel for denne enheten 🔐", "Skriver nøkkelen til ESP-en …", "Sjekker kontrollsum ✓", "Starter på nytt …", "Ferdig! Koble fra nå ✨"], "flash": "⚡ Flash", "flashing": "⏳ Flasher …", "unplug": "🔌 Koble fra", "again": "↺ Igjen", "ready": "ESP32-C6 funnet på USB-C ✓\nKlar til å flashe.", "searching": "\nUSB frakoblet.\nSøker etter ESP via Bluetooth …", "connected": "\nTilkoblet (kryptert) ✓\nZigbee2MQTT kjører – 0,14 s svartid 🚀", "charging": "lader", "guard": "batteribeskyttelse – lading av", "abiOk": "👍 Passer! Enheten din er 64-bit.", "abiNo": "😕 Dessverre – HA-Pocket krever arm64-v8a.", "hold": "▶ Hold «Start» i 3 sekunder", "holding": "Hold … {s} s", "started": "🎉 Home Assistant starter!"};</script>
@@ -114,6 +114,28 @@
 </header>
 
 <div class="marquee" aria-hidden="true"><div class="track" id="track"><span>Ingen root</span><span>Ingen Termux</span><span>Ingen Raspberry Pi</span><span>Zigbee via Bluetooth</span><span>Flashet på 12 sekunder</span><span>Kjører med skjermen av</span><span>Oppdateringer med ett trykk</span><span>Ingen datainnsamling</span></div></div>
+
+<section class="xv" id="innen">
+  <div class="xv-pin">
+    <div class="wrap xv-head">
+      <span class="kicker">Hva som bor i det gamle nettbrettet ditt</span>
+      <h2>Alt er allerede innebygd.</h2>
+    </div>
+    <div class="xv-stage" id="xvStage">
+      <div class="xv-scene" id="xvScene" aria-hidden="true"></div>
+      <svg class="xv-lines" id="xvLines" aria-hidden="true"></svg>
+      <span class="sticker xv-lab" data-for="display" data-side="r">Veggpanel</span>
+      <span class="sticker xv-lab" data-for="cam" data-side="l">Kamera = bevegelsessensor</span>
+      <span class="sticker xv-lab" data-for="cpu" data-side="r">Strømgjerrig CPU</span>
+      <span class="sticker xv-lab" data-for="wifi" data-side="l">Wifi innebygd</span>
+      <span class="sticker xv-lab" data-for="bt" data-side="r">Bluetooth innebygd</span>
+      <span class="sticker xv-lab" data-for="usb" data-side="l">USB-C: flash ESP-en</span>
+      <span class="sticker xv-lab" data-for="audio" data-side="r">Klar for stemmeassistent</span>
+      <span class="sticker xv-lab" data-for="battery" data-side="l">Nødstrøm innebygd</span>
+    </div>
+    <p class="xv-out" id="xvOut">Det gamle nettbrettet ditt har alt. HA-Pocket bruker det.</p>
+  </div>
+</section>
 
 <section id="zwei">
   <div class="wrap">
@@ -357,6 +379,6 @@ Klar til å flashe.</div>
     </div>
   </div>
 </footer>
-<script src="../assets/app.js?v=5a36c37c" defer></script>
+<script src="../assets/app.js?v=7b4bd1a3" defer></script>
 </body>
 </html>

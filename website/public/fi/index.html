@@ -31,7 +31,7 @@
 <link rel="alternate" hreflang="x-default" href="https://ha-pocket.de/en/">
 <link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/comic-neue-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=5a36c37c">
+<link rel="stylesheet" href="../assets/style.css?v=7b4bd1a3">
 <script>try{if(localStorage.getItem("standby")==="1")document.documentElement.classList.add("standby")}catch(e){}</script>
 
 <script>window.I18N={"locale": "fi-FI", "lines": ["Yhdistetään USB-Serial/JTAG:lla …", "Siru: ESP32-C6 (rev v0.1) ✓", "BOOT-nappia ei tarvita – nollaus USB:llä ✓", "Kirjoitetaan käynnistyslatainta …", "Kirjoitetaan Zigbee-laiteohjelmistoa (esp-coordinator) …", "Luodaan salainen avain tälle laitteelle 🔐", "Kirjoitetaan avain ESP:hen …", "Tarkistetaan tarkistussumma ✓", "Käynnistetään uudelleen …", "Valmis! Irrota nyt ✨"], "flash": "⚡ Flashaa", "flashing": "⏳ Flashataan …", "unplug": "🔌 Irrota", "again": "↺ Uudelleen", "ready": "ESP32-C6 löytyi USB-C:stä ✓\nValmis flashattavaksi.", "searching": "\nUSB irrotettu.\nEtsitään ESP:tä Bluetoothilla …", "connected": "\nYhdistetty (salattu) ✓\nZigbee2MQTT käynnissä – 0,14 s kytkentä 🚀", "charging": "latautuu", "guard": "akunsuojaus – lataus pois", "abiOk": "👍 Sopii! Laitteesi on 64-bittinen.", "abiNo": "😕 Valitettavasti – HA-Pocket vaatii arm64-v8a:n.", "hold": "▶ Pidä ”Start” pohjassa 3 sekuntia", "holding": "Pidä … {s} s", "started": "🎉 Home Assistant käynnistyy!"};</script>
@@ -111,6 +111,28 @@
 </header>
 
 <div class="marquee" aria-hidden="true"><div class="track" id="track"><span>Ei roottausta</span><span>Ei Termuxia</span><span>Ei Raspberry Pitä</span><span>Zigbee Bluetoothilla</span><span>Flashaus 12 sekunnissa</span><span>Toimii näyttö pimeänä</span><span>Päivitys yhdellä napautuksella</span><span>Ei tiedonkeruuta</span></div></div>
+
+<section class="xv" id="innen">
+  <div class="xv-pin">
+    <div class="wrap xv-head">
+      <span class="kicker">Mitä vanhassa tabletissasi on</span>
+      <h2>Kaikki on jo sisällä.</h2>
+    </div>
+    <div class="xv-stage" id="xvStage">
+      <div class="xv-scene" id="xvScene" aria-hidden="true"></div>
+      <svg class="xv-lines" id="xvLines" aria-hidden="true"></svg>
+      <span class="sticker xv-lab" data-for="display" data-side="r">Seinäpaneeli</span>
+      <span class="sticker xv-lab" data-for="cam" data-side="l">Kamera = liiketunnistin</span>
+      <span class="sticker xv-lab" data-for="cpu" data-side="r">Vähävirtainen suoritin</span>
+      <span class="sticker xv-lab" data-for="wifi" data-side="l">Wi-Fi sisäänrakennettu</span>
+      <span class="sticker xv-lab" data-for="bt" data-side="r">Bluetooth sisäänrakennettu</span>
+      <span class="sticker xv-lab" data-for="usb" data-side="l">USB-C: ESP:n flashaus</span>
+      <span class="sticker xv-lab" data-for="audio" data-side="r">Valmis puheavustajalle</span>
+      <span class="sticker xv-lab" data-for="battery" data-side="l">UPS mukana</span>
+    </div>
+    <p class="xv-out" id="xvOut">Vanhassa tabletissasi on jo kaikki. HA-Pocket käyttää sen.</p>
+  </div>
+</section>
 
 <section id="zwei">
   <div class="wrap">
@@ -354,6 +376,6 @@ Valmis flashattavaksi.</div>
     </div>
   </div>
 </footer>
-<script src="../assets/app.js?v=5a36c37c" defer></script>
+<script src="../assets/app.js?v=7b4bd1a3" defer></script>
 </body>
 </html>

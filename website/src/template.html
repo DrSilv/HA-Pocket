@@ -91,6 +91,28 @@
 
 <div class="marquee" aria-hidden="true"><div class="track" id="track">{{marquee}}</div></div>
 
+<section class="xv" id="innen">
+  <div class="xv-pin">
+    <div class="wrap xv-head">
+      <span class="kicker">{{xv_kicker}}</span>
+      <h2>{{xv_h2}}</h2>
+    </div>
+    <div class="xv-stage" id="xvStage">
+      <div class="xv-scene" id="xvScene" aria-hidden="true"></div>
+      <svg class="xv-lines" id="xvLines" aria-hidden="true"></svg>
+      <span class="sticker xv-lab" data-for="display" data-side="r">{{xv_display}}</span>
+      <span class="sticker xv-lab" data-for="cam" data-side="l">{{xv_cam}}</span>
+      <span class="sticker xv-lab" data-for="cpu" data-side="r">{{xv_cpu}}</span>
+      <span class="sticker xv-lab" data-for="wifi" data-side="l">{{xv_wifi}}</span>
+      <span class="sticker xv-lab" data-for="bt" data-side="r">{{xv_bt}}</span>
+      <span class="sticker xv-lab" data-for="usb" data-side="l">{{xv_usb}}</span>
+      <span class="sticker xv-lab" data-for="audio" data-side="r">{{xv_audio}}</span>
+      <span class="sticker xv-lab" data-for="battery" data-side="l">{{xv_battery}}</span>
+    </div>
+    <p class="xv-out" id="xvOut">{{xv_out}}</p>
+  </div>
+</section>
+
 <section id="zwei">
   <div class="wrap">
     <span class="kicker reveal">{{two_kicker}}</span>

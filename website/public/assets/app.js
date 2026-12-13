@@ -370,6 +370,103 @@ function drawCf() {
   if (bits.length) requestAnimationFrame(drawCf); else { running = false; cx.clearRect(0, 0, cf.width, cf.height); }
 }
 
+/* ---------- Explosionsansicht: Tablet zerlegt sich beim Scrollen ---------- */
+(function buildExplode() {
+  const sec = $("#innen"), stage = $("#xvStage"), scene = $("#xvScene"), lines = $("#xvLines"), out = $("#xvOut");
+  if (!sec || !stage) return;
+  const INK = "#1f2937";
+  const plate = fill => `<rect x="2" y="2" width="256" height="166" rx="20" fill="${fill}" stroke="${INK}" stroke-width="4"/>`;
+  const anc = (n, x, y) => `<circle data-part="${n}" cx="${x}" cy="${y}" r="1.5" opacity="0"/>`;
+  const pins = (x, y, w, h) => { let o = ""; for (let i = 0; i < 5; i++) { const t = 8 + i * (w - 16) / 4;
+    o += `<path d="M${x + t} ${y - 7}v7M${x + t} ${y + h}v7M${x - 7} ${y + t}h7M${x + w} ${y + t}h7" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`; } return o; };
+  const L = [
+    // Rückseite
+    plate("#64748b") + `<g fill="#cbd5e1" stroke="${INK}" stroke-width="2.5"><circle cx="24" cy="24" r="5"/><circle cx="236" cy="24" r="5"/><circle cx="24" cy="146" r="5"/><circle cx="236" cy="146" r="5"/></g>`,
+    // Akku
+    plate("#e2e8f0") + `<rect x="38" y="36" width="168" height="98" rx="14" fill="#fbbf24" stroke="${INK}" stroke-width="4"/><rect x="206" y="64" width="16" height="42" rx="5" fill="#94a3b8" stroke="${INK}" stroke-width="4"/>
+      <path d="M128 50l-26 40h22l-8 30 30-42h-22z" fill="#fff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>` + anc("battery", 62, 122),
+    // Lautsprecher + Mikrofon
+    plate("#fffdf7") + `<circle cx="74" cy="85" r="42" fill="#cbd5e1" stroke="${INK}" stroke-width="4"/><circle cx="74" cy="85" r="16" fill="${INK}"/>
+      <g fill="${INK}"><circle cx="50" cy="62" r="3"/><circle cx="98" cy="62" r="3"/><circle cx="50" cy="108" r="3"/><circle cx="98" cy="108" r="3"/><circle cx="74" cy="52" r="3"/><circle cx="74" cy="118" r="3"/></g>
+      <rect x="176" y="46" width="30" height="56" rx="15" fill="#18bcf2" stroke="${INK}" stroke-width="4"/><path d="M164 88a27 27 0 0 0 54 0M191 115v16M176 131h30" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>` + anc("audio", 44, 112),
+    // Platine
+    plate("#16a34a") + `<path d="M82 50h30v20M160 85h34v16M130 115v36M55 70v50h45" fill="none" stroke="#86efac" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>` +
+      pins(100, 55, 60, 60) + `<rect x="100" y="55" width="60" height="60" rx="7" fill="${INK}"/><rect x="113" y="68" width="34" height="34" rx="4" fill="#475569"/>` +
+      `<rect x="26" y="26" width="58" height="44" rx="7" fill="#e0f6fe" stroke="${INK}" stroke-width="3.5"/><path d="M40 46a22 22 0 0 1 30 0M46 53a13 13 0 0 1 18 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><circle cx="55" cy="60" r="3" fill="${INK}"/>` +
+      `<rect x="178" y="100" width="56" height="46" rx="7" fill="#fff" stroke="${INK}" stroke-width="3.5"/><path d="M197 113l18 19-9 9v-36l9 9-18 19" fill="none" stroke="#18bcf2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<rect x="104" y="148" width="52" height="18" rx="9" fill="#94a3b8" stroke="${INK}" stroke-width="3.5"/>` +
+      anc("cpu", 150, 70) + anc("wifi", 40, 48) + anc("bt", 222, 123) + anc("usb", 118, 158),
+    // Display mit Gesicht
+    `<rect x="2" y="2" width="256" height="166" rx="20" fill="${INK}"/><rect x="14" y="15" width="232" height="140" rx="10" fill="#fff"/>
+      <circle cx="130" cy="8.5" r="3.5" fill="#18bcf2"/>
+      <circle cx="96" cy="72" r="13" fill="${INK}"/><circle cx="164" cy="72" r="13" fill="${INK}"/><circle cx="100" cy="68" r="4" fill="#fff"/><circle cx="168" cy="68" r="4" fill="#fff"/>
+      <circle cx="68" cy="100" r="11" fill="#fca5a5" opacity=".75"/><circle cx="192" cy="100" r="11" fill="#fca5a5" opacity=".75"/>
+      <path class="m1" d="M94 100Q130 136 166 100Z" fill="${INK}"/><ellipse class="m2" cx="130" cy="112" rx="11" ry="14" fill="${INK}" style="display:none"/>` + anc("cam", 130, 8.5) + anc("display", 214, 50)
+  ];
+  const layers = L.map(inner => {
+    const d = document.createElement("div"); d.className = "xl";
+    d.innerHTML = `<div class="xl-t" style="transform:translateZ(-10px)"></div><div class="xl-t" style="transform:translateZ(-5px)"></div><svg viewBox="0 0 260 170" width="260" height="170">${inner}</svg>`;
+    scene.appendChild(d); return d;
+  });
+  const m1 = scene.querySelector(".m1"), m2 = scene.querySelector(".m2");
+  const NS = "http://www.w3.org/2000/svg";
+  const labs = $$(".xv-lab", stage).map((el, i) => {
+    const path = document.createElementNS(NS, "path"), dot = document.createElementNS(NS, "circle");
+    dot.setAttribute("r", 5); lines.append(path, dot);
+    return { el, i, path, dot, a: scene.querySelector(`[data-part="${el.dataset.for}"]`), side: el.dataset.side, rot: (i % 2 ? 2 : -2) };
+  });
+  const cl = x => Math.min(1, Math.max(0, x));
+  const ease = x => { x = cl(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+  const back = x => { x = cl(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  let queued = false;
+  function update() {
+    queued = false;
+    const r = sec.getBoundingClientRect(), total = r.height - innerHeight;
+    if (!reduce && (r.bottom < -50 || r.top > innerHeight + 50)) return;
+    const p = reduce || total <= 0 ? .6 : cl(-r.top / total);
+    const e = ease((p - .05) / .28) * (1 - ease((p - .8) / .17));
+    const sw = stage.clientWidth, sh = stage.clientHeight, small = sw < 520;
+    const sExp = Math.min(1.1, sw / (small ? 640 : 700), sh / (small ? 620 : 600)), sFront = Math.min(1.5, sw / 330, sh / 300);
+    const s = sFront + (sExp - sFront) * e;
+    const gap = small ? 150 : 108, n = layers.length;
+    scene.style.transform = `scale(${s.toFixed(3)}) rotateX(${(57 * e).toFixed(2)}deg) rotateZ(${(-6 - 28 * e).toFixed(2)}deg)`;
+    layers.forEach((l, i) => l.style.transform = `translateZ(${((i - (n - 1) / 2) * gap * e + i * .6).toFixed(2)}px)`);
+    const wow = e > .4; m1.style.display = wow ? "none" : ""; m2.style.display = wow ? "" : "none";
+    // Beschriftungen an ihre Bauteile hängen
+    const sr = stage.getBoundingClientRect(), pad = small ? 6 : 14, hide = cl((p - .775) / .04);
+    const col = { l: [], r: [] };
+    for (const b of labs) {
+      const ar = b.a.getBoundingClientRect();
+      b.cx = ar.left + ar.width / 2 - sr.left; b.cy = ar.top + ar.height / 2 - sr.top;
+      b.w = b.el.offsetWidth; b.h = b.el.offsetHeight;
+      b.v = reduce ? 1 : cl((p - (.24 + b.i * .045)) / .06) * (1 - hide);
+      b.x = b.side === "l" ? pad : sw - pad - b.w; b.y = b.cy - b.h / 2;
+      col[b.side].push(b);
+    }
+    for (const side of ["l", "r"]) {
+      const c = col[side].sort((a, b) => a.y - b.y);
+      for (let i = 1; i < c.length; i++) c[i].y = Math.max(c[i].y, c[i - 1].y + c[i - 1].h + 10);
+      let bottom = sh - 6;
+      for (let i = c.length - 1; i >= 0; i--) { c[i].y = Math.min(c[i].y, bottom - c[i].h); bottom = c[i].y - 10; }
+    }
+    for (const b of labs) {
+      const k = back(b.v);
+      b.el.style.opacity = cl(b.v * 3).toFixed(2);
+      b.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px) scale(${(.4 + .6 * k).toFixed(3)}) rotate(${b.rot}deg)`;
+      const lx = b.side === "l" ? b.x + b.w - 2 : b.x + 2, ly = b.y + b.h / 2;
+      b.path.setAttribute("d", `M${lx.toFixed(1)} ${ly.toFixed(1)}L${b.cx.toFixed(1)} ${b.cy.toFixed(1)}`);
+      b.dot.setAttribute("cx", b.cx.toFixed(1)); b.dot.setAttribute("cy", b.cy.toFixed(1));
+      b.path.style.opacity = b.dot.style.opacity = cl(b.v * 2 - .6).toFixed(2);
+    }
+    out.style.opacity = reduce ? 1 : cl((p - .9) / .06).toFixed(2);
+    out.style.transform = `translateY(${((1 - cl((p - .9) / .06)) * 14).toFixed(1)}px)`;
+  }
+  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask);
+  document.fonts && document.fonts.ready.then(ask);
+  update();
+})();
+
 /* ---------- kleines Easter Egg: Konami → alle Sticker tanzen ---------- */
 const k = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"]; let ki = 0;
 addEventListener("keydown", e => { ki = e.key === k[ki] ? ki + 1 : 0; if (ki === k.length) { ki = 0; $$(".sticker").forEach(s => s.style.animation = "jig .3s ease-in-out infinite"); confetti(innerWidth / 2, innerHeight / 2, 300); } });

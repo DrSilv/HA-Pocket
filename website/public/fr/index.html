@@ -31,7 +31,7 @@
 <link rel="alternate" hreflang="x-default" href="https://ha-pocket.de/en/">
 <link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/comic-neue-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=5a36c37c">
+<link rel="stylesheet" href="../assets/style.css?v=7b4bd1a3">
 <script>try{if(localStorage.getItem("standby")==="1")document.documentElement.classList.add("standby")}catch(e){}</script>
 
 <script>window.I18N={"locale": "fr-FR", "lines": ["Connexion via USB-Serial/JTAG …", "Puce : ESP32-C6 (rev v0.1) ✓", "Pas besoin du bouton BOOT – reset par USB ✓", "Écriture du bootloader …", "Écriture du firmware Zigbee (esp-coordinator) …", "Génération d'une clé secrète pour cet appareil 🔐", "Écriture de la clé sur l'ESP …", "Vérification de la somme de contrôle ✓", "Redémarrage …", "Terminé ! Débranche-le maintenant ✨"], "flash": "⚡ Flasher", "flashing": "⏳ Flash en cours …", "unplug": "🔌 Débrancher", "again": "↺ Encore", "ready": "ESP32-C6 détecté sur USB-C ✓\nPrêt à flasher.", "searching": "\nUSB déconnecté.\nRecherche de l'ESP en Bluetooth …", "connected": "\nConnecté (chiffré) ✓\nZigbee2MQTT actif – 0,14 s de commutation 🚀", "charging": "en charge", "guard": "protection – charge coupée", "abiOk": "👍 Parfait ! Ton appareil est en 64 bits.", "abiNo": "😕 Dommage – HA-Pocket nécessite arm64-v8a.", "hold": "▶ Maintenir « Start » 3 secondes", "holding": "Maintiens … {s} s", "started": "🎉 Home Assistant démarre !"};</script>
@@ -116,6 +116,28 @@
 </header>
 
 <div class="marquee" aria-hidden="true"><div class="track" id="track"><span>Sans root</span><span>Sans Termux</span><span>Sans Raspberry Pi</span><span>Zigbee par Bluetooth</span><span>Flashé en 12 secondes</span><span>Tourne écran éteint</span><span>Mises à jour en un geste</span><span>Aucune collecte de données</span></div></div>
+
+<section class="xv" id="innen">
+  <div class="xv-pin">
+    <div class="wrap xv-head">
+      <span class="kicker">Ce que cache ta vieille tablette</span>
+      <h2>Tout est déjà intégré.</h2>
+    </div>
+    <div class="xv-stage" id="xvStage">
+      <div class="xv-scene" id="xvScene" aria-hidden="true"></div>
+      <svg class="xv-lines" id="xvLines" aria-hidden="true"></svg>
+      <span class="sticker xv-lab" data-for="display" data-side="r">Tableau de bord mural</span>
+      <span class="sticker xv-lab" data-for="cam" data-side="l">Caméra = détecteur de mouvement</span>
+      <span class="sticker xv-lab" data-for="cpu" data-side="r">Processeur économe</span>
+      <span class="sticker xv-lab" data-for="wifi" data-side="l">Wi-Fi intégré</span>
+      <span class="sticker xv-lab" data-for="bt" data-side="r">Bluetooth intégré</span>
+      <span class="sticker xv-lab" data-for="usb" data-side="l">USB-C : flasher l'ESP</span>
+      <span class="sticker xv-lab" data-for="audio" data-side="r">Prêt pour l'assistant vocal</span>
+      <span class="sticker xv-lab" data-for="battery" data-side="l">Onduleur intégré</span>
+    </div>
+    <p class="xv-out" id="xvOut">Ta vieille tablette a déjà tout. HA-Pocket s'en sert.</p>
+  </div>
+</section>
 
 <section id="zwei">
   <div class="wrap">
@@ -359,6 +381,6 @@ Prêt à flasher.</div>
     </div>
   </div>
 </footer>
-<script src="../assets/app.js?v=5a36c37c" defer></script>
+<script src="../assets/app.js?v=7b4bd1a3" defer></script>
 </body>
 </html>

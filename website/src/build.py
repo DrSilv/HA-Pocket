@@ -7,6 +7,7 @@ from i18n_uk_fi_is import UK, FI, IS
 from i18n_sv_nb_da import SV, NB, DA
 from i18n_el_pt_cs_tr import EL, PT, CS, TR
 from i18n_house import HOUSE
+from i18n_explode import EXPLODE, KEYS as XV_KEYS
 
 SITE = os.environ.get("SITE", "https://ha-pocket.de")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public")
@@ -20,6 +21,7 @@ tpl = open(os.path.join(os.path.dirname(__file__), "template.html")).read()
 
 for code, _, d in LANGS:
     d["house_label"], d["house_hint"] = HOUSE[code]
+    d.update(zip(XV_KEYS, EXPLODE[code]))
 
 for k in DE:
     for code, _, d in LANGS:
