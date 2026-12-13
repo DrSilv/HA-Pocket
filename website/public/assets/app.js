@@ -383,27 +383,27 @@ function drawCf() {
   // [name, x, y, w, h, svg, lift (hoch), dx, dy (seitlich), spin (Grad), Rundung]
   const DEF = [
     { svg: plate("#64748b", `<g fill="${INK}"><circle cx="24" cy="24" r="4"/><circle cx="236" cy="24" r="4"/><circle cx="24" cy="146" r="4"/><circle cx="236" cy="146" r="4"/></g>`),
-      parts: [["s1", 17, 17, 14, 14, screw, -46, -26, -18, 200, 7], ["s2", 229, 17, 14, 14, screw, -46, 26, -18, -200, 7],
-              ["s3", 17, 139, 14, 14, screw, -46, -26, 18, -200, 7], ["s4", 229, 139, 14, 14, screw, -46, 26, 18, 200, 7]] },
+      parts: [["s1", 17, 17, 14, 14, screw, -46, 0, 0, 180, 7], ["s2", 229, 17, 14, 14, screw, -46, 0, 0, 180, 7],
+              ["s3", 17, 139, 14, 14, screw, -46, 0, 0, 180, 7], ["s4", 229, 139, 14, 14, screw, -46, 0, 0, 180, 7]] },
     { svg: plate("#e2e8f0", `<rect x="36" y="34" width="190" height="102" rx="14" fill="#cbd5e1" stroke="${INK}" stroke-width="2.5" stroke-dasharray="5 6"/>`),
       parts: [["battery", 38, 36, 184, 98, `<rect x="2" y="2" width="164" height="94" rx="13" fill="#fbbf24" stroke="${INK}" stroke-width="4"/><rect x="166" y="28" width="16" height="42" rx="5" fill="#94a3b8" stroke="${INK}" stroke-width="4"/>
-        <path d="M90 14l-26 40h22l-8 30 30-42h-22z" fill="#fff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`, 50, -150, 6, -7, 14]] },
+        <path d="M90 14l-26 40h22l-8 30 30-42h-22z" fill="#fff" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`, 14, -150, 0, 0, 14]] },
     { svg: plate("#fffdf7", `<circle cx="74" cy="85" r="40" fill="#e7e5e4" stroke="${INK}" stroke-width="2.5" stroke-dasharray="5 6"/><rect x="176" y="46" width="30" height="56" rx="15" fill="#e7e5e4" stroke="${INK}" stroke-width="2.5" stroke-dasharray="5 6"/>`),
       parts: [["speaker", 30, 41, 88, 88, `<circle cx="44" cy="44" r="42" fill="#cbd5e1" stroke="${INK}" stroke-width="4"/><circle cx="44" cy="44" r="16" fill="${INK}"/>
-        <g fill="${INK}"><circle cx="20" cy="21" r="3"/><circle cx="68" cy="21" r="3"/><circle cx="20" cy="67" r="3"/><circle cx="68" cy="67" r="3"/><circle cx="44" cy="11" r="3"/><circle cx="44" cy="77" r="3"/></g>`, 46, 10, 128, -160, 44],
-              ["mic", 161, 46, 60, 90, `<rect x="15" y="2" width="30" height="54" rx="15" fill="#18bcf2" stroke="${INK}" stroke-width="4"/><path d="M3 42a27 27 0 0 0 54 0M30 69v16M15 85h30" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`, 46, 178, 14, 14, 16]] },
+        <g fill="${INK}"><circle cx="20" cy="21" r="3"/><circle cx="68" cy="21" r="3"/><circle cx="20" cy="67" r="3"/><circle cx="68" cy="67" r="3"/><circle cx="44" cy="11" r="3"/><circle cx="44" cy="77" r="3"/></g>`, 14, 0, 153, -90, 44],
+              ["mic", 161, 46, 60, 90, `<rect x="15" y="2" width="30" height="54" rx="15" fill="#18bcf2" stroke="${INK}" stroke-width="4"/><path d="M3 42a27 27 0 0 0 54 0M30 69v16M15 85h30" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`, 14, 0, 148, 0, 16]] },
     { svg: plate("#16a34a", `<path d="M82 50h30v20M160 85h34v16M130 115v36M55 70v50h45" fill="none" stroke="#86efac" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
         <g fill="#15803d" stroke="${INK}" stroke-width="2" stroke-dasharray="4 5"><rect x="100" y="55" width="60" height="60" rx="7"/><rect x="26" y="26" width="58" height="44" rx="7"/><rect x="178" y="100" width="56" height="46" rx="7"/></g>`),
-      parts: [["cpu", 100, 55, 60, 60, pins(60, 60) + `<rect width="60" height="60" rx="7" fill="${INK}"/><rect x="13" y="13" width="34" height="34" rx="4" fill="#475569"/><circle cx="12" cy="48" r="3" fill="#fbbf24"/>`, 58, -128, 4, 90, 7],
-              ["wifi", 26, 26, 58, 44, `<rect x="2" y="2" width="54" height="40" rx="7" fill="#e0f6fe" stroke="${INK}" stroke-width="3.5"/><path d="M14 20a22 22 0 0 1 30 0M20 27a13 13 0 0 1 18 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><circle cx="29" cy="34" r="3" fill="${INK}"/>`, 40, -40, -96, -12, 7],
-              ["bt", 178, 100, 56, 46, `<rect x="2" y="2" width="52" height="42" rx="7" fill="#fff" stroke="${INK}" stroke-width="3.5"/><path d="M19 13l18 19-9 9V5l9 9-18 19" fill="none" stroke="#18bcf2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`, 40, 112, -4, 12, 7],
-              ["usb", 104, 148, 52, 18, `<rect x="2" y="2" width="48" height="14" rx="7" fill="#94a3b8" stroke="${INK}" stroke-width="3.5"/><rect x="14" y="7" width="24" height="4" rx="2" fill="${INK}"/>`, 6, 0, 56, 0, 9]] },
+      parts: [["cpu", 100, 55, 60, 60, pins(60, 60) + `<rect width="60" height="60" rx="7" fill="${INK}"/><rect x="13" y="13" width="34" height="34" rx="4" fill="#475569"/><circle cx="12" cy="48" r="3" fill="#fbbf24"/>`, 14, -184, 30, 90, 7],
+              ["wifi", 26, 26, 58, 44, `<rect x="2" y="2" width="54" height="40" rx="7" fill="#e0f6fe" stroke="${INK}" stroke-width="3.5"/><path d="M14 20a22 22 0 0 1 30 0M20 27a13 13 0 0 1 18 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><circle cx="29" cy="34" r="3" fill="${INK}"/>`, 14, -108, -8, 0, 7],
+              ["bt", 178, 100, 56, 46, `<rect x="2" y="2" width="52" height="42" rx="7" fill="#fff" stroke="${INK}" stroke-width="3.5"/><path d="M19 13l18 19-9 9V5l9 9-18 19" fill="none" stroke="#18bcf2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`, 14, 0, 94, 0, 7],
+              ["usb", 104, 148, 52, 18, `<rect x="2" y="2" width="48" height="14" rx="7" fill="#94a3b8" stroke="${INK}" stroke-width="3.5"/><rect x="14" y="7" width="24" height="4" rx="2" fill="${INK}"/>`, 8, 0, 46, 0, 9]] },
     { svg: `<rect x="2" y="2" width="256" height="166" rx="20" fill="${INK}"/><rect x="14" y="15" width="232" height="140" rx="10" fill="#fff"/>
         <circle cx="96" cy="72" r="13" fill="${INK}"/><circle cx="164" cy="72" r="13" fill="${INK}"/><circle cx="100" cy="68" r="4" fill="#fff"/><circle cx="168" cy="68" r="4" fill="#fff"/>
         <circle cx="68" cy="100" r="11" fill="#fca5a5" opacity=".75"/><circle cx="192" cy="100" r="11" fill="#fca5a5" opacity=".75"/>
         <path class="m1" d="M94 100Q130 136 166 100Z" fill="${INK}"/><ellipse class="m2" cx="130" cy="112" rx="11" ry="14" fill="${INK}" style="display:none"/>
         <circle data-part="display" cx="214" cy="50" r="1.5" opacity="0"/>`,
-      parts: [["cam", 123, 1, 14, 14, `<circle cx="7" cy="7" r="6.5" fill="${INK}" stroke="#fff" stroke-width="1.5"/><circle cx="7" cy="7" r="3" fill="#18bcf2"/>`, 44, 0, -34, 0, 7]] }
+      parts: [["cam", 123, 1, 14, 14, `<circle cx="7" cy="7" r="6.5" fill="${INK}" stroke="#fff" stroke-width="1.5"/><circle cx="7" cy="7" r="3" fill="#18bcf2"/>`, 44, 0, 0, 0, 7]] }
   ];
   const parts = {}, plist = [];
   const layers = DEF.map((L, li) => {
@@ -414,7 +414,8 @@ function drawCf() {
       e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
       e.innerHTML = `<div class="xp-t" style="border-radius:${rad}px"></div><svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${svg}</svg>`;
       d.appendChild(e);
-      const o = { e, lift, dx, dy, spin, li, k: plist.length, ph: plist.length * 1.7 }; parts[name] = o; plist.push(o);
+      const o = { e, lift, dx, dy, spin, li, k: plist.length, cx: x + w / 2, cy: y + h / 2 }; parts[name] = o; plist.push(o);
+      if (dx || dy) { o.g = document.createElementNS("http://www.w3.org/2000/svg", "path"); o.g.setAttribute("class", "xg"); d.querySelector("svg").appendChild(o.g); }
     });
     scene.appendChild(d); return d;
   });
@@ -444,19 +445,19 @@ function drawCf() {
     const sExp = Math.min(1.1, sw / (small ? 680 : 720), sh / (small ? 640 : 620)), sFront = Math.min(1.5, sw / 330, sh / 300);
     const s = sFront + (sExp - sFront) * e;
     const gap = small ? 150 : 112;
-    const sway = Math.sin(t * .7) * 2.2 * e;
-    scene.style.transform = `scale(${s.toFixed(3)}) rotateX(${(57 * e + Math.sin(t * .9) * 1.2 * e).toFixed(2)}deg) rotateZ(${(-6 - 22 * e - 16 * hold * e + sway).toFixed(2)}deg)`;
+        scene.style.transform = `scale(${s.toFixed(3)}) rotateX(${(57 * e).toFixed(2)}deg) rotateZ(${(-6 - 26 * e - 8 * hold * e).toFixed(2)}deg)`;
     // Schichten nacheinander (oben zuerst), mit kleinem Überschwinger und leichtem Schweben
     layers.forEach((l, i) => {
       const xi = cl((x - (n - 1 - i) * .07) / .62), ei = back(xi, 1.4) * close;
-      const bob = Math.sin(t * 1.5 + i * 1.3) * 5 * e;
-      l.style.transform = `translateZ(${((i - (n - 1) / 2) * gap * ei + i * .6 + bob).toFixed(2)}px) rotateZ(${((i % 2 ? 1 : -1) * 3.5 * ei).toFixed(2)}deg)`;
+      const bob = Math.sin(t * 1.4) * 4 * e;
+      l.style.transform = `translateZ(${((i - (n - 1) / 2) * gap * ei + i * .6 + bob).toFixed(2)}px)`;
     });
     // Einzelteile springen danach aus ihrer Schicht
+    const reach = small ? .72 : 1;
     for (const o of plist) {
-      const xp = cl((x - .5 - o.k * .028) / .34), ep = back(xp, 2.2) * close;
-      const f = Math.sin(t * 2 + o.ph) * e;
-      o.e.style.transform = `translate3d(${(o.dx * ep).toFixed(2)}px,${(o.dy * ep).toFixed(2)}px,${(o.lift * ep + (ep > .01 ? 2 + f * 4 : 0)).toFixed(2)}px) rotateZ(${(o.spin * (1 - ep) * (xp > 0 && xp < 1 ? 1 : 0) + f * 3).toFixed(2)}deg)`;
+      const xp = cl((x - .5 - o.k * .028) / .34), ep = back(xp, 1.6) * close, px = o.dx * reach * ep, py = o.dy * reach * ep;
+      o.e.style.transform = `translate3d(${px.toFixed(2)}px,${py.toFixed(2)}px,${(o.lift * ep + (ep > .01 ? 2 : 0)).toFixed(2)}px) rotateZ(${(o.spin * (1 - cl(ep))).toFixed(2)}deg)`;
+      if (o.g) { o.g.setAttribute("d", `M${o.cx} ${o.cy}L${(o.cx + px).toFixed(1)} ${(o.cy + py).toFixed(1)}`); o.g.style.opacity = cl(ep * 1.5 - .3).toFixed(2); }
     }
     const wow = e > .4; m1.style.display = wow ? "none" : ""; m2.style.display = wow ? "" : "none";
     // Beschriftungen an ihre Bauteile hängen
@@ -479,7 +480,7 @@ function drawCf() {
     for (const b of labs) {
       const k = back(b.v);
       b.el.style.opacity = cl(b.v * 3).toFixed(2);
-      b.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px) scale(${(.4 + .6 * k).toFixed(3)}) rotate(${(b.rot + Math.sin(t * 1.3 + b.i) * 1.2).toFixed(2)}deg)`;
+      b.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px) scale(${(.4 + .6 * k).toFixed(3)}) rotate(${b.rot}deg)`;
       const lx = b.side === "l" ? b.x + b.w - 2 : b.x + 2, ly = b.y + b.h / 2, op = cl(b.v * 2 - .6).toFixed(2);
       for (const a of b.as) {
         a.path.setAttribute("d", `M${lx.toFixed(1)} ${ly.toFixed(1)}L${a.cx.toFixed(1)} ${a.cy.toFixed(1)}`);

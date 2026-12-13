@@ -360,3 +360,4 @@ footer .disc{opacity:.7;font-size:.85rem}
 .xp{position:absolute;transform-style:preserve-3d;will-change:transform}
 .xp svg{position:absolute;inset:0;display:block;overflow:visible}
 .xp-t{position:absolute;inset:0;background:#1f2937;transform:translateZ(-5px)}
+.xl .xg{stroke:#1f2937;stroke-width:2.5;stroke-dasharray:3 7;stroke-linecap:round;fill:none;opacity:0}
