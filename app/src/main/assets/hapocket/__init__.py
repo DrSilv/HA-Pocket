@@ -42,7 +42,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT, Platform.ASSIST_SATELLITE,
 ]
-PANEL_VERSION = "0.18.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.19.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -644,7 +644,24 @@ async def _ws_backup_get(hass: HomeAssistant, connection: websocket_api.ActiveCo
     info = backup_info(hass)
     if info.get("available"):
         info["last_backup"] = await async_last_backup(hass)
+    info["sd"] = await _sd_diag(hass)
     connection.send_result(msg["id"], info)
+
+
+async def _sd_diag(hass: HomeAssistant) -> dict:
+    """SD-Karte: was die App sieht (app) und ob Home Assistant darauf schreiben kann (ha)."""
+    from .backup import sd_state
+
+    entry = _entry(hass)
+    data = getattr(getattr(entry, "runtime_data", None), "data", None) or {}
+    ha = await hass.async_add_executor_job(sd_state)
+    agent = False
+    try:
+        from homeassistant.components.backup import async_get_manager
+        agent = f"{DOMAIN}.sdcard" in async_get_manager(hass).backup_agents
+    except Exception:  # noqa: BLE001
+        pass
+    return {"app": data.get("sd_card"), "ha": ha, "agent": agent}
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hapocket/backup/now"})

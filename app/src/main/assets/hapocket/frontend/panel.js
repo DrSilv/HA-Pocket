@@ -129,6 +129,13 @@ const TEXT = {
     bakOk: "Backups gehen auch außer Haus – gut so.",
     bakCloud: "Cloud-Speicher", bakCloudHint: "Am einfachsten: OneDrive. Anmelden, erlauben, fertig – Home Assistant bringt alles mit. Danach unter „Backup-Einstellungen“ OneDrive bei den automatischen Backups anhaken.",
     bakOneDrive: "OneDrive einrichten", bakSettings: "Backup-Einstellungen",
+    bakSd: "SD-Karte", bakSdHint: "Backups auf eine microSD-Karte im Gerät. Die Karte muss als „tragbarer Speicher“ eingerichtet sein. Nach dem Einlegen Home Assistant einmal neu starten.",
+    bakSdApp: "Karte erkannt", bakSdHa: "Home Assistant kann schreiben", bakSdAgent: "Als Speicherort da",
+    bakSdOk: "Alles bereit. Unter „Backup-Einstellungen“ die SD-Karte bei den automatischen Backups anhaken.",
+    bakSdNoCard: "Die App findet keine SD-Karte. Ist sie als tragbarer Speicher eingerichtet (nicht als interner)?",
+    bakSdRestart: "Karte erkannt, aber noch nicht in Home Assistant eingeblendet. Home Assistant einmal neu starten.",
+    bakSdRo: "Karte eingeblendet, aber Home Assistant kann nicht darauf schreiben:",
+    yes: "ja", no: "nein",
     rem: "Fernzugriff (Tailscale)",
     remHint: "Home Assistant von unterwegs erreichen – über Tailscale, ohne Portfreigabe am Router und ohne Cloud-Abo. Du brauchst ein kostenloses Tailscale-Konto (oder einen eigenen Headscale-Server) und die Tailscale-App auf dem Handy, mit dem du von unterwegs zugreifst. Auf diesem Gerät ist keine Tailscale-App nötig.",
     remOn: "Fernzugriff einschalten", remState: "Zustand",
@@ -255,6 +262,13 @@ const TEXT = {
     bakOk: "Backups also leave the house – good.",
     bakCloud: "Cloud storage", bakCloudHint: "Easiest: OneDrive. Sign in, allow, done – Home Assistant brings everything it needs. Then tick OneDrive for automatic backups under “Backup settings”.",
     bakOneDrive: "Set up OneDrive", bakSettings: "Backup settings",
+    bakSd: "SD card", bakSdHint: "Backups to a microSD card in the device. The card must be set up as “portable storage”. Restart Home Assistant once after inserting it.",
+    bakSdApp: "Card found", bakSdHa: "Home Assistant can write", bakSdAgent: "Offered as location",
+    bakSdOk: "All set. Tick the SD card for automatic backups under “Backup settings”.",
+    bakSdNoCard: "The app finds no SD card. Is it set up as portable storage (not internal)?",
+    bakSdRestart: "Card found, but not yet mounted in Home Assistant. Restart Home Assistant once.",
+    bakSdRo: "Card mounted, but Home Assistant can't write to it:",
+    yes: "yes", no: "no",
     rem: "Remote access (Tailscale)",
     remHint: "Reach Home Assistant from anywhere – via Tailscale, without opening ports on your router and without a cloud subscription. You need a free Tailscale account (or your own Headscale server) and the Tailscale app on the phone you use when you're away. No Tailscale app is needed on this device.",
     remOn: "Switch on remote access", remState: "State",
@@ -636,6 +650,13 @@ class HaPocketPanel extends HTMLElement {
             <p class="bad" id="b-warn" hidden>${t.bakWarn}</p>
             <p class="hint" id="b-ok" hidden>${t.bakOk}</p>
             <div class="row"><span></span><button class="act" id="b-now">${t.bakNow}</button></div>
+          </section>
+          <section>
+            <h2><ha-icon icon="mdi:sd"></ha-icon>${t.bakSd}</h2><p class="hint">${t.bakSdHint}</p>
+            <div class="row first"><span>${t.bakSdApp}</span><b id="b-sd-app" style="font-weight:500">–</b></div>
+            <div class="row"><span>${t.bakSdHa}</span><b id="b-sd-ha" style="font-weight:500">–</b></div>
+            <div class="row"><span>${t.bakSdAgent}</span><b id="b-sd-agent" style="font-weight:500">–</b></div>
+            <p class="hint" id="b-sd-msg"></p>
           </section>
           <section>
             <h2><ha-icon icon="mdi:cloud-upload"></ha-icon>${t.bakCloud}</h2><p class="hint">${t.bakCloudHint}</p>
@@ -1573,6 +1594,17 @@ class HaPocketPanel extends HTMLElement {
     this._$("#b-warn").hidden = !!b.offsite;
     this._$("#b-ok").hidden = !b.offsite;
     if (b.running) { this._$("#b-now").disabled = true; this._$("#b-now").textContent = t.bakRunning; }
+    const sd = b.sd || {}, app = sd.app || {}, found = !!app.found, ha = sd.ha || "missing";
+    this._$("#b-sd-app").textContent = sd.app ? (found ? t.yes : t.no) : "–";
+    this._$("#b-sd-ha").textContent = ha === "ok" ? t.yes : t.no;
+    this._$("#b-sd-agent").textContent = sd.agent ? t.yes : t.no;
+    let m;
+    if (ha === "ok" && sd.agent) m = t.bakSdOk;
+    else if (ha.startsWith("readonly")) m = `${t.bakSdRo} ${ha.slice(10)}`;
+    else if (sd.app && !found) m = t.bakSdNoCard;
+    else if (found) m = t.bakSdRestart;
+    else m = "";
+    this._$("#b-sd-msg").textContent = m;
   }
 
   _go(path) {

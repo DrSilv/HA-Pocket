@@ -2,6 +2,7 @@
 
 **Deutsch**
 
+- **SD-Karte im Reiter „Backup“:** zeigt jetzt, ob die App eine Karte findet, ob Home Assistant darauf schreiben kann und ob sie als Speicherort angeboten wird – mit Hinweis, was fehlt. Die Schreibprüfung läuft jetzt mit einer echten Probedatei.
 - **Neu: Firmware des Zigbee-Funksticks sichtbar** (Eintrag „Funkstick-Firmware“ in Home Assistant). Ältere ESP32-C6 laufen unverändert weiter – neu flashen ist nicht nötig.
 - **Neu: Speicher schonen** (Seite „HA-Pocket“ → Übersicht): Home Assistant schreibt seine Datenbank jetzt standardmäßig alle 30 statt alle 5 Sekunden (einstellbar 5–60 s), und harmlose Android-Meldungen landen nicht mehr im Protokoll. Das verlängert die Lebensdauer des Speichers bei Geräten im Dauerbetrieb.
 - **Neu: App auf Englisch** – Knöpfe, Meldungen und Hinweise der App sind auf Geräten, die nicht auf Deutsch eingestellt sind, jetzt englisch.
@@ -30,6 +31,7 @@
 
 **English**
 
+- **SD card in the “Backup” tab:** now shows whether the app finds a card, whether Home Assistant can write to it and whether it is offered as a location – with a hint about what is missing. The write check now uses a real test file.
 - **New: Zigbee radio firmware shown** (entity “Zigbee radio firmware” in Home Assistant). Older ESP32-C6 keep working unchanged – no need to re-flash.
 - **New: save storage** (page “HA-Pocket” → Overview): Home Assistant now writes its database every 30 instead of every 5 seconds by default (adjustable 5–60 s), and harmless Android messages no longer end up in the log. This makes storage last longer on devices that run all the time.
 - **New: app in English** – buttons, messages and hints in the app are now English on devices not set to German.

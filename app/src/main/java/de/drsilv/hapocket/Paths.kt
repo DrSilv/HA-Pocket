@@ -45,6 +45,28 @@ class Paths(ctx: Context) {
         }?.let { File(it, "backups").apply { mkdirs() } }?.takeIf { it.isDirectory && it.canWrite() }
     } catch (_: Exception) { null }
 
+    /**
+     * Diagnose für die Seite „Backup“: welche Speicher Android der App zeigt und warum keine SD-Karte gewählt wird.
+     * found = Ordner, der beim nächsten Start von Home Assistant eingeblendet wird (oder null).
+     */
+    fun sdInfo(): org.json.JSONObject {
+        val out = org.json.JSONObject()
+        val vols = org.json.JSONArray()
+        try {
+            for (d in appCtx.getExternalFilesDirs(null)) {
+                if (d == null) { vols.put(org.json.JSONObject().put("state", "null")); continue }
+                val v = org.json.JSONObject().put("path", d.path)
+                try { v.put("removable", android.os.Environment.isExternalStorageRemovable(d)) } catch (e: Exception) { v.put("removable_error", e.javaClass.simpleName) }
+                try { v.put("state", android.os.Environment.getExternalStorageState(d)) } catch (e: Exception) { v.put("state", "error:" + e.javaClass.simpleName) }
+                v.put("writable", d.canWrite())
+                vols.put(v)
+            }
+        } catch (e: Exception) { out.put("error", e.toString()) }
+        out.put("volumes", vols)
+        out.put("found", sdBackupDir()?.path ?: org.json.JSONObject.NULL)
+        return out
+    }
+
     companion object {
         const val SD_MOUNT = "/media/hapocket_sd"
     }

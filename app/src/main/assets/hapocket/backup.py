@@ -33,9 +33,25 @@ CHUNK = 1024 * 1024
 DATA_LISTENERS = f"{DOMAIN}_backup_listeners"
 
 
+def sd_state() -> str:
+    """Zustand der SD-Karte im Linux: ok | missing (nicht eingeblendet) | readonly: <Fehler>.
+
+    Geprüft wird mit einer echten Probedatei – os.access() kann unter proot danebenliegen.
+    """
+    if not SD_MOUNT.is_dir():
+        return "missing"
+    probe = SD_MOUNT / ".hapocket_probe"
+    try:
+        probe.write_bytes(b"ok")
+        probe.unlink()
+    except OSError as err:
+        return f"readonly: {err}"
+    return "ok"
+
+
 def sd_available() -> bool:
     """Ist die SD-Karte eingeblendet und beschreibbar?"""
-    return SD_MOUNT.is_dir() and os.access(SD_MOUNT, os.W_OK)
+    return sd_state() == "ok"
 
 
 async def async_get_backup_agents(hass: HomeAssistant, **kwargs: Any) -> list[BackupAgent]:

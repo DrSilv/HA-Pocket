@@ -200,6 +200,7 @@ class LocalApi(
             .put("light_lux", LightSensor.rounded() ?: JSONObject.NULL)
             .put("battery_optimized", batteryOptimized())
             .put("wifi_mhz", wifiMhz() ?: JSONObject.NULL)
+            .put("sd_card", try { paths.sdInfo() } catch (e: Exception) { JSONObject().put("error", e.toString()) })
     }
 
     /** Spart Android bei HA-Pocket Akku (Dienst kann dann im Tiefschlaf beendet werden)? Für die Reparatur-Hinweise. */

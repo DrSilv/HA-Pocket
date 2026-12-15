@@ -603,3 +603,12 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - Bedienung per adb: Start/Stopp sind Halte-Knöpfe (`holdToTrigger`) → `input swipe x y x y 4500`. Pad hat PIN – Nutzer entsperrt;
   für Tests `svc power stayon true`, danach wieder `false` (Ausgangswert 0).
 
+
+## 15.12.2026 – SD-Karte als Backup-Ort: Diagnose (im Chat gebaut, ungetestet am Gerät)
+- Befund am Lenovo (0.1.151): Karte als tragbarer Speicher eingelegt, HA neu gestartet – `backup/agents/info` zeigt trotzdem nur
+  `backup.local` und `cloud.cloud`, kein `hapocket.sdcard`. Ursache unbekannt (App-Protokoll von außen nicht lesbar).
+- Neu: Status `sd_card` (`Paths.sdInfo()`: alle `getExternalFilesDirs` mit removable/state/writable, `found`), `backup.sd_state()`
+  prüft mit Probedatei statt `os.access` (ok | missing | readonly: …), WS `hapocket/backup/get` liefert `sd{app, ha, agent}`,
+  Reiter „Backup“ zeigt Abschnitt „SD-Karte“ mit Hinweis. Erweiterung 0.23.0, PANEL_VERSION 0.19.0.
+- Am Gerät prüfen: Abschnitt „SD-Karte“ lesen. App „nein“ → Android meldet die Karte nicht als removable/mounted (Werte in `sd_card.volumes`).
+  App „ja“, HA „nein“ → Einblenden per proot klappt nicht. HA „ja“, Speicherort „nein“ → Backup-Plattform der Erweiterung.
