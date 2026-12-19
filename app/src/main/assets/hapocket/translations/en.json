@@ -18,6 +18,9 @@
       },
       "app_update": {
         "name": "HA-Pocket App"
+      },
+      "z2m_update": {
+        "name": "Zigbee2MQTT"
       }
     },
     "sensor": {

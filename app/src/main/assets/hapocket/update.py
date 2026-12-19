@@ -14,10 +14,14 @@ from .entity import PocketEntity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
-    async_add_entities([
+    entities = [
         PocketCoreUpdate(entry.runtime_data, "core_update"),
         PocketAppUpdate(entry.runtime_data, "app_update"),
-    ])
+    ]
+    # Zigbee2MQTT nur, wenn Zigbee in der App eingerichtet ist
+    if (entry.runtime_data.data or {}).get("zigbee_enabled"):
+        entities.append(PocketZ2mUpdate(entry.runtime_data, "z2m_update"))
+    async_add_entities(entities)
 
 
 class PocketCoreUpdate(PocketEntity, UpdateEntity):
@@ -79,3 +83,49 @@ class PocketAppUpdate(PocketEntity, UpdateEntity):
         # Die App lädt die neue Version, prüft Prüfsumme und Signatur und öffnet den
         # Android-Installer. Bestätigen muss man am Gerät.
         await self.coordinator.async_post("/app/update")
+
+
+class PocketZ2mUpdate(PocketEntity, UpdateEntity):
+    """Zigbee2MQTT in der App. Neue Versionen kommen direkt vom Zigbee2MQTT-Projekt (npm)."""
+
+    _attr_supported_features = UpdateEntityFeature.INSTALL | UpdateEntityFeature.RELEASE_NOTES
+    _attr_title = "Zigbee2MQTT"
+
+    @property
+    def installed_version(self) -> str | None:
+        return self.data.get("z2m_installed") or None
+
+    @property
+    def latest_version(self) -> str | None:
+        return self.data.get("z2m_latest") or self.installed_version
+
+    @property
+    def in_progress(self) -> bool:
+        return bool(self.data.get("z2m_update_running"))
+
+    @property
+    def release_url(self) -> str | None:
+        v = self.latest_version
+        return f"https://github.com/Koenkk/zigbee2mqtt/releases/tag/{v}" if v else None
+
+    @property
+    def release_summary(self) -> str | None:
+        return self.data.get("z2m_update_error") or self.data.get("z2m_note") or None
+
+    async def async_release_notes(self) -> str | None:
+        return (
+            "Vor dem Update macht HA-Pocket ein Backup und sichert die Zigbee2MQTT-Daten. "
+            "Startet die neue Version nicht, läuft automatisch wieder die alte. "
+            "Das Zigbee-Netz und der Funkstick bleiben unverändert – nichts muss neu angelernt werden.\n\n"
+            "Before the update HA-Pocket makes a backup and saves the Zigbee2MQTT data. "
+            "If the new version does not start, the old one runs again automatically. "
+            "The Zigbee network and the radio stay as they are – nothing needs to be paired again."
+        )
+
+    async def async_install(self, version: str | None, backup: bool, **kwargs: Any) -> None:
+        from .health import async_backup_now
+        try:
+            await async_backup_now(self.hass, f"HA-Pocket vor Zigbee2MQTT {self.latest_version or ''}".strip())
+        except Exception as err:  # noqa: BLE001
+            raise HomeAssistantError(f"Backup vor dem Update fehlgeschlagen, Update abgebrochen: {err}") from err
+        await self.coordinator.async_post("/z2m/update")

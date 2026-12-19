@@ -127,6 +127,15 @@ dasselbe bequem auf der HA-Pocket-Seite (Reiter „Backup“) samt Warnung ohne 
     für installierbare Apps an). Bringt nicht: Play Store (Nachladen von Programmcode bleibt verboten). Erst ein
     Versuch am Gerät: Startet Python/HA, Mosquitto, Zigbee2MQTT (Node), ESPHome-Werkzeuge?
 
+37. 🟢 **[P1 – im Chat gebaut 20.12., am Gerät ungetestet; aus Issue #3]** Zigbee2MQTT-Updates direkt vom Projekt (npm) statt
+    nur Alpine-Stand: eigener Update-Eintrag, Backup + Datensicherung vorher, automatisch zurück, wenn die neue Version
+    nicht startet. Zuerst am Redmi Pad testen, erst danach im Leffi.
+
+### Nicht unterstützt
+
+Chromebooks (meist Intel/AMD; App lässt sich installieren, HA startet nicht). Entscheidung des Nutzers 20.12.2026: kein Bedarf,
+kein Testgerät → nur Hinweis in der Anleitung.
+
 ### Nicht machbar ohne Root
 
 Supervisor und Docker-Add-ons · Dienste auf Ports unter 1024 (AdGuard/Pi-hole als DNS, Samba,

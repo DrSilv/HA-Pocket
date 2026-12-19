@@ -73,6 +73,7 @@ class HaService : Service() {
             onUpdate = { requestUpdate() },
             onRestartZigbee = { zigbee?.restartZ2m() },
             updateRunning = { updating },
+            zigbee = { zigbee },
         ).also { it.start() }
         // Weckwort (standardmäßig aus): Bildschirm wecken, kurz piepen und – wenn Home Assistant mithört –
         // die Frage aufnehmen (Voice). Sonst nur die Animation.

@@ -23,6 +23,7 @@ import java.security.SecureRandom
  *   GET  /status        Zustand als JSON
  *   POST /update        Home Assistant auf die neueste Version bringen
  *   POST /zigbee/restart
+ *   POST /z2m/update    Zigbee2MQTT auf die neueste Version bringen (siehe [Z2mUpdate])
  */
 class LocalApi(
     private val ctx: Context,
@@ -30,6 +31,8 @@ class LocalApi(
     private val onUpdate: () -> Unit,
     private val onRestartZigbee: () -> Unit,
     private val updateRunning: () -> Boolean,
+    /** Zigbee-Teil, falls eingeschaltet und gestartet (für das Zigbee2MQTT-Update). */
+    private val zigbee: () -> Zigbee? = { null },
 ) {
     companion object {
         const val PORT = 8765
@@ -119,6 +122,8 @@ class LocalApi(
         } catch (e: Exception) {
             AppLog.i("Update-Prüfung nicht möglich (${e.message})")
         }
+        // Zigbee2MQTT (nur wenn Zigbee eingeschaltet ist)
+        Z2mUpdate.check(paths)
         // App selbst: neue Version → Benachrichtigung „Update bereit“
         val known = AppUpdater.latestCode
         if (AppUpdater.check(ctx) && AppUpdater.latestCode != known) AppUpdater.notifyAvailable(ctx)
@@ -158,6 +163,12 @@ class LocalApi(
             .put("charging", plugged)
             .put("zigbee_enabled", Zigbee.enabled(paths))
             .put("zigbee_bluetooth", EspBridge.bleMac(ctx) != null)
+            .put("z2m_installed", Z2mUpdate.installed(paths) ?: JSONObject.NULL)
+            .put("z2m_latest", Z2mUpdate.latest ?: Z2mUpdate.installed(paths) ?: JSONObject.NULL)
+            .put("z2m_source", Z2mUpdate.source(paths))
+            .put("z2m_update_running", Z2mUpdate.busy)
+            .put("z2m_update_error", Z2mUpdate.lastError ?: JSONObject.NULL)
+            .put("z2m_note", Z2mUpdate.note ?: JSONObject.NULL)
             .put("esp_connected", BleLink.connected)
             .put("esp_fw_rev", BleLink.fwRev)
             .put("esp_fw_version", BleLink.fwVersion ?: JSONObject.NULL)
@@ -264,6 +275,7 @@ class LocalApi(
         if (auth != "Bearer $token") { reply(401, JSONObject().put("error", "unauthorized")); return }
         when {
             method == "GET" && path == "/status" -> reply(200, status())
+            method == "POST" && path == "/update" && Z2mUpdate.busy -> reply(409, JSONObject().put("error", "z2m_update_running"))
             method == "POST" && path == "/update" -> {
                 AppLog.i("Erweiterung: Update von Home Assistant angefordert")
                 reply(200, JSONObject().put("ok", true))
@@ -314,6 +326,19 @@ class LocalApi(
             }
             method == "POST" && path == "/timer/cancel" -> {
                 Clock.cancelTimer(java.net.URLDecoder.decode(query["id"] ?: "", "UTF-8")); reply(200, JSONObject().put("ok", true))
+            }
+            method == "POST" && path == "/z2m/update" -> {
+                val z = zigbee()
+                when {
+                    z == null || !Zigbee.enabled(paths) -> reply(409, JSONObject().put("error", "zigbee_off"))
+                    updateRunning() -> reply(409, JSONObject().put("error", "ha_update_running"))
+                    Z2mUpdate.busy -> reply(409, JSONObject().put("error", "busy"))
+                    else -> {
+                        AppLog.i("Erweiterung: Update von Zigbee2MQTT angefordert")
+                        reply(200, JSONObject().put("ok", true))
+                        Thread({ Z2mUpdate.install(paths, z) }, "z2m-update").start()
+                    }
+                }
             }
             method == "POST" && path == "/zigbee/restart" -> {
                 AppLog.i("Erweiterung: Neustart von Zigbee2MQTT angefordert")

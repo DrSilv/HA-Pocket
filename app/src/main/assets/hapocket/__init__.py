@@ -42,7 +42,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT, Platform.ASSIST_SATELLITE,
 ]
-PANEL_VERSION = "0.19.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.20.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -110,6 +110,10 @@ class PocketCoordinator(DataUpdateCoordinator[dict]):
         try:
             await self._request("POST", path)
         except aiohttp.ClientResponseError as err:
+            if err.status == 409 and path.startswith("/z2m/"):
+                raise HomeAssistantError(
+                    "Zigbee2MQTT-Update gerade nicht möglich: läuft schon, Home Assistant wird aktualisiert oder Zigbee ist aus."
+                ) from err
             if err.status == 409 and path.startswith("/app/"):
                 raise HomeAssistantError(
                     "App-Update nicht möglich: Update-Server nicht erreichbar oder keine neue Version."

@@ -15,9 +15,15 @@ Von der Installation bis zum ersten Zigbee-Gerät. Plane für alles zusammen etw
 
 ## Was du brauchst
 
-- Handy oder Tablet mit **Android 8 oder neuer**, 64-Bit, ab **3 GB Arbeitsspeicher**
+- Handy oder Tablet mit **Android 8 oder neuer**, 64-Bit-**ARM**-Prozessor (das haben fast alle
+  Handys und Tablets), ab **3 GB Arbeitsspeicher**
 - etwa **3 GB freien Speicher** und WLAN
 - für Zigbee: ein **ESP32-C6-Board mit USB-C**, ein passendes Kabel und ein USB-Netzteil
+
+**Chromebooks werden nicht unterstützt.** Die meisten Chromebooks haben einen Intel- oder
+AMD-Prozessor. Die App lässt sich dort zwar installieren, Home Assistant startet aber nicht. Wer ein
+Chromebook nutzen will, kann Home Assistant dort in der eingebauten Linux-Umgebung betreiben
+(„Home Assistant Container“).
 
 ## 1. Installieren
 
@@ -227,8 +233,12 @@ schneller. Mit dem Weckwort lässt sich eine laufende Antwort unterbrechen, Anti
 
 - **Home Assistant:** Beim Gerät „HA-Pocket“ gibt es den Update-Eintrag **„Home Assistant“**.
   „Installieren“ antippen – die App lädt die neue Version und startet neu. Das dauert einige
-  Minuten; Einstellungen, Geräte und Verlauf bleiben erhalten. Zigbee2MQTT und Mosquitto werden
-  dabei mit aktualisiert.
+  Minuten; Einstellungen, Geräte und Verlauf bleiben erhalten. Mosquitto wird dabei mit aktualisiert.
+- **Zigbee2MQTT:** eigener Update-Eintrag **„Zigbee2MQTT“**, sobald Zigbee eingerichtet ist.
+  Die neue Version kommt direkt vom Zigbee2MQTT-Projekt – damit kennt Zigbee2MQTT auch die neuesten
+  Geräte. Vorher macht HA-Pocket ein Backup und sichert die Zigbee2MQTT-Daten. Startet die neue Version
+  nicht, läuft automatisch wieder die alte. Das Zigbee-Netz und der ESP32-C6 bleiben unverändert,
+  nichts muss neu angelernt werden. Das Update dauert je nach Gerät einige Minuten.
 - **HA-Pocket selbst:** Die App meldet eine neue Version beim Öffnen und als Update-Eintrag
   **„HA-Pocket App“** in Home Assistant. Android verlangt zum Installieren immer einen Tipp am Gerät.
 - **Erweiterungen aus dem Marketplace** aktualisierst du wie gewohnt in Home Assistant.

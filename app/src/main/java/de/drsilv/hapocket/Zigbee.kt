@@ -125,12 +125,15 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
         }
     }
 
-    private val proot = Proot(paths)
+    // /opt/z2m: Zigbee2MQTT von npm (siehe [Z2mUpdate]), außerhalb des Linux, übersteht HA-Updates
+    private val proot = Proot(paths, extraBinds = listOf(Z2mUpdate.dir(paths) to Z2mUpdate.MOUNT))
     private val procs = CopyOnWriteArrayList<Process>()
     private var bridge: EspBridge? = null
     private var lanWatch: Thread? = null
     @Volatile private var stopping = false
     @Volatile private var skipPause = false
+    /** Solange true, startet die Schleife Zigbee2MQTT nicht neu (Umschalten der Version). */
+    @Volatile private var hold = false
     @Volatile var running = false
         private set
 
@@ -185,8 +188,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                         "ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_NAMESPACED_LEVELS={\"z2m:mqtt\":\"warning\"}",
                         "Z2M_ONBOARD_NO_SERVER=1",
                         "Z2M_ONBOARD_NO_FAILURE_PAGE=1",
-                        "zigbee2mqtt",
-                    ) },
+                    ) + Z2mUpdate.command(paths) },
                 )
             } catch (e: InterruptedException) {
             } catch (e: Throwable) {
@@ -204,6 +206,21 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
         AppLog.i("Zigbee: starte Zigbee2MQTT neu")
         skipPause = true
         Thread({ Procs.stop(isZ2m) }, "z2m-restart").start()
+    }
+
+    /**
+     * Zigbee2MQTT anhalten, [whileStopped] ausführen (z. B. Version umschalten, Daten sichern) und
+     * danach wieder starten. Läuft im aufrufenden Thread. Ist Zigbee aus, wird nur [whileStopped] ausgeführt.
+     */
+    fun restartZ2m(whileStopped: () -> Unit) {
+        hold = true
+        try {
+            Procs.stop(isZ2m)
+            whileStopped()
+        } finally {
+            skipPause = true
+            hold = false
+        }
     }
 
     fun stop() {
@@ -266,6 +283,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
             if (failed) {
                 try { afterFailure() } catch (e: Exception) { AppLog.e("Zigbee: Vorbereitung für $name fehlgeschlagen", e) }
             }
+            while (hold && !stopping) Thread.sleep(200)
             if (stopping) break
             AppLog.i("Zigbee: starte $name")
             val started = System.currentTimeMillis()
@@ -294,7 +312,12 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
         val p = pb.start()
         procs.add(p)
         try {
-            p.inputStream.bufferedReader().useLines { lines -> for (l in lines) AppLog.raw("[$name] $l") }
+            p.inputStream.bufferedReader().useLines { lines ->
+                for (l in lines) {
+                    AppLog.raw("[$name] $l")
+                    if (name == "Zigbee2MQTT" && "Zigbee2MQTT started" in l) Z2mUpdate.startedAt = System.currentTimeMillis()
+                }
+            }
             return p.waitFor()
         } finally { procs.remove(p) }
     }

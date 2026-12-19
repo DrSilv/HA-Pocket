@@ -419,6 +419,7 @@ class HaPocketPanel extends HTMLElement {
             <h2><ha-icon icon="mdi:update"></ha-icon>${t.updates}</h2>
             <div class="upd"><div class="grow"><b>Home Assistant</b><small id="u-core"></small></div><button class="act" id="u-core-b" hidden>${t.install}</button></div>
             <div class="upd"><div class="grow"><b>HA-Pocket App</b><small id="u-app"></small></div><button class="act" id="u-app-b" hidden>${t.install}</button></div>
+            <div class="upd" id="u-z2m-row" hidden><div class="grow"><b>Zigbee2MQTT</b><small id="u-z2m"></small></div><button class="act" id="u-z2m-b" hidden>${t.install}</button></div>
             <div class="upd"><div class="grow"><small>${t.appNote}</small></div><button class="act ghost" id="check">${t.check}</button></div>
           </section>
           <section>
@@ -707,6 +708,7 @@ class HaPocketPanel extends HTMLElement {
     this._$("#restart").addEventListener("click", () => this._call("button", "press", "restart_zigbee", {}, t.sent));
     this._$("#u-core-b").addEventListener("click", () => this._call("update", "install", "core_update", {}, t.sent));
     this._$("#u-app-b").addEventListener("click", () => this._call("update", "install", "app_update", {}, t.sent));
+    this._$("#u-z2m-b").addEventListener("click", () => this._call("update", "install", "z2m_update", {}, t.sent));
     this._$("#m-lan").addEventListener("change", (e) => this._mqttCall({ type: "hapocket/mqtt/set", lan: e.target.checked }));
     this._$("#e-on").addEventListener("change", (e) => this._espCall({ type: "hapocket/esphome/set", on: e.target.checked }));
     this._all('input[name="wrc"]').forEach((r) => r.addEventListener("change", () => this._wearCall({ type: "hapocket/wear/set", commit: Number(r.value) })));
@@ -982,8 +984,8 @@ class HaPocketPanel extends HTMLElement {
     const alive = !!this._state("standby_auto") && this._state("standby_auto").state !== "unavailable";
 
     // Kopf
-    const core = this._state("core_update"), app = this._state("app_update");
-    const updates = [core, app].filter((u) => u?.state === "on").length;
+    const core = this._state("core_update"), app = this._state("app_update"), z2m = this._state("z2m_update");
+    const updates = [core, app, z2m].filter((u) => u?.state === "on").length;
     const pill = this._$("#pill");
     pill.textContent = !alive ? t.off : updates ? t.upd : t.ok;
     pill.className = "pill" + (!alive ? " bad" : updates ? " warn" : "");
@@ -1018,6 +1020,12 @@ class HaPocketPanel extends HTMLElement {
       b.hidden = !has; b.disabled = busy; b.textContent = busy ? t.running : t.install;
     };
     upd(core, "#u-core", "#u-core-b"); upd(app, "#u-app", "#u-app-b");
+    this._$("#u-z2m-row").hidden = !z2m;
+    if (z2m) {
+      upd(z2m, "#u-z2m", "#u-z2m-b");
+      const note = z2m.attributes?.release_summary;
+      if (note) this._$("#u-z2m").textContent += ` · ${note}`;
+    }
 
     // Display
     set("#auto", (el) => (el.checked = on("standby_auto")));

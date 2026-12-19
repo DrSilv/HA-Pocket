@@ -612,3 +612,20 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
   Reiter „Backup“ zeigt Abschnitt „SD-Karte“ mit Hinweis. Erweiterung 0.23.0, PANEL_VERSION 0.19.0.
 - Am Gerät prüfen: Abschnitt „SD-Karte“ lesen. App „nein“ → Android meldet die Karte nicht als removable/mounted (Werte in `sd_card.volumes`).
   App „ja“, HA „nein“ → Einblenden per proot klappt nicht. HA „ja“, Speicherort „nein“ → Backup-Plattform der Erweiterung.
+
+## 20.12.2026 – Zigbee2MQTT-Updates von npm (im Chat gebaut, ungetestet am Gerät)
+- Anlass Issue #3: Alpine 3.24 hat Z2M 2.11.0, aktuell ist 2.14.x – neue Geräte fehlen.
+- `Z2mUpdate.kt`: Versionen in `files/z2m/<version>` (im Linux `/opt/z2m`, Bind in `Zigbee.proot`), gewählt über
+  `files/z2m/current`; ohne Datei läuft weiter das Alpine-Paket (bestehende Geräte ändern sich erst nach „Installieren“).
+  Prüfung `registry.npmjs.org/zigbee2mqtt/latest` alle 6 h (mit HA-Prüfung), nur gleiche Hauptversion und passende
+  Node-Version (`engines`, `Semver.satisfies`).
+- Installation: `apk add npm` (falls fehlt), `npm install --prefix /opt/z2m/<v>.tmp --omit=dev --ignore-scripts --engine-strict`
+  – nichts wird gebaut, `@serialport/bindings-cpp` bringt `linux-arm64 …armv8.musl.node` mit (lokal geprüft, Z2M 2.14.4
+  lädt bis zum ZBOSS-Adapter). Probe: Bindings per `node -e` laden. Dann `Zigbee.restartZ2m { … }`: Z2M angehalten,
+  `/config/zigbee2mqtt` (ohne log/) nach `files/z2m/daten-vor-<v>` kopiert, `current` umgestellt. Kommt binnen 300 s kein
+  „Zigbee2MQTT started“ (Mitlesen in `Zigbee.run`), zurück zur vorigen Version samt Daten. Behalten: aktuelle + vorige.
+- LocalApi `POST /z2m/update`, Status `z2m_installed|latest|source|update_running|update_error|note`. Erweiterung 0.24.0:
+  Update-Eintrag `z2m_update` (nur wenn Zigbee an), Backup vorher; Zeile in der Übersicht (PANEL_VERSION 0.20.0).
+- Nach einem HA-Core-Update bleibt `/opt/z2m` und die gewählte Version, Node kommt aus dem neuen Alpine.
+- **Am Gerät prüfen (zuerst Redmi Pad, NICHT Lenovo):** Eintrag erscheint, Update läuft durch (Dauer, Speicher), Z2M startet
+  mit ZBOSS über BLE, Geräte bleiben, Rückfall (z. B. `current` auf kaputte Version) funktioniert, HA-Update danach.

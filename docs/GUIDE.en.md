@@ -11,9 +11,14 @@ The app's buttons are currently labelled in German; this guide uses the German l
 
 ## What you need
 
-- A phone or tablet with **Android 8 or newer**, 64-bit, **3 GB RAM** or more
+- A phone or tablet with **Android 8 or newer**, a 64-bit **ARM** processor (almost all phones and
+  tablets have one), **3 GB RAM** or more
 - About **3 GB of free storage** and Wi-Fi
 - For Zigbee: an **ESP32-C6 board with USB-C**, a matching cable and a USB charger
+
+**Chromebooks are not supported.** Most Chromebooks have an Intel or AMD processor. The app can be
+installed there, but Home Assistant won't start. On a Chromebook you can run Home Assistant in the
+built-in Linux environment instead (“Home Assistant Container”).
 
 ## 1. Install
 
@@ -212,7 +217,12 @@ is faster. Saying the wake word interrupts an answer, a tap cancels it.
 
 - **Home Assistant:** the device “HA-Pocket” has the update entry **“Home Assistant”**. Tap
   “Install” – the app downloads the new version and restarts. It takes a few minutes; settings,
-  devices and history are kept. Zigbee2MQTT and Mosquitto are updated along with it.
+  devices and history are kept. Mosquitto is updated along with it.
+- **Zigbee2MQTT:** its own update entry **“Zigbee2MQTT”** once Zigbee is set up. The
+  new version comes straight from the Zigbee2MQTT project, so it knows the newest devices. Before
+  updating, HA-Pocket makes a backup and saves the Zigbee2MQTT data. If the new version does not
+  start, the old one runs again automatically. The Zigbee network and the ESP32-C6 stay as they are –
+  nothing needs to be paired again. The update takes a few minutes depending on the device.
 - **HA-Pocket itself:** the app announces a new version when you open it, and as the update entry
   **“HA-Pocket App”** in Home Assistant. Android always requires one tap on the device to install.
 - **Marketplace extensions** are updated in Home Assistant as usual.
