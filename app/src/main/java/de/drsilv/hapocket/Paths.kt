@@ -23,6 +23,9 @@ class Paths(ctx: Context) {
     val envFile = File(files, "image-env.txt")
     val installedMarker = File(files, "installed.txt")
 
+    /** Lief Home Assistant auf diesem Gerät schon einmal? (gilt auch, wenn ein Update das Linux gerade ersetzt) */
+    fun wasSetUp(): Boolean = File(config, ".HA_VERSION").exists()
+
     // ESPHome Builder: eigenes kleines Linux (offizielles ESPHome-Image, Debian), getrennt von Home Assistant.
     // Die Geräte-Dateien (*.yaml) liegen in /config/esphome und kommen so mit ins HA-Backup; Werkzeuge und
     // Bau-Ergebnisse (mehrere hundert MB) liegen außerhalb von /config, damit die Backups klein bleiben.

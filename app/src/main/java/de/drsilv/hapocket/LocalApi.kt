@@ -147,6 +147,7 @@ class LocalApi(
             .put("ha_installed", installed)
             .put("ha_latest", latestVersion ?: installed)
             .put("update_running", updateRunning())
+            .put("update_error", HaService.updateError ?: JSONObject.NULL)
             .put("app_installed", AppUpdater.installedName(ctx))
             .put("app_latest", if (AppUpdater.latestCode > 0) AppUpdater.latestName else AppUpdater.installedName(ctx))
             .put("app_update_running", AppUpdater.busy)

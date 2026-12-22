@@ -2,6 +2,10 @@
 
 **Deutsch**
 
+- **Sicherere Updates von Home Assistant:** Die neue Version wird jetzt im Hintergrund geladen, Home Assistant läuft solange weiter. Bricht der Download ab, passiert nichts. Startet die neue Version nicht, läuft automatisch wieder die alte. (Braucht etwa 3 GB freien Speicher, sonst wird wie bisher direkt ersetzt.)
+- Behoben: Fehlte nach einem Update kurz das Internet, blieb Zigbee aus. Die Installation wird jetzt so lange wiederholt, bis sie klappt.
+- Behoben: Stürzte die Anzeige ab oder war der Arbeitsspeicher knapp, wurde Home Assistant mit beendet. Jetzt lädt nur die Anzeige neu.
+- Behoben: Startete der ESP32-C6 von selbst neu (z. B. kurzer Stromausfall), blieb Zigbee stehen. Die App erkennt das jetzt und startet Zigbee2MQTT neu. Neu flashen ist nicht nötig.
 - **Neu: Zigbee2MQTT-Updates** – eigener Update-Eintrag „Zigbee2MQTT“ in Home Assistant. Die neue Version kommt direkt vom Zigbee2MQTT-Projekt und kennt damit die neuesten Geräte. Vorher Backup und Sicherung der Zigbee2MQTT-Daten; startet die neue Version nicht, läuft automatisch wieder die alte. ESP32-C6 und Zigbee-Netz bleiben unverändert.
 - Hinweis: Chromebooks werden nicht unterstützt (meist Intel/AMD-Prozessor).
 - **SD-Karte im Reiter „Backup“:** zeigt jetzt, ob die App eine Karte findet, ob Home Assistant darauf schreiben kann und ob sie als Speicherort angeboten wird – mit Hinweis, was fehlt. Die Schreibprüfung läuft jetzt mit einer echten Probedatei.
@@ -33,6 +37,10 @@
 
 **English**
 
+- **Safer Home Assistant updates:** the new version is now downloaded in the background while Home Assistant keeps running. If the download is interrupted, nothing changes. If the new version does not start, the old one runs again automatically. (Needs about 3 GB of free storage, otherwise it is replaced directly as before.)
+- Fixed: if the internet was briefly gone after an update, Zigbee stayed off. The installation is now repeated until it works.
+- Fixed: when the display crashed or memory ran low, Home Assistant was closed too. Now only the display reloads.
+- Fixed: when the ESP32-C6 restarted on its own (e.g. a short power cut), Zigbee stood still. The app now notices and restarts Zigbee2MQTT. No need to re-flash.
 - **New: Zigbee2MQTT updates** – its own update entry “Zigbee2MQTT” in Home Assistant. The new version comes straight from the Zigbee2MQTT project, so it knows the newest devices. Backup and a copy of the Zigbee2MQTT data first; if the new version does not start, the old one runs again automatically. The ESP32-C6 and the Zigbee network stay as they are.
 - Note: Chromebooks are not supported (mostly Intel/AMD processors).
 - **SD card in the “Backup” tab:** now shows whether the app finds a card, whether Home Assistant can write to it and whether it is offered as a location – with a hint about what is missing. The write check now uses a real test file.

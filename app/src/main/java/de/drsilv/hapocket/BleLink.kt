@@ -29,6 +29,8 @@ class BleLink(
     private val ctx: Context,
     private val mac: String,
     private val key: ByteArray,
+    /** Nach jeder Anmeldung: Laufzeit des ESP in Sekunden. Sehr alte Firmware schickt sie nicht – dann kein Aufruf. */
+    private val onUptime: (Long) -> Unit = {},
     private val onData: (ByteArray) -> Unit,
 ) {
     companion object {
@@ -72,6 +74,7 @@ class BleLink(
     // Sitzung
     @Volatile private var session: LinkCrypto.Session? = null
     private var helloTimeout: Runnable? = null
+    @Volatile private var espUptime: Long? = null   // aus der Begrüßung, gilt erst nach der Anmeldung
 
     fun start() = connect()
 
@@ -211,6 +214,7 @@ class BleLink(
         val boots = u32(17)
         val reason = p[21].toInt() and 0xFF
         val up = u32(22)
+        espUptime = up
         val why = when (reason) {
             1 -> "Strom an"; 3 -> "Neustart per Software"; 4 -> "ABSTURZ (Panic)"
             5 -> "Wachhund (Interrupt)"; 6 -> "Wachhund (Task)"; 7 -> "Wachhund"
@@ -234,6 +238,7 @@ class BleLink(
         rCount++
         when (p[0].toInt() and 0xFF) {
             T_HELLO -> if (p.size >= 17 && !ready) {
+                espUptime = null
                 if (p.size >= 26) logEspInfo(p)
                 onHello(p.copyOfRange(1, 17))
             }
@@ -247,6 +252,7 @@ class BleLink(
                 main.removeCallbacks(statsTick)
                 main.postDelayed(statsTick, 30_000)
                 askVersion()
+                espUptime?.let(onUptime)
             }
             LinkCrypto.T_CTRL -> if (p.size == 1) resetAck.release()
             0x06 -> logStats(p)

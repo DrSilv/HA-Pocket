@@ -41,8 +41,12 @@ class PocketCoreUpdate(PocketEntity, UpdateEntity):
     def in_progress(self) -> bool:
         return bool(self.data.get("update_running"))
 
+    @property
+    def release_summary(self) -> str | None:
+        return self.data.get("update_error") or None
+
     async def async_install(self, version: str | None, backup: bool, **kwargs: Any) -> None:
-        # Die App beendet Home Assistant, tauscht das Programm aus und startet es neu.
+        # Die App lädt die neue Version im Hintergrund, beendet dann Home Assistant, schaltet um und startet neu.
         # Einstellungen (/config) bleiben erhalten. Vorher immer ein Backup (Speicherorte wie bei den
         # automatischen Backups); klappt das nicht, wird nicht aktualisiert.
         from .health import async_backup_now

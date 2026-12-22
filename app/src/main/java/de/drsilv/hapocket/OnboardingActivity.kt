@@ -43,7 +43,13 @@ class OnboardingActivity : Activity() {
             setBackgroundColor(Color.rgb(0x18, 0xbc, 0xf2))
             settings.javaScriptEnabled = true
             settings.allowFileAccess = true
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                // Anzeige-Prozess beendet: nur die Hilfe schließen, nicht die ganze App samt Home Assistant
+                override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean {
+                    finish()
+                    return true
+                }
+            }
             addJavascriptInterface(Bridge(), "Pocket")
             loadUrl("file:///android_asset/onboarding/index.html")
         }
