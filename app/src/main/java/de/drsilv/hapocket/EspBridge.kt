@@ -89,7 +89,12 @@ class UsbCdc private constructor(
  * Zigbee2MQTT im Linux kann nicht direkt auf den USB-Anschluss zugreifen (Android erlaubt das nur
  * Apps), spricht aber problemlos mit einem TCP-Port. Später kann hier Bluetooth statt USB dahinter.
  */
-class EspBridge(private val ctx: Context, private val onUsbLost: () -> Unit = {}) {
+class EspBridge(
+    private val ctx: Context,
+    /** Bluetooth: nach jeder Verbindung mit der Laufzeit des ESP in Sekunden. */
+    private val onEspUptime: (Long) -> Unit = {},
+    private val onUsbLost: () -> Unit = {},
+) {
 
     companion object {
         const val PORT = 6638
@@ -205,7 +210,7 @@ class EspBridge(private val ctx: Context, private val onUsbLost: () -> Unit = {}
         c.tcpNoDelay = true
         val out = c.getOutputStream()
         val inp = c.getInputStream()
-        val link = BleLink(ctx, mac, loadOrCreateKey(ctx)) { data ->
+        val link = BleLink(ctx, mac, loadOrCreateKey(ctx), onEspUptime) { data ->
             try { synchronized(out) { out.write(data); out.flush() } } catch (_: Exception) {}
         }
         link.start()

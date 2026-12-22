@@ -8,7 +8,8 @@ import android.content.Intent
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val wanted = intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
-        if (wanted && Paths(ctx).installedMarker.exists()) {
+        // Auch ohne Markierung starten, wenn ein Update abgebrochen ist – der Dienst bringt es dann zu Ende
+        if (wanted && Paths(ctx).let { it.installedMarker.exists() || it.wasSetUp() }) {
             HaService.start(ctx)
         }
     }

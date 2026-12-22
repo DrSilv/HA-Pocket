@@ -30,6 +30,8 @@ class ImageInstaller(
     private val envFile: File = paths.envFile,
     private val marker: File = paths.installedMarker,
     private val label: String = "Home Assistant",
+    /** Im Hintergrund laden (Home Assistant läuft weiter): Fortschritt nur ins Protokoll, nicht in den Status. */
+    private val quiet: Boolean = false,
 ) {
 
     companion object {
@@ -42,6 +44,17 @@ class ImageInstaller(
         fun forEsphome(p: Paths) = ImageInstaller(
             p, ESPHOME_REPO, p.esphomeRootfs, p.esphomeState, p.esphomeEnv, p.esphomeInstalled, "ESPHome",
         )
+
+        /** Neue Home-Assistant-Version neben die laufende laden, siehe [SystemSwap]. */
+        fun forUpdate(p: Paths, s: SystemSwap) = ImageInstaller(
+            p, REPO, s.newRootfs, s.newState, s.newEnv, s.newMarker, quiet = true,
+        )
+
+        /** Ist der Speicher voll? (steckt oft in einer Ursache weiter innen) */
+        fun isDiskFull(e: Throwable): Boolean = generateSequence(e) { it.cause }.any {
+            (it as? android.system.ErrnoException)?.errno == android.system.OsConstants.ENOSPC ||
+                it.message.orEmpty().let { m -> "ENOSPC" in m || "No space left" in m }
+        }
         private const val ACCEPT_INDEX = "application/vnd.oci.image.index.v1+json, " +
             "application/vnd.docker.distribution.manifest.list.v2+json"
         private const val ACCEPT_MANIFEST = "application/vnd.oci.image.manifest.v1+json, " +
@@ -57,7 +70,7 @@ class ImageInstaller(
     /** Home Assistant zeigt den Fortschritt oben in der App; andere Images (ESPHome) nur im Protokoll. */
     private fun status(s: String) {
         progress = s
-        if (repo == REPO) AppLog.setStatus(s) else AppLog.i(s)
+        if (repo == REPO && !quiet) AppLog.setStatus(s) else AppLog.i(s)
     }
 
     private var token: String? = null
@@ -89,8 +102,9 @@ class ImageInstaller(
         if (state.optString("manifest") != manifestDigest) {
             if (state.has("manifest")) {
                 AppLog.i("Neue Image-Version – alter Ordner wird gelöscht")
-                rootfs.deleteRecursively(); rootfs.mkdirs()
+                SystemSwap.deleteTree(rootfs); rootfs.mkdirs()
             }
+            marker.delete()
             state.put("manifest", manifestDigest).put("done", 0)
             saveState(state)
         }
@@ -141,7 +155,8 @@ class ImageInstaller(
     // ---------- Registry ----------
 
     private fun fetchToken(): String {
-        val txt = URL("$REGISTRY/token?scope=repository:$repo:pull&service=ghcr.io").readText()
+        token = null   // die Anfrage selbst geht ohne Anmeldung; über open() gelten die Zeitlimits
+        val txt = httpGetString("$REGISTRY/token?scope=repository:$repo:pull&service=ghcr.io", "application/json")
         return JSONObject(txt).getString("token")
     }
 
@@ -258,6 +273,8 @@ class ImageInstaller(
                 try {
                     handleEntry(root, entry, tar)
                 } catch (e: Exception) {
+                    // Speicher voll: abbrechen, sonst gälte die Schicht als fertig, obwohl Dateien fehlen
+                    if (isDiskFull(e)) throw e
                     AppLog.e("Konnte ${entry.name} nicht entpacken", e)
                 }
                 count++

@@ -27,6 +27,14 @@ class HaService : Service() {
         @Volatile var running = false
             private set
 
+        /** Warum das letzte Update von Home Assistant nicht geklappt hat (für die Anzeige in HA), oder null. */
+        @Volatile var updateError: String? = null
+            private set
+
+        /** Pausen zwischen den Versuchen, wenn die Einrichtung scheitert (Sekunden), danach alle 15 min. */
+        private val RETRY_S = longArrayOf(30, 60, 120, 300, 600)
+        private const val STOP_WAIT_MS = 90_000L
+
         fun start(ctx: Context) {
             ctx.startForegroundService(Intent(ctx, HaService::class.java).setAction(ACTION_START))
         }
@@ -46,6 +54,7 @@ class HaService : Service() {
     private var worker: Thread? = null
     private var process: Process? = null
     private var installer: ImageInstaller? = null
+    @Volatile private var staged: ImageInstaller? = null   // lädt gerade eine neue Version neben die laufende
     private var zigbee: Zigbee? = null
 
     @Synchronized private fun startZigbeeIfEnabled() {
@@ -93,45 +102,133 @@ class HaService : Service() {
     @Volatile private var updateRequested = false
     @Volatile private var updating = false
 
-    /** Home Assistant sauber beenden; die Schleife in [runLoop] spielt danach die neue Version ein. */
+    /**
+     * Update von Home Assistant: Die neue Version wird neben die laufende geladen, Home Assistant läuft so
+     * lange weiter. Erst wenn sie vollständig da ist, wird Home Assistant beendet und umgeschaltet
+     * ([doUpdate]). Bricht der Download ab, ändert sich nichts; der nächste Versuch macht dort weiter.
+     */
     private fun requestUpdate() {
-        if (updating || updateRequested) return
-        if (worker?.isAlive != true) { AppLog.i("Update: Home Assistant läuft nicht – bitte zuerst starten"); return }
-        updateRequested = true
-        updating = true
-        AppLog.setStatus(tr("Update: Home Assistant wird beendet…", "Update: stopping Home Assistant…"))
-        val pids = haPids()
-        pids.forEach { android.os.Process.sendSignal(it, 15) }
-        if (pids.isEmpty()) process?.destroy()
+        synchronized(this) {
+            if (updating || updateRequested) return
+            if (worker?.isAlive != true) { AppLog.i("Update: Home Assistant läuft nicht – bitte zuerst starten"); return }
+            updating = true
+        }
+        updateError = null
+        Thread({ prepareUpdate() }, "ha-update").start()
     }
 
-    /** Neues Image holen. /config (Einstellungen) bleibt, das Programm wird ersetzt. */
-    private fun doUpdate(inst: ImageInstaller, proot: Proot) {
+    private fun prepareUpdate() {
+        val swap = SystemSwap(paths.files)
         try {
-            AppLog.setStatus(tr("Update: lade neue Version von Home Assistant…", "Update: downloading new Home Assistant version…"))
-            zigbee?.let { z ->
-                z.stop()
-                var i = 0
-                while (z.running && i++ < 60) Thread.sleep(500)
+            if (swap.fits(android.os.StatFs(paths.files.path).availableBytes)) {
+                AppLog.i("Update: lade die neue Version, Home Assistant läuft solange weiter")
+                ImageInstaller.forUpdate(paths, swap).also { staged = it }.install()
+            } else {
+                AppLog.i("Update: zu wenig Platz für zwei Versionen – die alte wird beim Update ersetzt")
+                swap.dropNew()
             }
-            // tailscaled läuft im HA-Linux, das jetzt ersetzt wird → danach neu starten (installiert sich neu)
-            Remote.stop()
-            paths.installedMarker.delete()
-            inst.install()
+            if (stopping) { updating = false; return }
+            updateRequested = true
+            stopHaForUpdate()
+            // Home Assistant ist inzwischen aus: nichts mehr zu tun, die geladene Version bleibt für später liegen
+            if (worker?.isAlive != true) { updateRequested = false; updating = false }
+        } catch (e: Throwable) {
+            updating = false
+            if (stopping || e is InterruptedException) return
+            if (ImageInstaller.isDiskFull(e)) try { swap.dropNew() } catch (_: Exception) {}
+            AppLog.e("Update nicht möglich – Home Assistant läuft mit der bisherigen Version weiter", e)
+            updateError = Requirements.explain(e)
+        } finally { staged = null }
+    }
+
+    /** Beendet Home Assistant für das Update. Jeder Prozess bekommt das Stopp-Signal nur einmal, nach 90 s wird es hart. */
+    private fun stopHaForUpdate() {
+        AppLog.setStatus(tr("Update: Home Assistant wird beendet…", "Update: stopping Home Assistant…"))
+        val asked = HashSet<Int>()
+        var end = System.currentTimeMillis() + STOP_WAIT_MS
+        while (updateRequested && !stopping && worker?.isAlive == true) {
+            haPids().filter { asked.add(it) }.forEach { android.os.Process.sendSignal(it, 15) }
+            if (System.currentTimeMillis() > end) {
+                AppLog.i("Update: Home Assistant beendet sich nicht – wird hart beendet")
+                haPids().forEach { android.os.Process.sendSignal(it, 9) }
+                process?.destroy()
+                end = System.currentTimeMillis() + STOP_WAIT_MS
+            }
+            Thread.sleep(500)
+        }
+    }
+
+    /** Zigbee und Fernzugriff laufen im Home-Assistant-Linux – vor dem Austauschen anhalten. */
+    private fun stopGuests() {
+        zigbee?.let { z ->
+            z.stop()
+            var i = 0
+            while (z.running && i++ < 180) Thread.sleep(500)
+            // Hängt noch etwas (z. B. am ESP), startet danach ein frisches Objekt
+            if (z.running) zigbee = null
+        }
+        Remote.stop()
+    }
+
+    private fun startGuests() {
+        if (stopping) return
+        startZigbeeIfEnabled()
+        Remote.startIfEnabled(paths)
+    }
+
+    /**
+     * Einrichten; lief Home Assistant hier schon einmal, wird nach einem Fehler (z. B. kein Netz) immer wieder
+     * neu versucht. Sonst bliebe es nach einem abgebrochenen Update aus, ohne dass jemand am Gerät ist.
+     */
+    private fun installWithRetry(inst: ImageInstaller) {
+        var n = 0
+        while (true) {
+            try { inst.install(); return } catch (e: InterruptedException) { throw e } catch (e: Throwable) {
+                if (stopping || !paths.wasSetUp()) throw e
+                val wait = RETRY_S.getOrElse(n++) { 900L }
+                AppLog.e("Einrichtung unterbrochen, neuer Versuch in ${wait}s", e)
+                AppLog.setStatus(Requirements.explain(e) + tr(" Neuer Versuch in ${wait}s.", " Retrying in ${wait}s."))
+                Thread.sleep(wait * 1000)
+            }
+        }
+    }
+
+    /** Die neue Version ist nie gestartet: zurück zur vorigen. */
+    private fun rollBack(swap: SystemSwap, proot: Proot) {
+        AppLog.e("Die neue Version von Home Assistant startet nicht – zurück zur vorigen")
+        stopGuests()
+        swap.rollback()
+        proot.writeHelperScripts()
+        updateError = tr("Die neue Version ist nicht gestartet, die vorige läuft wieder.", "The new version did not start, the previous one is running again.")
+        startGuests()
+    }
+
+    /** Neue Version einsetzen. /config (Einstellungen) bleibt, das Programm wird ersetzt. */
+    private fun doUpdate(inst: ImageInstaller, proot: Proot, swap: SystemSwap) {
+        try {
+            stopGuests()
+            if (swap.newMarker.exists()) {
+                AppLog.setStatus(tr("Update: neue Version wird eingesetzt…", "Update: switching to the new version…"))
+                swap.activate()
+            } else {
+                // Zu wenig Platz für zwei Versionen: die alte wird ersetzt
+                paths.installedMarker.delete()
+                installWithRetry(inst)
+            }
             proot.writeHelperScripts()
             IntegrationInstaller.install(applicationContext, paths)
             AppLog.i("Update: fertig")
         } catch (e: InterruptedException) {
             throw e
         } catch (e: Throwable) {
-            AppLog.e("Update fehlgeschlagen – beim nächsten Start wird es fortgesetzt", e)
-            AppLog.setStatus(tr("Update unterbrochen: ", "Update interrupted: ") + Requirements.explain(e))
+            AppLog.e("Update fehlgeschlagen", e)
+            updateError = Requirements.explain(e)
+            try { swap.recover() } catch (e2: Exception) { AppLog.e("Umschalten konnte nicht zu Ende geführt werden", e2) }
         } finally {
             updating = false
-            api?.checkNow()
         }
-        startZigbeeIfEnabled()
-        Remote.startIfEnabled(paths)
+        startGuests()
+        Thread({ api?.checkNow() }, "update-check-now").start()
     }
 
     private val statusListener: (String) -> Unit = { s ->
@@ -157,10 +254,13 @@ class HaService : Service() {
 
     private fun runLoop() {
         try {
+            val swap = SystemSwap(paths.files)
+            swap.recover()   // Gerät ging mitten im Umschalten aus
             val inst = ImageInstaller(paths).also { installer = it }
             if (!inst.isInstalled()) {
-                AppLog.i("Erster Start – Home Assistant wird eingerichtet. Das dauert eine Weile.")
-                inst.install()
+                AppLog.i(if (paths.wasSetUp()) "Home Assistant ist nicht vollständig – die Einrichtung wird fortgesetzt"
+                    else "Erster Start – Home Assistant wird eingerichtet. Das dauert eine Weile.")
+                installWithRetry(inst)
             }
             val proot = Proot(paths)
             proot.writeHelperScripts()
@@ -176,17 +276,19 @@ class HaService : Service() {
 
             var crashes = 0
             while (!stopping) {
+                if (updateRequested) {
+                    updateRequested = false
+                    crashes = 0
+                    doUpdate(inst, proot, swap)
+                    if (stopping) break
+                }
                 // Nach einem abgebrochenen Update fehlt die Markierung – dann erst fertig einrichten
-                if (!inst.isInstalled()) { AppLog.i("Einrichtung wird fortgesetzt"); inst.install(); proot.writeHelperScripts() }
+                if (!inst.isInstalled()) { AppLog.i("Einrichtung wird fortgesetzt"); installWithRetry(inst); proot.writeHelperScripts() }
                 AppLog.setStatus(tr("Home Assistant startet…", "Home Assistant is starting…"))
                 val started = System.currentTimeMillis()
                 val code = runHa(proot)
                 if (stopping) break
-                if (updateRequested) {
-                    updateRequested = false
-                    doUpdate(inst, proot)
-                    continue
-                }
+                if (updateRequested) continue
                 val ranFor = (System.currentTimeMillis() - started) / 1000
                 if (code == 100) { // HA möchte neu starten (Oberfläche: "Home Assistant neu starten")
                     AppLog.i("Home Assistant startet auf eigenen Wunsch neu")
@@ -203,6 +305,11 @@ class HaService : Service() {
                 }
                 AppLog.e("Home Assistant beendet (Code $code) nach ${ranFor}s")
                 crashes = if (ranFor > 300) 0 else crashes + 1
+                if (crashes >= 3 && swap.hasOld()) {
+                    rollBack(swap, proot)
+                    crashes = 0
+                    continue
+                }
                 if (crashes >= 5) {
                     AppLog.setStatus(tr("Home Assistant stürzt immer wieder ab – bitte Protokoll ansehen", "Home Assistant keeps crashing – please check the log"))
                     break
@@ -220,6 +327,7 @@ class HaService : Service() {
             AppLog.setStatus(Requirements.explain(e))
         } finally {
             if (stopping && AppLog.status != St.STOPPED) AppLog.setStatus(St.STOPPED)
+            if (updateRequested) { updateRequested = false; updating = false }
             running = false
         }
     }
@@ -246,7 +354,11 @@ class HaService : Service() {
                     val code = c.responseCode
                     c.disconnect()
                     if (code in 200..499) {
-                        if (p.isAlive && !stopping) AppLog.setStatus(St.RUNNING)
+                        if (p.isAlive && !stopping) {
+                            AppLog.setStatus(St.RUNNING)
+                            // Die Version läuft: eine nach dem Update aufgehobene vorige wird nicht mehr gebraucht
+                            try { SystemSwap(paths.files).confirm() } catch (e: Exception) { AppLog.e("Vorige Version konnte nicht gelöscht werden", e) }
+                        }
                         return@Thread
                     }
                 } catch (_: Exception) {}
@@ -268,6 +380,7 @@ class HaService : Service() {
     private fun shutdown() {
         stopping = true
         installer?.cancelled = true
+        staged?.cancelled = true
         AppLog.setStatus(tr("Wird gestoppt…", "Stopping…"))
         Thread {
             process?.let { p ->

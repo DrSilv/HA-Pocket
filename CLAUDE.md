@@ -629,3 +629,19 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - Nach einem HA-Core-Update bleibt `/opt/z2m` und die gewählte Version, Node kommt aus dem neuen Alpine.
 - **Am Gerät prüfen (zuerst Redmi Pad, NICHT Lenovo):** Eintrag erscheint, Update läuft durch (Dauer, Speicher), Z2M startet
   mit ZBOSS über BLE, Geräte bleiben, Rückfall (z. B. `current` auf kaputte Version) funktioniert, HA-Update danach.
+
+## 22.12.2026 – Vier Ausfälle behoben (im Chat gebaut, ungetestet am Gerät)
+- **HA-Update (`SystemSwap.kt`):** `requestUpdate()` lädt nach `files/rootfs-new` (Dateien `*.new`), HA läuft weiter. Dann HA
+  beenden, umbenennen (`rootfs` → `rootfs-old`, `rootfs-new` → `rootfs`; Merkdatei `system-swap`, `recover()` beim Start).
+  `rootfs-old` bleibt bis zur ersten Antwort der neuen Version (`confirm()` in `watchReady`); 3 Abstürze vorher → `rollback()`.
+  Unter 3 GB frei: alter Weg (ersetzen), jetzt mit Wiederholung (`installWithRetry`, nur wenn `/config/.HA_VERSION` existiert).
+  **Nie proot/apk im `rootfs-new` ausführen** (link2symlink legt Links mit vollem Pfad an, die nach dem Umbenennen brechen) und
+  Linux-Ordner nur mit `SystemSwap.deleteTree` löschen (`deleteRecursively` folgt Verknüpfungen). Status `update_error`.
+- **Zigbee:** `installWithRetry()` wiederholt `apk add` (30 s bis 5 min) statt nach einem Fehler aufzugeben.
+- **Anzeige:** `onRenderProcessGone` in allen drei WebViews; `MainActivity.rebuildWeb()` ersetzt die Ansicht.
+- **ESP-Neustart (`EspReboot.kt`):** Laufzeit aus der BLE-Begrüßung (schickt auch Firmware-Stand 1) gegen „Zigbee2MQTT started“.
+  Jünger → `restartZ2m()`. Nur App-Seite, keine Firmware-Änderung.
+- **Am Redmi Pad prüfen (NICHT zuerst Lenovo):** (1) HA-Update: HA bleibt beim Laden erreichbar, WLAN mittendrin aus → HA läuft
+  weiter, erneut „Installieren“ setzt fort; danach `rootfs-old` weg. (2) Update, dann ohne Internet starten → Zigbee kommt nach,
+  sobald Netz da ist. (3) Renderer beenden (`chrome://crash` per CDP) → nur die Anzeige lädt neu. (4) C6 kurz stromlos → Protokoll
+  „ESP ist von selbst neu gestartet“, Geräte schalten wieder; bloßer BLE-Abriss startet Z2M **nicht** neu.

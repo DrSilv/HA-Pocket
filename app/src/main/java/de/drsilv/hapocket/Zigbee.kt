@@ -136,6 +136,8 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
     @Volatile private var hold = false
     @Volatile var running = false
         private set
+    /** Seit wann Zigbee2MQTT fertig gestartet ist (elapsedRealtime), 0 = gerade nicht. Siehe [EspReboot]. */
+    @Volatile private var z2mStartedAt = 0L
 
     fun start() {
         if (running) return
@@ -144,10 +146,11 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
         Thread({
             try {
                 Procs.stop(isZ2m); Procs.stop(isMosquitto) // Reste eines früheren Laufs
-                if (!ensureInstalled()) { running = false; return@Thread }
+                installWithRetry()
+                if (stopping) return@Thread
                 writeConfigs()
                 // Wird der ESP am USB abgezogen, merkt Zigbee2MQTT das nicht selbst → neu starten
-                bridge = EspBridge(ctx) { restartZ2m() }.also { it.start() }
+                bridge = EspBridge(ctx, onEspUptime = { onEspUptime(it) }) { restartZ2m() }.also { it.start() }
                 syncLanConf(paths)
                 Thread({ loop("Mosquitto", 5, { listOf("mosquitto", "-c", mosquittoConf(paths)) }) }, "mosquitto").start()
                 // MQTT im Netzwerk: WLAN kommt nach dem Hochfahren oft erst später oder bekommt eine
@@ -205,6 +208,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
         if (!running || stopping) return
         AppLog.i("Zigbee: starte Zigbee2MQTT neu")
         skipPause = true
+        z2mStartedAt = 0L   // der ESP startet beim Beenden von Zigbee2MQTT neu – das ist gewollt
         Thread({ Procs.stop(isZ2m) }, "z2m-restart").start()
     }
 
@@ -214,6 +218,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
      */
     fun restartZ2m(whileStopped: () -> Unit) {
         hold = true
+        z2mStartedAt = 0L
         try {
             Procs.stop(isZ2m)
             whileStopped()
@@ -226,6 +231,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
     fun stop() {
         if (!running && procs.isEmpty()) return
         stopping = true
+        z2mStartedAt = 0L
         lanWatch?.interrupt()
         // Erst Zigbee2MQTT sauber herunterfahren (es spricht dabei noch mit dem ESP), dann die Brücke
         Procs.stop(isZ2m)
@@ -233,6 +239,29 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
         Procs.stop(isMosquitto)
         procs.forEach { try { it.destroy() } catch (_: Exception) {} }
         AppLog.i("Zigbee: gestoppt")
+    }
+
+    /** Der ESP ist (wieder) verbunden und läuft seit [upSec] Sekunden. Kürzer als Zigbee2MQTT? Dann war er zwischendurch weg. */
+    private fun onEspUptime(upSec: Long) {
+        if (!EspReboot.missedByZ2m(android.os.SystemClock.elapsedRealtime(), upSec, z2mStartedAt)) return
+        AppLog.i("Zigbee: der ESP ist von selbst neu gestartet (läuft seit $upSec s)")
+        restartZ2m()
+    }
+
+    /**
+     * Installieren, bei einem Fehler (z. B. gerade kein Netz nach einem Home-Assistant-Update) immer wieder
+     * versuchen: nach 30 s, 1, 2, 4, dann alle 5 min. „Zigbee2MQTT neu starten“ versucht es sofort.
+     */
+    private fun installWithRetry() {
+        var n = 0
+        while (!stopping && !ensureInstalled()) {
+            val pause = (30L shl minOf(n++, 4)).coerceAtMost(300)
+            AppLog.i("Zigbee: neuer Versuch in ${pause}s")
+            skipPause = false
+            var waited = 0L
+            while (waited < pause && !stopping && !skipPause) { Thread.sleep(1000); waited++ }
+        }
+        skipPause = false
     }
 
     private fun ensureInstalled(): Boolean {
@@ -315,10 +344,16 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
             p.inputStream.bufferedReader().useLines { lines ->
                 for (l in lines) {
                     AppLog.raw("[$name] $l")
-                    if (name == "Zigbee2MQTT" && "Zigbee2MQTT started" in l) Z2mUpdate.startedAt = System.currentTimeMillis()
+                    if (name == "Zigbee2MQTT" && "Zigbee2MQTT started" in l) {
+                        Z2mUpdate.startedAt = System.currentTimeMillis()
+                        z2mStartedAt = android.os.SystemClock.elapsedRealtime()
+                    }
                 }
             }
             return p.waitFor()
-        } finally { procs.remove(p) }
+        } finally {
+            procs.remove(p)
+            if (name == "Zigbee2MQTT") z2mStartedAt = 0L
+        }
     }
 }

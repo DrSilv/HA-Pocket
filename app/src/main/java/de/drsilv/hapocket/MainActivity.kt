@@ -86,35 +86,7 @@ class MainActivity : Activity() {
             text = AppLog.snapshot().joinToString("\n", postfix = "\n")
         }
         logScroll = ScrollView(this).apply { addView(logView) }
-        web = WebView(this).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = false
-            visibility = View.GONE
-            webViewClient = object : WebViewClient() {
-                override fun onReceivedError(v: WebView, req: WebResourceRequest, err: WebResourceError) {
-                    // Home Assistant (noch) nicht erreichbar: statt der Android-Fehlerseite den Warte-Hinweis
-                    // zeigen; die Prüfung in [haCheck] lädt neu, sobald es wieder antwortet.
-                    if (req.isForMainFrame) setHaReady(false)
-                }
-                override fun onPageFinished(v: WebView, url: String?) {
-                    // Zuletzt offene HA-Seite merken (z. B. ein Dashboard), damit ein Neuladen dorthin zurückführt
-                    if (url != null && url.startsWith(haUrl) && haReady) lastHaPage = url
-                    applyHaChrome()
-                }
-            }
-            // Anmeldungen (z. B. OneDrive) öffnet Home Assistant in einem neuen Fenster
-            settings.setSupportMultipleWindows(true)
-            settings.javaScriptCanOpenWindowsAutomatically = true
-            webChromeClient = object : android.webkit.WebChromeClient() {
-                override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message): Boolean {
-                    val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
-                    transport.webView = openPopup()
-                    resultMsg.sendToTarget()
-                    return true
-                }
-            }
-        }
+        web = buildWeb()
         content.addView(logScroll, FrameLayout.LayoutParams(-1, -1))
         content.addView(web, FrameLayout.LayoutParams(-1, -1))
         waitView = TextView(this).apply {
@@ -199,6 +171,76 @@ class MainActivity : Activity() {
         askBluetooth()
         if (WakeWord.enabled(this) && !WakeWord.hasMic(this)) askMic() else askCamera()   // nacheinander, nicht gleichzeitig
         offerAppUpdate(fromNotification = intent?.getBooleanExtra("app_update", false) == true)
+    }
+
+    /** Die Ansicht für Home Assistant (und Zigbee2MQTT/ESPHome). */
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun buildWeb(): WebView {
+        return WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            visibility = View.GONE
+            webViewClient = object : WebViewClient() {
+                override fun onReceivedError(v: WebView, req: WebResourceRequest, err: WebResourceError) {
+                    // Home Assistant (noch) nicht erreichbar: statt der Android-Fehlerseite den Warte-Hinweis
+                    // zeigen; die Prüfung in [haCheck] lädt neu, sobald es wieder antwortet.
+                    if (req.isForMainFrame) setHaReady(false)
+                }
+                override fun onPageFinished(v: WebView, url: String?) {
+                    // Zuletzt offene HA-Seite merken (z. B. ein Dashboard), damit ein Neuladen dorthin zurückführt
+                    if (url != null && url.startsWith(haUrl) && haReady) lastHaPage = url
+                    applyHaChrome()
+                }
+                override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean {
+                    rebuildWeb(v, d.didCrash())
+                    return true   // sonst beendet Android die ganze App samt Home Assistant
+                }
+            }
+            // Anmeldungen (z. B. OneDrive) öffnet Home Assistant in einem neuen Fenster
+            settings.setSupportMultipleWindows(true)
+            settings.javaScriptCanOpenWindowsAutomatically = true
+            webChromeClient = object : android.webkit.WebChromeClient() {
+                override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message): Boolean {
+                    val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
+                    transport.webView = openPopup()
+                    resultMsg.sendToTarget()
+                    return true
+                }
+            }
+        }
+    }
+
+    private var webCrashes = 0
+    private var lastWebCrash = 0L
+
+    /**
+     * Android hat den Anzeige-Prozess der WebView beendet (Absturz oder zu wenig Arbeitsspeicher). Die alte
+     * Ansicht ist damit unbrauchbar: durch eine neue ersetzen und dieselbe Seite laden. Home Assistant läuft weiter.
+     */
+    private fun rebuildWeb(dead: WebView, crashed: Boolean) {
+        if (dead !== web) return
+        AppLog.i("Anzeige ${if (crashed) "abgestürzt" else "von Android beendet (wenig Arbeitsspeicher)"} – wird neu geladen, Home Assistant läuft weiter")
+        dead.removeCallbacks(haCheck)
+        val parent = dead.parent as? android.view.ViewGroup
+        val index = parent?.indexOfChild(dead) ?: 0
+        parent?.removeView(dead)
+        dead.destroy()
+        web = buildWeb()
+        parent?.addView(web, index, FrameLayout.LayoutParams(-1, -1))
+        val site = loadedSite ?: haUrl
+        loadedSite = null
+        haReady = false   // die nächste Prüfung lädt die zuletzt offene Seite
+        // Stirbt sie gleich wieder, langsamer werden statt im Kreis zu laden
+        val now = android.os.SystemClock.elapsedRealtime()
+        webCrashes = if (now - lastWebCrash < 60_000) webCrashes + 1 else 0
+        lastWebCrash = now
+        val again = web
+        ui.postDelayed({
+            if (web !== again || isDestroyed) return@postDelayed
+            showWeb(showingWeb, site)
+            if (checking) { web.removeCallbacks(haCheck); web.post(haCheck) }
+        }, if (webCrashes == 0) 300L else minOf(webCrashes, 6) * 10_000L)
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -286,7 +328,12 @@ class MainActivity : Activity() {
         val popup = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun onRenderProcessGone(v: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean {
+                    dialog.dismiss()
+                    return true
+                }
+            }
             webChromeClient = object : android.webkit.WebChromeClient() {
                 override fun onCloseWindow(window: WebView) { dialog.dismiss() }
             }
