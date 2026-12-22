@@ -10,6 +10,7 @@ Schriften: Comic Neue, ergänzt um Comic Relief für Kyrillisch, Griechisch und 
 |---|---|
 | `src/template.html` | Vorlage der Startseite mit Platzhaltern `{{schlüssel}}` |
 | `src/i18n_*.py` | Texte je Sprache (alle Sprachen haben dieselben Schlüssel) |
+| `src/i18n_extra.py` | Menü, Geräte-Prüfung, neuere Funktionen (alle Sprachen in einer Datei) |
 | `src/build.py` | baut aus Vorlage + Texten `public/` (je Sprache ein Ordner, dazu `sitemap.xml`, `robots.txt`) |
 | `public/` | fertige Seite – genau das liegt auf dem Server |
 | `public/assets/` | `style.css`, `app.js` (Animationen, Demos), Schrift Comic Neue, Bilder |

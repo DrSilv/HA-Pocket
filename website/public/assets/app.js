@@ -504,3 +504,33 @@ function drawCf() {
 const k = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"]; let ki = 0;
 addEventListener("keydown", e => { ki = e.key === k[ki] ? ki + 1 : 0; if (ki === k.length) { ki = 0; $$(".sticker").forEach(s => s.style.animation = "jig .3s ease-in-out infinite"); confetti(innerWidth / 2, innerHeight / 2, 300); } });
 })();
+
+/* ---------- Handy-Menü, Download-Leiste, Geräte-Prüfung ---------- */
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], T = window.I18N;
+  const nav = $("#nav"), bg = $("#burger"), set = on => { nav.classList.toggle("open", on); bg.setAttribute("aria-expanded", on); };
+  bg.addEventListener("click", () => set(!nav.classList.contains("open")));
+  $$("#menu a").forEach(a => a.addEventListener("click", () => set(false)));
+  addEventListener("keydown", e => { if (e.key === "Escape" && nav.classList.contains("open")) { set(false); bg.focus(); } });
+  document.addEventListener("click", e => { if (!nav.contains(e.target)) set(false); });
+
+  // Leiste erst nach dem Kopf zeigen, beim Download-Abschnitt und ganz unten ausblenden
+  const bar = $("#dlbar"), hide = new Set();
+  const io = new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? hide.add(e.target) : hide.delete(e.target)); bar.classList.toggle("on", !hide.size); });
+  [$("#top"), $("#innen"), $("#los"), $("footer")].forEach(e => io.observe(e));
+
+  // Läuft nur im Browser, es wird nichts verschickt
+  const box = $("#check"), msg = $("#chkMsg"), ua = navigator.userAgent, android = /Android/i.test(ua) && !/CrOS/.test(ua);
+  if (android) box.classList.add("touch");
+  $("#chkBtn").addEventListener("click", async () => {
+    let v = +((/Android (\d+)/.exec(ua) || [])[1] || 0), bits = /aarch64|arm64/i.test(ua + navigator.platform) ? 64 : 0, arch = "";
+    try {
+      const h = await navigator.userAgentData.getHighEntropyValues(["platformVersion", "bitness", "architecture"]);
+      v = parseInt(h.platformVersion, 10) || v; bits = +h.bitness || bits; arch = h.architecture || "";
+    } catch {}
+    const ram = navigator.deviceMemory || 0;          // Browser melden grob: 2, 4, 8 …
+    const bad = (v && v < 8) || bits === 32 || arch === "x86" || (ram && ram < 3);
+    const facts = [v && `Android ${v}`, bits && `${bits}-Bit`].filter(Boolean).join(" · ");
+    msg.textContent = `${bad ? "😕" : bits ? "👍" : "🤔"} ${facts ? facts + ". " : ""}${bad ? T.chkNo : bits ? T.chkOk : T.chkMaybe}`;
+  });
+})();

@@ -31,10 +31,10 @@
 <link rel="alternate" hreflang="x-default" href="https://ha-pocket.de/en/">
 <link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/comic-neue-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=ebcca0dc">
+<link rel="stylesheet" href="../assets/style.css?v=6efbf974">
 <script>try{if(localStorage.getItem("standby")==="1")document.documentElement.classList.add("standby")}catch(e){}</script>
 
-<script>window.I18N={"locale": "fi-FI", "lines": ["Yhdistetään USB-Serial/JTAG:lla …", "Siru: ESP32-C6 (rev v0.1) ✓", "BOOT-nappia ei tarvita – nollaus USB:llä ✓", "Kirjoitetaan käynnistyslatainta …", "Kirjoitetaan Zigbee-laiteohjelmistoa (esp-coordinator) …", "Luodaan salainen avain tälle laitteelle 🔐", "Kirjoitetaan avain ESP:hen …", "Tarkistetaan tarkistussumma ✓", "Käynnistetään uudelleen …", "Valmis! Irrota nyt ✨"], "flash": "⚡ Flashaa", "flashing": "⏳ Flashataan …", "unplug": "🔌 Irrota", "again": "↺ Uudelleen", "ready": "ESP32-C6 löytyi USB-C:stä ✓\nValmis flashattavaksi.", "searching": "\nUSB irrotettu.\nEtsitään ESP:tä Bluetoothilla …", "connected": "\nYhdistetty (salattu) ✓\nZigbee2MQTT käynnissä – 0,14 s kytkentä 🚀", "charging": "latautuu", "guard": "akunsuojaus – lataus pois", "abiOk": "👍 Sopii! Laitteesi on 64-bittinen.", "abiNo": "😕 Valitettavasti – HA-Pocket vaatii arm64-v8a:n.", "hold": "▶ Pidä ”Start” pohjassa 3 sekuntia", "holding": "Pidä … {s} s", "started": "🎉 Home Assistant käynnistyy!"};</script>
+<script>window.I18N={"locale": "fi-FI", "lines": ["Yhdistetään USB-Serial/JTAG:lla …", "Siru: ESP32-C6 (rev v0.1) ✓", "BOOT-nappia ei tarvita – nollaus USB:llä ✓", "Kirjoitetaan käynnistyslatainta …", "Kirjoitetaan Zigbee-laiteohjelmistoa (esp-coordinator) …", "Luodaan salainen avain tälle laitteelle 🔐", "Kirjoitetaan avain ESP:hen …", "Tarkistetaan tarkistussumma ✓", "Käynnistetään uudelleen …", "Valmis! Irrota nyt ✨"], "flash": "⚡ Flashaa", "flashing": "⏳ Flashataan …", "unplug": "🔌 Irrota", "again": "↺ Uudelleen", "ready": "ESP32-C6 löytyi USB-C:stä ✓\nValmis flashattavaksi.", "searching": "\nUSB irrotettu.\nEtsitään ESP:tä Bluetoothilla …", "connected": "\nYhdistetty (salattu) ✓\nZigbee2MQTT käynnissä – 0,14 s kytkentä 🚀", "charging": "latautuu", "guard": "akunsuojaus – lataus pois", "abiOk": "👍 Sopii! Laitteesi on 64-bittinen.", "abiNo": "😕 Valitettavasti – HA-Pocket vaatii arm64-v8a:n.", "hold": "▶ Pidä ”Start” pohjassa 3 sekuntia", "holding": "Pidä … {s} s", "started": "🎉 Home Assistant käynnistyy!", "chkOk": "Sopii! Laitteesi on valmis HA-Pocketille.", "chkMaybe": "Android sopii. Selain ei kerro, onko laite 64-bittinen. Tarkista CPU-Z:lla.", "chkNo": "Valitettavasti ei sovi. HA-Pocket vaatii Android 8:n, 64 bittiä (arm64) ja 3 Gt muistia.", "chkPc": "Skannaa koodi puhelimella tai tabletilla, jota haluat käyttää."};</script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -44,14 +44,18 @@
   <div class="wrap">
     <a class="brand" href="#top"><img src="../assets/img/logo.svg" alt="" width="44" height="44">HA-Pocket</a>
     <div class="links">
-      <a href="#zigbee">Zigbee</a>
-      <a href="#live">Kokeile</a>
-      <a href="#features">Ominaisuudet</a>
-      <a href="#tester">Testaajat</a>
+      <div class="menu" id="menu">
+        <a href="#zigbee">Zigbee</a>
+        <a href="#live">Kokeile</a>
+        <a href="#features">Ominaisuudet</a>
+        <a href="#geraet">Sopiiko laitteesi?</a>
+        <a href="#tester">Testaajat</a>
+      </div>
       <label class="sr" for="lang">Kieli</label>
       <select id="lang" class="langsel"><option value="de" data-href="../">Deutsch</option><option value="en" data-href="../en/">English</option><option value="uk" data-href="../uk/">Українська</option><option value="fr" data-href="../fr/">Français</option><option value="es" data-href="../es/">Español</option><option value="it" data-href="../it/">Italiano</option><option value="pt" data-href="../pt/">Português</option><option value="nl" data-href="../nl/">Nederlands</option><option value="pl" data-href="../pl/">Polski</option><option value="cs" data-href="../cs/">Čeština</option><option value="da" data-href="../da/">Dansk</option><option value="sv" data-href="../sv/">Svenska</option><option value="nb" data-href="../nb/">Norsk</option><option value="fi" data-href="../fi/" selected>Suomi</option><option value="is" data-href="../is/">Íslenska</option><option value="el" data-href="../el/">Ελληνικά</option><option value="tr" data-href="../tr/">Türkçe</option></select>
       <button class="toggle" id="themeBtn" title="Tumma tila päälle/pois" aria-label="Tumma tila päälle/pois">🌙</button>
       <a class="btn" href="#los">Lataa</a>
+      <button class="burger" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Valikko"><i></i><i></i></button>
     </div>
   </div>
 </nav>
@@ -205,7 +209,7 @@ Valmis flashattavaksi.</div>
   <div class="wrap">
     <span class="kicker reveal">Miten kaikki liittyy yhteen</span>
     <h2 class="reveal">Puhelin. Bluetooth. Radio.<br>Valmis.</h2>
-    <svg id="arch" class="reveal" viewBox="0 0 1100 300" role="img" aria-label="Rakenne: puhelin, jossa Home Assistant, Zigbee2MQTT ja Mosquitto, Bluetoothilla ESP32-C6:een, Zigbeellä lamppuihin, antureihin ja pistorasioihin.">
+    <svg id="arch" class="arch reveal" viewBox="0 0 1100 300" role="img" aria-label="Rakenne: puhelin, jossa Home Assistant, Zigbee2MQTT ja Mosquitto, Bluetoothilla ESP32-C6:een, Zigbeellä lamppuihin, antureihin ja pistorasioihin.">
       <defs><path id="p1" d="M330 150 L520 150"/><path id="p2" d="M680 150 L840 90"/><path id="p3" d="M680 150 L840 150"/><path id="p4" d="M680 150 L840 210"/></defs>
       <g>
         <rect class="box" x="30" y="40" width="300" height="220" rx="26" stroke-width="5"/>
@@ -237,6 +241,16 @@ Valmis flashattavaksi.</div>
       <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.3s" begin=".2s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
       <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.1s" begin=".5s" repeatCount="indefinite"><mpath href="#p3"/></animateMotion></circle>
       <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.4s" begin=".8s" repeatCount="indefinite"><mpath href="#p4"/></animateMotion></circle>
+    </svg>
+    <svg id="archM" class="arch reveal" viewBox="0 0 340 520" role="img" aria-label="Rakenne: puhelin, jossa Home Assistant, Zigbee2MQTT ja Mosquitto, Bluetoothilla ESP32-C6:een, Zigbeellä lamppuihin, antureihin ja pistorasioihin.">
+      <defs><path id="m1" d="M170 178 V248"/><path id="m2" d="M170 340 L60 422"/><path id="m3" d="M170 340 V422"/><path id="m4" d="M170 340 L280 422"/></defs>
+      <rect class="box" x="20" y="6" width="300" height="172" rx="12" stroke-width="3"/><text class="lbl" x="170" y="38" text-anchor="middle" font-size="21">📱 Puhelin / Tabletti</text><rect x="46" y="54" width="248" height="32" rx="9" fill="#fbbf24" stroke="#1f2937" stroke-width="2.5"/><text x="170.0" y="76.0" text-anchor="middle" font-size="17" fill="#1f2937">Home Assistant</text><rect x="46" y="94" width="248" height="32" rx="9" fill="#e0f6fe" stroke="#1f2937" stroke-width="2.5"/><text x="170.0" y="116.0" text-anchor="middle" font-size="17" fill="#1f2937">Zigbee2MQTT</text><rect x="46" y="134" width="248" height="32" rx="9" fill="#fff" stroke="#1f2937" stroke-width="2.5"/><text x="170.0" y="156.0" text-anchor="middle" font-size="17" fill="#1f2937">Mosquitto</text>
+      <use href="#m1" class="flowline" stroke="#18bcf2" stroke-width="5" fill="none"/><text class="lbl" x="184" y="219" font-size="17">Bluetooth 🔐</text>
+      <use href="#m2" class="flowline" stroke="#fbbf24" stroke-width="4" fill="none"/><use href="#m3" class="flowline" stroke="#fbbf24" stroke-width="4" fill="none"/><use href="#m4" class="flowline" stroke="#fbbf24" stroke-width="4" fill="none"/>
+      <rect x="85" y="250" width="170" height="80" rx="12" fill="#16a34a" stroke="#1f2937" stroke-width="4"/><rect x="100" y="270" width="38" height="38" rx="5" fill="#1f2937"/><text x="198" y="296" text-anchor="middle" font-size="18" fill="#fff">ESP32-C6</text>
+      <rect class="box" x="4" y="424" width="104" height="82" rx="12" stroke-width="3"/><text x="56" y="460" text-anchor="middle" font-size="26">💡</text><text class="lbl" x="56" y="490" text-anchor="middle" font-size="15">Lamput</text><rect class="box" x="118" y="424" width="104" height="82" rx="12" stroke-width="3"/><text x="170" y="460" text-anchor="middle" font-size="26">🌡️</text><text class="lbl" x="170" y="490" text-anchor="middle" font-size="15">Anturit</text><rect class="box" x="232" y="424" width="104" height="82" rx="12" stroke-width="3"/><text x="284" y="460" text-anchor="middle" font-size="26">🔌</text><text class="lbl" x="284" y="490" text-anchor="middle" font-size="15">Pistorasiat</text>
+      <circle r="8" fill="#18bcf2" stroke="#1f2937" stroke-width="2.5"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#m1"/></animateMotion></circle>
+      <circle r="6" fill="#fbbf24" stroke="#1f2937" stroke-width="2.5"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#m3"/></animateMotion></circle>
     </svg>
   </div>
 </section>
@@ -283,6 +297,9 @@ Valmis flashattavaksi.</div>
       <div class="card tilt reveal"><span class="emo">💾</span><h3>Varmuuskopiot</h3><p>Home Assistantin kautta – esimerkiksi OneDriveen. Kirjaudu vain sisään.</p></div>
       <div class="card tilt reveal"><span class="emo">🛍️</span><h3>Yhteisön laajennukset</h3><p>Home Assistantiin sisäänrakennetun kauppapaikan kautta.</p></div>
       <div class="card tilt reveal"><span class="emo">🙈</span><h3>Ei tiedonkeruuta</h3><p>HA-Pocket ei lähetä meille mitään. Eikä muuten tämä sivustokaan.</p></div>
+      <div class="card tilt reveal"><span class="emo">⏰</span><h3>Herätys ja ajastin</h3><p>Aseta ajastimia puheella. Herätys soi itse laitteessa, myös ilman internetiä.</p></div>
+      <div class="card tilt reveal"><span class="emo">👋</span><h3>Liiketunnistin</h3><p>Etukamera voi herättää näytön. Kuvia ei tallenneta eikä lähetetä.</p></div>
+      <div class="card tilt reveal"><span class="emo">🛠️</span><h3>ESPHome Builder (beta)</h3><p>Rakenna omia ESP32-laitteita suoraan puhelimella tai tabletilla. Ilman tietokonetta.</p></div>
     </div>
 
     <div class="gallery reveal" id="gallery">
@@ -300,6 +317,14 @@ Valmis flashattavaksi.</div>
   <div class="wrap">
     <span class="kicker reveal">Mitä tarvitset</span>
     <h2 class="reveal">Sopiiko laitteesi?</h2>
+    <div class="check reveal" id="check">
+      <div class="qr"><svg role="img" aria-label="QR-Code: ha-pocket.de" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" class="segno"><path fill="#fff" d="M0 0h33v33h-33z"/><path class="qrline" stroke="#1f2937" d="M2 2.5h7m1 0h1m1 0h1m4 0h1m1 0h1m1 0h1m2 0h7m-29 1h1m5 0h1m3 0h3m1 0h1m1 0h3m1 0h1m1 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h2m1 0h1m2 0h2m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h3m3 0h1m4 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h3m2 0h2m1 0h1m1 0h2m2 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h1m3 0h2m1 0h3m-17 1h1m1 0h1m1 0h4m1 0h2m1 0h1m3 0h2m2 0h3m1 0h2m1 0h1m-29 1h4m3 0h2m1 0h1m1 0h1m2 0h3m2 0h3m3 0h1m1 0h1m-28 1h1m1 0h1m1 0h3m1 0h2m1 0h1m1 0h3m1 0h2m2 0h2m1 0h1m1 0h1m-26 1h3m4 0h3m2 0h1m4 0h4m3 0h2m-28 1h1m1 0h2m2 0h4m1 0h3m3 0h1m2 0h1m1 0h2m-19 1h1m1 0h2m1 0h2m1 0h1m3 0h1m1 0h3m1 0h1m1 0h1m1 0h1m-26 1h1m3 0h2m1 0h1m2 0h1m1 0h1m2 0h2m2 0h2m5 0h1m-28 1h3m3 0h3m2 0h2m1 0h1m1 0h1m1 0h1m2 0h2m3 0h1m-28 1h1m2 0h1m2 0h1m1 0h2m8 0h1m1 0h2m5 0h1m-27 1h2m1 0h1m2 0h2m2 0h1m1 0h5m3 0h2m3 0h3m-29 1h1m1 0h2m1 0h3m4 0h6m2 0h2m1 0h1m2 0h3m-27 1h3m2 0h2m2 0h2m4 0h3m4 0h2m1 0h2m-29 1h1m1 0h1m3 0h1m2 0h3m3 0h2m3 0h5m1 0h2m-20 1h2m1 0h2m1 0h1m1 0h1m2 0h2m3 0h1m3 0h1m-29 1h7m1 0h2m6 0h2m2 0h1m1 0h1m1 0h4m-28 1h1m5 0h1m1 0h1m4 0h2m2 0h1m2 0h1m3 0h1m1 0h1m-27 1h1m1 0h3m1 0h1m3 0h2m1 0h3m4 0h6m1 0h2m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h7m1 0h4m1 0h2m2 0h1m-29 1h1m1 0h3m1 0h1m7 0h1m3 0h3m3 0h2m2 0h1m-29 1h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m2 0h1m1 0h1m1 0h1m-28 1h7m3 0h1m1 0h3m2 0h1m2 0h2m2 0h2m1 0h1"/></svg></div>
+      <div>
+        <p class="chk-pc"><b>Skannaa koodi puhelimella tai tabletilla, jota haluat käyttää.</b></p>
+        <button class="btn blue" id="chkBtn">🔎 Tarkista tämä laite</button>
+        <p id="chkMsg" role="status"></p>
+      </div>
+    </div>
     <div class="req">
       <div class="card reveal"><b>📱 Laite</b>Android 8 tai uudempi, 64-bit (arm64), vähintään 3 Gt muistia</div>
       <div class="card reveal"><b>💽 Tallennustila</b>noin 3 Gt vapaana</div>
@@ -355,6 +380,7 @@ Valmis flashattavaksi.</div>
   </div>
 </section>
 
+<a class="btn dlbar" id="dlbar" href="#los">⬇ Lataa APK</a>
 <footer>
   <div class="wrap">
     <div>
@@ -376,6 +402,6 @@ Valmis flashattavaksi.</div>
     </div>
   </div>
 </footer>
-<script src="../assets/app.js?v=ebcca0dc" defer></script>
+<script src="../assets/app.js?v=6efbf974" defer></script>
 </body>
 </html>

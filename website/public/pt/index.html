@@ -31,10 +31,10 @@
 <link rel="alternate" hreflang="x-default" href="https://ha-pocket.de/en/">
 <link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/comic-neue-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=ebcca0dc">
+<link rel="stylesheet" href="../assets/style.css?v=6efbf974">
 <script>try{if(localStorage.getItem("standby")==="1")document.documentElement.classList.add("standby")}catch(e){}</script>
 
-<script>window.I18N={"locale": "pt-PT", "lines": ["A ligar por USB-Serial/JTAG …", "Chip: ESP32-C6 (rev v0.1) ✓", "Sem botão BOOT – reinício por USB ✓", "A gravar o bootloader …", "A gravar o firmware Zigbee (esp-coordinator) …", "A criar chave secreta para este dispositivo 🔐", "A gravar a chave no ESP …", "A verificar a soma de controlo ✓", "A reiniciar …", "Pronto! Desliga-o agora ✨"], "flash": "⚡ Gravar", "flashing": "⏳ A gravar …", "unplug": "🔌 Desligar", "again": "↺ De novo", "ready": "ESP32-C6 detetado no USB-C ✓\nPronto para gravar.", "searching": "\nUSB desligado.\nA procurar o ESP por Bluetooth …", "connected": "\nLigado (cifrado) ✓\nZigbee2MQTT a correr – 0,14 s de resposta 🚀", "charging": "a carregar", "guard": "proteção – carga desligada", "abiOk": "👍 Serve! O teu dispositivo é de 64 bits.", "abiNo": "😕 Infelizmente não – o HA-Pocket precisa de arm64-v8a.", "hold": "▶ Mantém «Start» 3 segundos", "holding": "Mantém … {s} s", "started": "🎉 O Home Assistant está a arrancar!"};</script>
+<script>window.I18N={"locale": "pt-PT", "lines": ["A ligar por USB-Serial/JTAG …", "Chip: ESP32-C6 (rev v0.1) ✓", "Sem botão BOOT – reinício por USB ✓", "A gravar o bootloader …", "A gravar o firmware Zigbee (esp-coordinator) …", "A criar chave secreta para este dispositivo 🔐", "A gravar a chave no ESP …", "A verificar a soma de controlo ✓", "A reiniciar …", "Pronto! Desliga-o agora ✨"], "flash": "⚡ Gravar", "flashing": "⏳ A gravar …", "unplug": "🔌 Desligar", "again": "↺ De novo", "ready": "ESP32-C6 detetado no USB-C ✓\nPronto para gravar.", "searching": "\nUSB desligado.\nA procurar o ESP por Bluetooth …", "connected": "\nLigado (cifrado) ✓\nZigbee2MQTT a correr – 0,14 s de resposta 🚀", "charging": "a carregar", "guard": "proteção – carga desligada", "abiOk": "👍 Serve! O teu dispositivo é de 64 bits.", "abiNo": "😕 Infelizmente não – o HA-Pocket precisa de arm64-v8a.", "hold": "▶ Mantém «Start» 3 segundos", "holding": "Mantém … {s} s", "started": "🎉 O Home Assistant está a arrancar!", "chkOk": "Serve! O teu dispositivo está pronto para o HA-Pocket.", "chkMaybe": "O Android serve. O navegador não revela se é de 64 bits. Verifica com o CPU-Z.", "chkNo": "Infelizmente não serve. O HA-Pocket precisa de Android 8, 64 bits (arm64) e 3 GB de RAM.", "chkPc": "Lê o código com o telemóvel ou tablet que queres usar."};</script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -44,14 +44,18 @@
   <div class="wrap">
     <a class="brand" href="#top"><img src="../assets/img/logo.svg" alt="" width="44" height="44">HA-Pocket</a>
     <div class="links">
-      <a href="#zigbee">Zigbee</a>
-      <a href="#live">Experimenta</a>
-      <a href="#features">Funções</a>
-      <a href="#tester">Testadores</a>
+      <div class="menu" id="menu">
+        <a href="#zigbee">Zigbee</a>
+        <a href="#live">Experimenta</a>
+        <a href="#features">Funções</a>
+        <a href="#geraet">O teu dispositivo serve?</a>
+        <a href="#tester">Testadores</a>
+      </div>
       <label class="sr" for="lang">Idioma</label>
       <select id="lang" class="langsel"><option value="de" data-href="../">Deutsch</option><option value="en" data-href="../en/">English</option><option value="uk" data-href="../uk/">Українська</option><option value="fr" data-href="../fr/">Français</option><option value="es" data-href="../es/">Español</option><option value="it" data-href="../it/">Italiano</option><option value="pt" data-href="../pt/" selected>Português</option><option value="nl" data-href="../nl/">Nederlands</option><option value="pl" data-href="../pl/">Polski</option><option value="cs" data-href="../cs/">Čeština</option><option value="da" data-href="../da/">Dansk</option><option value="sv" data-href="../sv/">Svenska</option><option value="nb" data-href="../nb/">Norsk</option><option value="fi" data-href="../fi/">Suomi</option><option value="is" data-href="../is/">Íslenska</option><option value="el" data-href="../el/">Ελληνικά</option><option value="tr" data-href="../tr/">Türkçe</option></select>
       <button class="toggle" id="themeBtn" title="Alternar modo escuro" aria-label="Alternar modo escuro">🌙</button>
       <a class="btn" href="#los">Transferir</a>
+      <button class="burger" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
     </div>
   </div>
 </nav>
@@ -210,7 +214,7 @@ Pronto para gravar.</div>
   <div class="wrap">
     <span class="kicker reveal">Como tudo se liga</span>
     <h2 class="reveal">Telemóvel. Bluetooth. Rádio.<br>Pronto.</h2>
-    <svg id="arch" class="reveal" viewBox="0 0 1100 300" role="img" aria-label="Esquema: telemóvel com Home Assistant, Zigbee2MQTT e Mosquitto, por Bluetooth até ao ESP32-C6, por Zigbee até lâmpadas, sensores e tomadas.">
+    <svg id="arch" class="arch reveal" viewBox="0 0 1100 300" role="img" aria-label="Esquema: telemóvel com Home Assistant, Zigbee2MQTT e Mosquitto, por Bluetooth até ao ESP32-C6, por Zigbee até lâmpadas, sensores e tomadas.">
       <defs><path id="p1" d="M330 150 L520 150"/><path id="p2" d="M680 150 L840 90"/><path id="p3" d="M680 150 L840 150"/><path id="p4" d="M680 150 L840 210"/></defs>
       <g>
         <rect class="box" x="30" y="40" width="300" height="220" rx="26" stroke-width="5"/>
@@ -242,6 +246,16 @@ Pronto para gravar.</div>
       <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.3s" begin=".2s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
       <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.1s" begin=".5s" repeatCount="indefinite"><mpath href="#p3"/></animateMotion></circle>
       <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.4s" begin=".8s" repeatCount="indefinite"><mpath href="#p4"/></animateMotion></circle>
+    </svg>
+    <svg id="archM" class="arch reveal" viewBox="0 0 340 520" role="img" aria-label="Esquema: telemóvel com Home Assistant, Zigbee2MQTT e Mosquitto, por Bluetooth até ao ESP32-C6, por Zigbee até lâmpadas, sensores e tomadas.">
+      <defs><path id="m1" d="M170 178 V248"/><path id="m2" d="M170 340 L60 422"/><path id="m3" d="M170 340 V422"/><path id="m4" d="M170 340 L280 422"/></defs>
+      <rect class="box" x="20" y="6" width="300" height="172" rx="12" stroke-width="3"/><text class="lbl" x="170" y="38" text-anchor="middle" font-size="21">📱 Telemóvel / Tablet</text><rect x="46" y="54" width="248" height="32" rx="9" fill="#fbbf24" stroke="#1f2937" stroke-width="2.5"/><text x="170.0" y="76.0" text-anchor="middle" font-size="17" fill="#1f2937">Home Assistant</text><rect x="46" y="94" width="248" height="32" rx="9" fill="#e0f6fe" stroke="#1f2937" stroke-width="2.5"/><text x="170.0" y="116.0" text-anchor="middle" font-size="17" fill="#1f2937">Zigbee2MQTT</text><rect x="46" y="134" width="248" height="32" rx="9" fill="#fff" stroke="#1f2937" stroke-width="2.5"/><text x="170.0" y="156.0" text-anchor="middle" font-size="17" fill="#1f2937">Mosquitto</text>
+      <use href="#m1" class="flowline" stroke="#18bcf2" stroke-width="5" fill="none"/><text class="lbl" x="184" y="219" font-size="17">Bluetooth 🔐</text>
+      <use href="#m2" class="flowline" stroke="#fbbf24" stroke-width="4" fill="none"/><use href="#m3" class="flowline" stroke="#fbbf24" stroke-width="4" fill="none"/><use href="#m4" class="flowline" stroke="#fbbf24" stroke-width="4" fill="none"/>
+      <rect x="85" y="250" width="170" height="80" rx="12" fill="#16a34a" stroke="#1f2937" stroke-width="4"/><rect x="100" y="270" width="38" height="38" rx="5" fill="#1f2937"/><text x="198" y="296" text-anchor="middle" font-size="18" fill="#fff">ESP32-C6</text>
+      <rect class="box" x="4" y="424" width="104" height="82" rx="12" stroke-width="3"/><text x="56" y="460" text-anchor="middle" font-size="26">💡</text><text class="lbl" x="56" y="490" text-anchor="middle" font-size="15">Lâmpadas</text><rect class="box" x="118" y="424" width="104" height="82" rx="12" stroke-width="3"/><text x="170" y="460" text-anchor="middle" font-size="26">🌡️</text><text class="lbl" x="170" y="490" text-anchor="middle" font-size="15">Sensores</text><rect class="box" x="232" y="424" width="104" height="82" rx="12" stroke-width="3"/><text x="284" y="460" text-anchor="middle" font-size="26">🔌</text><text class="lbl" x="284" y="490" text-anchor="middle" font-size="15">Tomadas</text>
+      <circle r="8" fill="#18bcf2" stroke="#1f2937" stroke-width="2.5"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#m1"/></animateMotion></circle>
+      <circle r="6" fill="#fbbf24" stroke="#1f2937" stroke-width="2.5"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#m3"/></animateMotion></circle>
     </svg>
   </div>
 </section>
@@ -288,6 +302,9 @@ Pronto para gravar.</div>
       <div class="card tilt reveal"><span class="emo">💾</span><h3>Cópias de segurança</h3><p>Pelo próprio Home Assistant – por exemplo para o OneDrive. Basta iniciar sessão.</p></div>
       <div class="card tilt reveal"><span class="emo">🛍️</span><h3>Extensões da comunidade</h3><p>Pelo marketplace integrado no Home Assistant.</p></div>
       <div class="card tilt reveal"><span class="emo">🙈</span><h3>Sem recolha de dados</h3><p>O HA-Pocket não nos envia nada. E este site também não.</p></div>
+      <div class="card tilt reveal"><span class="emo">⏰</span><h3>Despertador e temporizador</h3><p>Define temporizadores por voz. O despertador toca no próprio dispositivo, mesmo sem internet.</p></div>
+      <div class="card tilt reveal"><span class="emo">👋</span><h3>Sensor de movimento</h3><p>A câmara frontal pode acordar o ecrã. As imagens não são guardadas nem enviadas.</p></div>
+      <div class="card tilt reveal"><span class="emo">🛠️</span><h3>ESPHome Builder (beta)</h3><p>Cria os teus próprios dispositivos ESP32 no telemóvel ou tablet. Sem PC.</p></div>
     </div>
 
     <div class="gallery reveal" id="gallery">
@@ -305,6 +322,14 @@ Pronto para gravar.</div>
   <div class="wrap">
     <span class="kicker reveal">O que precisas</span>
     <h2 class="reveal">O teu dispositivo serve?</h2>
+    <div class="check reveal" id="check">
+      <div class="qr"><svg role="img" aria-label="QR-Code: ha-pocket.de" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" class="segno"><path fill="#fff" d="M0 0h33v33h-33z"/><path class="qrline" stroke="#1f2937" d="M2 2.5h7m1 0h1m1 0h1m4 0h1m1 0h1m1 0h1m2 0h7m-29 1h1m5 0h1m3 0h3m1 0h1m1 0h3m1 0h1m1 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h2m1 0h1m2 0h2m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h3m3 0h1m4 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h3m2 0h2m1 0h1m1 0h2m2 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h1m3 0h2m1 0h3m-17 1h1m1 0h1m1 0h4m1 0h2m1 0h1m3 0h2m2 0h3m1 0h2m1 0h1m-29 1h4m3 0h2m1 0h1m1 0h1m2 0h3m2 0h3m3 0h1m1 0h1m-28 1h1m1 0h1m1 0h3m1 0h2m1 0h1m1 0h3m1 0h2m2 0h2m1 0h1m1 0h1m-26 1h3m4 0h3m2 0h1m4 0h4m3 0h2m-28 1h1m1 0h2m2 0h4m1 0h3m3 0h1m2 0h1m1 0h2m-19 1h1m1 0h2m1 0h2m1 0h1m3 0h1m1 0h3m1 0h1m1 0h1m1 0h1m-26 1h1m3 0h2m1 0h1m2 0h1m1 0h1m2 0h2m2 0h2m5 0h1m-28 1h3m3 0h3m2 0h2m1 0h1m1 0h1m1 0h1m2 0h2m3 0h1m-28 1h1m2 0h1m2 0h1m1 0h2m8 0h1m1 0h2m5 0h1m-27 1h2m1 0h1m2 0h2m2 0h1m1 0h5m3 0h2m3 0h3m-29 1h1m1 0h2m1 0h3m4 0h6m2 0h2m1 0h1m2 0h3m-27 1h3m2 0h2m2 0h2m4 0h3m4 0h2m1 0h2m-29 1h1m1 0h1m3 0h1m2 0h3m3 0h2m3 0h5m1 0h2m-20 1h2m1 0h2m1 0h1m1 0h1m2 0h2m3 0h1m3 0h1m-29 1h7m1 0h2m6 0h2m2 0h1m1 0h1m1 0h4m-28 1h1m5 0h1m1 0h1m4 0h2m2 0h1m2 0h1m3 0h1m1 0h1m-27 1h1m1 0h3m1 0h1m3 0h2m1 0h3m4 0h6m1 0h2m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h7m1 0h4m1 0h2m2 0h1m-29 1h1m1 0h3m1 0h1m7 0h1m3 0h3m3 0h2m2 0h1m-29 1h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m2 0h1m1 0h1m1 0h1m-28 1h7m3 0h1m1 0h3m2 0h1m2 0h2m2 0h2m1 0h1"/></svg></div>
+      <div>
+        <p class="chk-pc"><b>Lê o código com o telemóvel ou tablet que queres usar.</b></p>
+        <button class="btn blue" id="chkBtn">🔎 Verificar este dispositivo</button>
+        <p id="chkMsg" role="status"></p>
+      </div>
+    </div>
     <div class="req">
       <div class="card reveal"><b>📱 Dispositivo</b>Android 8 ou mais recente, 64 bits (arm64), a partir de 3 GB de RAM</div>
       <div class="card reveal"><b>💽 Armazenamento</b>cerca de 3 GB livres</div>
@@ -360,6 +385,7 @@ Pronto para gravar.</div>
   </div>
 </section>
 
+<a class="btn dlbar" id="dlbar" href="#los">⬇ Transferir APK</a>
 <footer>
   <div class="wrap">
     <div>
@@ -381,6 +407,6 @@ Pronto para gravar.</div>
     </div>
   </div>
 </footer>
-<script src="../assets/app.js?v=ebcca0dc" defer></script>
+<script src="../assets/app.js?v=6efbf974" defer></script>
 </body>
 </html>

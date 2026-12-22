@@ -31,10 +31,10 @@
 <link rel="alternate" hreflang="x-default" href="https://ha-pocket.de/en/">
 <link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/comic-neue-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=ebcca0dc">
+<link rel="stylesheet" href="../assets/style.css?v=6efbf974">
 <script>try{if(localStorage.getItem("standby")==="1")document.documentElement.classList.add("standby")}catch(e){}</script>
 
-<script>window.I18N={"locale": "uk-UA", "lines": ["Підключення через USB-Serial/JTAG …", "Чип: ESP32-C6 (rev v0.1) ✓", "Кнопка BOOT не потрібна – скидання через USB ✓", "Запис завантажувача …", "Запис прошивки Zigbee (esp-coordinator) …", "Створення секретного ключа для цього пристрою 🔐", "Запис ключа на ESP …", "Перевірка контрольної суми ✓", "Перезапуск …", "Готово! Тепер від'єднай ✨"], "flash": "⚡ Прошити", "flashing": "⏳ Прошиваю …", "unplug": "🔌 Від'єднати", "again": "↺ Ще раз", "ready": "ESP32-C6 знайдено на USB-C ✓\nГотово до прошивки.", "searching": "\nUSB від'єднано.\nШукаю ESP через Bluetooth …", "connected": "\nПідключено (зашифровано) ✓\nZigbee2MQTT працює – 0,14 с на перемикання 🚀", "charging": "заряджається", "guard": "захист – заряджання вимк.", "abiOk": "👍 Підходить! Твій пристрій 64-бітний.", "abiNo": "😕 На жаль – HA-Pocket потрібен arm64-v8a.", "hold": "▶ Утримуй «Start» 3 секунди", "holding": "Утримуй … {s} с", "started": "🎉 Home Assistant запускається!"};</script>
+<script>window.I18N={"locale": "uk-UA", "lines": ["Підключення через USB-Serial/JTAG …", "Чип: ESP32-C6 (rev v0.1) ✓", "Кнопка BOOT не потрібна – скидання через USB ✓", "Запис завантажувача …", "Запис прошивки Zigbee (esp-coordinator) …", "Створення секретного ключа для цього пристрою 🔐", "Запис ключа на ESP …", "Перевірка контрольної суми ✓", "Перезапуск …", "Готово! Тепер від'єднай ✨"], "flash": "⚡ Прошити", "flashing": "⏳ Прошиваю …", "unplug": "🔌 Від'єднати", "again": "↺ Ще раз", "ready": "ESP32-C6 знайдено на USB-C ✓\nГотово до прошивки.", "searching": "\nUSB від'єднано.\nШукаю ESP через Bluetooth …", "connected": "\nПідключено (зашифровано) ✓\nZigbee2MQTT працює – 0,14 с на перемикання 🚀", "charging": "заряджається", "guard": "захист – заряджання вимк.", "abiOk": "👍 Підходить! Твій пристрій 64-бітний.", "abiNo": "😕 На жаль – HA-Pocket потрібен arm64-v8a.", "hold": "▶ Утримуй «Start» 3 секунди", "holding": "Утримуй … {s} с", "started": "🎉 Home Assistant запускається!", "chkOk": "Підходить! Твій пристрій готовий до HA-Pocket.", "chkMaybe": "Android підходить. Чи пристрій 64-бітний, браузер не повідомляє. Перевір у CPU-Z.", "chkNo": "На жаль, не підходить. HA-Pocket потребує Android 8, 64 біти (arm64) і 3 ГБ оперативної пам'яті.", "chkPc": "Відскануй код телефоном або планшетом, який хочеш використати."};</script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -44,14 +44,18 @@
   <div class="wrap">
     <a class="brand" href="#top"><img src="../assets/img/logo.svg" alt="" width="44" height="44">HA-Pocket</a>
     <div class="links">
-      <a href="#zigbee">Zigbee</a>
-      <a href="#live">Спробувати</a>
-      <a href="#features">Можливості</a>
-      <a href="#tester">Тестувальники</a>
+      <div class="menu" id="menu">
+        <a href="#zigbee">Zigbee</a>
+        <a href="#live">Спробувати</a>
+        <a href="#features">Можливості</a>
+        <a href="#geraet">Чи підходить твій пристрій?</a>
+        <a href="#tester">Тестувальники</a>
+      </div>
       <label class="sr" for="lang">Мова</label>
       <select id="lang" class="langsel"><option value="de" data-href="../">Deutsch</option><option value="en" data-href="../en/">English</option><option value="uk" data-href="../uk/" selected>Українська</option><option value="fr" data-href="../fr/">Français</option><option value="es" data-href="../es/">Español</option><option value="it" data-href="../it/">Italiano</option><option value="pt" data-href="../pt/">Português</option><option value="nl" data-href="../nl/">Nederlands</option><option value="pl" data-href="../pl/">Polski</option><option value="cs" data-href="../cs/">Čeština</option><option value="da" data-href="../da/">Dansk</option><option value="sv" data-href="../sv/">Svenska</option><option value="nb" data-href="../nb/">Norsk</option><option value="fi" data-href="../fi/">Suomi</option><option value="is" data-href="../is/">Íslenska</option><option value="el" data-href="../el/">Ελληνικά</option><option value="tr" data-href="../tr/">Türkçe</option></select>
       <button class="toggle" id="themeBtn" title="Перемкнути темну тему" aria-label="Перемкнути темну тему">🌙</button>
       <a class="btn" href="#los">Завантажити</a>
+      <button class="burger" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Меню"><i></i><i></i></button>
     </div>
   </div>
 </nav>
@@ -207,7 +211,7 @@
   <div class="wrap">
     <span class="kicker reveal">Як усе пов'язано</span>
     <h2 class="reveal">Смартфон. Bluetooth. Радіо.<br>Готово.</h2>
-    <svg id="arch" class="reveal" viewBox="0 0 1100 300" role="img" aria-label="Схема: смартфон із Home Assistant, Zigbee2MQTT і Mosquitto, через Bluetooth до ESP32-C6, через Zigbee до ламп, датчиків і розеток.">
+    <svg id="arch" class="arch reveal" viewBox="0 0 1100 300" role="img" aria-label="Схема: смартфон із Home Assistant, Zigbee2MQTT і Mosquitto, через Bluetooth до ESP32-C6, через Zigbee до ламп, датчиків і розеток.">
       <defs><path id="p1" d="M330 150 L520 150"/><path id="p2" d="M680 150 L840 90"/><path id="p3" d="M680 150 L840 150"/><path id="p4" d="M680 150 L840 210"/></defs>
       <g>
         <rect class="box" x="30" y="40" width="300" height="220" rx="26" stroke-width="5"/>
@@ -239,6 +243,16 @@
       <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.3s" begin=".2s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
       <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.1s" begin=".5s" repeatCount="indefinite"><mpath href="#p3"/></animateMotion></circle>
       <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.4s" begin=".8s" repeatCount="indefinite"><mpath href="#p4"/></animateMotion></circle>
+    </svg>
+    <svg id="archM" class="arch reveal" viewBox="0 0 340 520" role="img" aria-label="Схема: смартфон із Home Assistant, Zigbee2MQTT і Mosquitto, через Bluetooth до ESP32-C6, через Zigbee до ламп, датчиків і розеток.">
+      <defs><path id="m1" d="M170 178 V248"/><path id="m2" d="M170 340 L60 422"/><path id="m3" d="M170 340 V422"/><path id="m4" d="M170 340 L280 422"/></defs>
+      <rect class="box" x="20" y="6" width="300" height="172" rx="12" stroke-width="3"/><text class="lbl" x="170" y="38" text-anchor="middle" font-size="21">📱 Смартфон / Планшет</text><rect x="46" y="54" width="248" height="32" rx="9" fill="#fbbf24" stroke="#1f2937" stroke-width="2.5"/><text x="170.0" y="76.0" text-anchor="middle" font-size="17" fill="#1f2937">Home Assistant</text><rect x="46" y="94" width="248" height="32" rx="9" fill="#e0f6fe" stroke="#1f2937" stroke-width="2.5"/><text x="170.0" y="116.0" text-anchor="middle" font-size="17" fill="#1f2937">Zigbee2MQTT</text><rect x="46" y="134" width="248" height="32" rx="9" fill="#fff" stroke="#1f2937" stroke-width="2.5"/><text x="170.0" y="156.0" text-anchor="middle" font-size="17" fill="#1f2937">Mosquitto</text>
+      <use href="#m1" class="flowline" stroke="#18bcf2" stroke-width="5" fill="none"/><text class="lbl" x="184" y="219" font-size="17">Bluetooth 🔐</text>
+      <use href="#m2" class="flowline" stroke="#fbbf24" stroke-width="4" fill="none"/><use href="#m3" class="flowline" stroke="#fbbf24" stroke-width="4" fill="none"/><use href="#m4" class="flowline" stroke="#fbbf24" stroke-width="4" fill="none"/>
+      <rect x="85" y="250" width="170" height="80" rx="12" fill="#16a34a" stroke="#1f2937" stroke-width="4"/><rect x="100" y="270" width="38" height="38" rx="5" fill="#1f2937"/><text x="198" y="296" text-anchor="middle" font-size="18" fill="#fff">ESP32-C6</text>
+      <rect class="box" x="4" y="424" width="104" height="82" rx="12" stroke-width="3"/><text x="56" y="460" text-anchor="middle" font-size="26">💡</text><text class="lbl" x="56" y="490" text-anchor="middle" font-size="15">Лампи</text><rect class="box" x="118" y="424" width="104" height="82" rx="12" stroke-width="3"/><text x="170" y="460" text-anchor="middle" font-size="26">🌡️</text><text class="lbl" x="170" y="490" text-anchor="middle" font-size="15">Датчики</text><rect class="box" x="232" y="424" width="104" height="82" rx="12" stroke-width="3"/><text x="284" y="460" text-anchor="middle" font-size="26">🔌</text><text class="lbl" x="284" y="490" text-anchor="middle" font-size="15">Розетки</text>
+      <circle r="8" fill="#18bcf2" stroke="#1f2937" stroke-width="2.5"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#m1"/></animateMotion></circle>
+      <circle r="6" fill="#fbbf24" stroke="#1f2937" stroke-width="2.5"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#m3"/></animateMotion></circle>
     </svg>
   </div>
 </section>
@@ -285,6 +299,9 @@
       <div class="card tilt reveal"><span class="emo">💾</span><h3>Резервні копії</h3><p>Через сам Home Assistant – наприклад, в OneDrive. Просто увійди.</p></div>
       <div class="card tilt reveal"><span class="emo">🛍️</span><h3>Розширення спільноти</h3><p>Через маркетплейс, вбудований у Home Assistant.</p></div>
       <div class="card tilt reveal"><span class="emo">🙈</span><h3>Жодного збору даних</h3><p>HA-Pocket нічого нам не надсилає. І цей сайт, до речі, теж.</p></div>
+      <div class="card tilt reveal"><span class="emo">⏰</span><h3>Будильник і таймер</h3><p>Став таймери голосом. Будильник дзвонить на самому пристрої, навіть без інтернету.</p></div>
+      <div class="card tilt reveal"><span class="emo">👋</span><h3>Датчик руху</h3><p>Фронтальна камера може будити екран. Зображення не зберігаються й не надсилаються.</p></div>
+      <div class="card tilt reveal"><span class="emo">🛠️</span><h3>ESPHome Builder (бета)</h3><p>Створюй власні пристрої ESP32 просто на телефоні чи планшеті. Без ПК.</p></div>
     </div>
 
     <div class="gallery reveal" id="gallery">
@@ -302,6 +319,14 @@
   <div class="wrap">
     <span class="kicker reveal">Що потрібно</span>
     <h2 class="reveal">Чи підходить твій пристрій?</h2>
+    <div class="check reveal" id="check">
+      <div class="qr"><svg role="img" aria-label="QR-Code: ha-pocket.de" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" class="segno"><path fill="#fff" d="M0 0h33v33h-33z"/><path class="qrline" stroke="#1f2937" d="M2 2.5h7m1 0h1m1 0h1m4 0h1m1 0h1m1 0h1m2 0h7m-29 1h1m5 0h1m3 0h3m1 0h1m1 0h3m1 0h1m1 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h2m1 0h1m2 0h2m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h3m3 0h1m4 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h3m2 0h2m1 0h1m1 0h2m2 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h1m3 0h2m1 0h3m-17 1h1m1 0h1m1 0h4m1 0h2m1 0h1m3 0h2m2 0h3m1 0h2m1 0h1m-29 1h4m3 0h2m1 0h1m1 0h1m2 0h3m2 0h3m3 0h1m1 0h1m-28 1h1m1 0h1m1 0h3m1 0h2m1 0h1m1 0h3m1 0h2m2 0h2m1 0h1m1 0h1m-26 1h3m4 0h3m2 0h1m4 0h4m3 0h2m-28 1h1m1 0h2m2 0h4m1 0h3m3 0h1m2 0h1m1 0h2m-19 1h1m1 0h2m1 0h2m1 0h1m3 0h1m1 0h3m1 0h1m1 0h1m1 0h1m-26 1h1m3 0h2m1 0h1m2 0h1m1 0h1m2 0h2m2 0h2m5 0h1m-28 1h3m3 0h3m2 0h2m1 0h1m1 0h1m1 0h1m2 0h2m3 0h1m-28 1h1m2 0h1m2 0h1m1 0h2m8 0h1m1 0h2m5 0h1m-27 1h2m1 0h1m2 0h2m2 0h1m1 0h5m3 0h2m3 0h3m-29 1h1m1 0h2m1 0h3m4 0h6m2 0h2m1 0h1m2 0h3m-27 1h3m2 0h2m2 0h2m4 0h3m4 0h2m1 0h2m-29 1h1m1 0h1m3 0h1m2 0h3m3 0h2m3 0h5m1 0h2m-20 1h2m1 0h2m1 0h1m1 0h1m2 0h2m3 0h1m3 0h1m-29 1h7m1 0h2m6 0h2m2 0h1m1 0h1m1 0h4m-28 1h1m5 0h1m1 0h1m4 0h2m2 0h1m2 0h1m3 0h1m1 0h1m-27 1h1m1 0h3m1 0h1m3 0h2m1 0h3m4 0h6m1 0h2m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h7m1 0h4m1 0h2m2 0h1m-29 1h1m1 0h3m1 0h1m7 0h1m3 0h3m3 0h2m2 0h1m-29 1h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m2 0h1m1 0h1m1 0h1m-28 1h7m3 0h1m1 0h3m2 0h1m2 0h2m2 0h2m1 0h1"/></svg></div>
+      <div>
+        <p class="chk-pc"><b>Відскануй код телефоном або планшетом, який хочеш використати.</b></p>
+        <button class="btn blue" id="chkBtn">🔎 Перевірити цей пристрій</button>
+        <p id="chkMsg" role="status"></p>
+      </div>
+    </div>
     <div class="req">
       <div class="card reveal"><b>📱 Пристрій</b>Android 8 або новіший, 64-біт (arm64), від 3 ГБ оперативної пам'яті</div>
       <div class="card reveal"><b>💽 Пам'ять</b>близько 3 ГБ вільного місця</div>
@@ -357,6 +382,7 @@
   </div>
 </section>
 
+<a class="btn dlbar" id="dlbar" href="#los">⬇ Завантажити APK</a>
 <footer>
   <div class="wrap">
     <div>
@@ -378,6 +404,6 @@
     </div>
   </div>
 </footer>
-<script src="../assets/app.js?v=ebcca0dc" defer></script>
+<script src="../assets/app.js?v=6efbf974" defer></script>
 </body>
 </html>

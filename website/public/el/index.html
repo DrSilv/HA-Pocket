@@ -31,10 +31,10 @@
 <link rel="alternate" hreflang="x-default" href="https://ha-pocket.de/en/">
 <link rel="icon" href="../assets/img/logo.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/comic-neue-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=ebcca0dc">
+<link rel="stylesheet" href="../assets/style.css?v=6efbf974">
 <script>try{if(localStorage.getItem("standby")==="1")document.documentElement.classList.add("standby")}catch(e){}</script>
 
-<script>window.I18N={"locale": "el-GR", "lines": ["Σύνδεση μέσω USB-Serial/JTAG …", "Τσιπ: ESP32-C6 (rev v0.1) ✓", "Δεν χρειάζεται κουμπί BOOT – επαναφορά μέσω USB ✓", "Εγγραφή bootloader …", "Εγγραφή υλικολογισμικού Zigbee (esp-coordinator) …", "Δημιουργία μυστικού κλειδιού για αυτή τη συσκευή 🔐", "Εγγραφή κλειδιού στο ESP …", "Έλεγχος αθροίσματος ελέγχου ✓", "Επανεκκίνηση …", "Έτοιμο! Αποσύνδεσέ το τώρα ✨"], "flash": "⚡ Flash", "flashing": "⏳ Εγγραφή …", "unplug": "🔌 Αποσύνδεση", "again": "↺ Ξανά", "ready": "Βρέθηκε ESP32-C6 στο USB-C ✓\nΈτοιμο για εγγραφή.", "searching": "\nΤο USB αποσυνδέθηκε.\nΑναζήτηση ESP μέσω Bluetooth …", "connected": "\nΣυνδέθηκε (κρυπτογραφημένα) ✓\nΤο Zigbee2MQTT τρέχει – 0,14 s απόκριση 🚀", "charging": "φορτίζει", "guard": "προστασία – φόρτιση κλειστή", "abiOk": "👍 Ταιριάζει! Η συσκευή σου είναι 64-bit.", "abiNo": "😕 Δυστυχώς – το HA-Pocket χρειάζεται arm64-v8a.", "hold": "▶ Κράτα το «Start» 3 δευτερόλεπτα", "holding": "Κράτα … {s} s", "started": "🎉 Το Home Assistant ξεκινά!"};</script>
+<script>window.I18N={"locale": "el-GR", "lines": ["Σύνδεση μέσω USB-Serial/JTAG …", "Τσιπ: ESP32-C6 (rev v0.1) ✓", "Δεν χρειάζεται κουμπί BOOT – επαναφορά μέσω USB ✓", "Εγγραφή bootloader …", "Εγγραφή υλικολογισμικού Zigbee (esp-coordinator) …", "Δημιουργία μυστικού κλειδιού για αυτή τη συσκευή 🔐", "Εγγραφή κλειδιού στο ESP …", "Έλεγχος αθροίσματος ελέγχου ✓", "Επανεκκίνηση …", "Έτοιμο! Αποσύνδεσέ το τώρα ✨"], "flash": "⚡ Flash", "flashing": "⏳ Εγγραφή …", "unplug": "🔌 Αποσύνδεση", "again": "↺ Ξανά", "ready": "Βρέθηκε ESP32-C6 στο USB-C ✓\nΈτοιμο για εγγραφή.", "searching": "\nΤο USB αποσυνδέθηκε.\nΑναζήτηση ESP μέσω Bluetooth …", "connected": "\nΣυνδέθηκε (κρυπτογραφημένα) ✓\nΤο Zigbee2MQTT τρέχει – 0,14 s απόκριση 🚀", "charging": "φορτίζει", "guard": "προστασία – φόρτιση κλειστή", "abiOk": "👍 Ταιριάζει! Η συσκευή σου είναι 64-bit.", "abiNo": "😕 Δυστυχώς – το HA-Pocket χρειάζεται arm64-v8a.", "hold": "▶ Κράτα το «Start» 3 δευτερόλεπτα", "holding": "Κράτα … {s} s", "started": "🎉 Το Home Assistant ξεκινά!", "chkOk": "Ταιριάζει! Η συσκευή σου είναι έτοιμη για το HA-Pocket.", "chkMaybe": "Το Android είναι εντάξει. Ο browser δεν δείχνει αν είναι 64-bit. Έλεγξέ το με το CPU-Z.", "chkNo": "Δυστυχώς δεν ταιριάζει. Το HA-Pocket χρειάζεται Android 8, 64-bit (arm64) και 3 GB RAM.", "chkPc": "Σάρωσε τον κωδικό με το κινητό ή το tablet που θέλεις να χρησιμοποιήσεις."};</script>
 </head>
 <body>
 <div class="progress" aria-hidden="true"></div>
@@ -44,14 +44,18 @@
   <div class="wrap">
     <a class="brand" href="#top"><img src="../assets/img/logo.svg" alt="" width="44" height="44">HA-Pocket</a>
     <div class="links">
-      <a href="#zigbee">Zigbee</a>
-      <a href="#live">Δοκίμασε</a>
-      <a href="#features">Λειτουργίες</a>
-      <a href="#tester">Δοκιμαστές</a>
+      <div class="menu" id="menu">
+        <a href="#zigbee">Zigbee</a>
+        <a href="#live">Δοκίμασε</a>
+        <a href="#features">Λειτουργίες</a>
+        <a href="#geraet">Ταιριάζει η συσκευή σου;</a>
+        <a href="#tester">Δοκιμαστές</a>
+      </div>
       <label class="sr" for="lang">Γλώσσα</label>
       <select id="lang" class="langsel"><option value="de" data-href="../">Deutsch</option><option value="en" data-href="../en/">English</option><option value="uk" data-href="../uk/">Українська</option><option value="fr" data-href="../fr/">Français</option><option value="es" data-href="../es/">Español</option><option value="it" data-href="../it/">Italiano</option><option value="pt" data-href="../pt/">Português</option><option value="nl" data-href="../nl/">Nederlands</option><option value="pl" data-href="../pl/">Polski</option><option value="cs" data-href="../cs/">Čeština</option><option value="da" data-href="../da/">Dansk</option><option value="sv" data-href="../sv/">Svenska</option><option value="nb" data-href="../nb/">Norsk</option><option value="fi" data-href="../fi/">Suomi</option><option value="is" data-href="../is/">Íslenska</option><option value="el" data-href="../el/" selected>Ελληνικά</option><option value="tr" data-href="../tr/">Türkçe</option></select>
       <button class="toggle" id="themeBtn" title="Εναλλαγή σκοτεινού θέματος" aria-label="Εναλλαγή σκοτεινού θέματος">🌙</button>
       <a class="btn" href="#los">Λήψη</a>
+      <button class="burger" id="burger" aria-expanded="false" aria-controls="menu" aria-label="Μενού"><i></i><i></i></button>
     </div>
   </div>
 </nav>
@@ -210,7 +214,7 @@
   <div class="wrap">
     <span class="kicker reveal">Πώς δένουν όλα μαζί</span>
     <h2 class="reveal">Κινητό. Bluetooth. Ασύρματο.<br>Έτοιμο.</h2>
-    <svg id="arch" class="reveal" viewBox="0 0 1100 300" role="img" aria-label="Διάταξη: κινητό με Home Assistant, Zigbee2MQTT και Mosquitto, μέσω Bluetooth στο ESP32-C6, μέσω Zigbee σε λάμπες, αισθητήρες και πρίζες.">
+    <svg id="arch" class="arch reveal" viewBox="0 0 1100 300" role="img" aria-label="Διάταξη: κινητό με Home Assistant, Zigbee2MQTT και Mosquitto, μέσω Bluetooth στο ESP32-C6, μέσω Zigbee σε λάμπες, αισθητήρες και πρίζες.">
       <defs><path id="p1" d="M330 150 L520 150"/><path id="p2" d="M680 150 L840 90"/><path id="p3" d="M680 150 L840 150"/><path id="p4" d="M680 150 L840 210"/></defs>
       <g>
         <rect class="box" x="30" y="40" width="300" height="220" rx="26" stroke-width="5"/>
@@ -242,6 +246,16 @@
       <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.3s" begin=".2s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
       <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.1s" begin=".5s" repeatCount="indefinite"><mpath href="#p3"/></animateMotion></circle>
       <circle r="7" fill="#fbbf24" stroke="#1f2937" stroke-width="3"><animateMotion dur="1.4s" begin=".8s" repeatCount="indefinite"><mpath href="#p4"/></animateMotion></circle>
+    </svg>
+    <svg id="archM" class="arch reveal" viewBox="0 0 340 520" role="img" aria-label="Διάταξη: κινητό με Home Assistant, Zigbee2MQTT και Mosquitto, μέσω Bluetooth στο ESP32-C6, μέσω Zigbee σε λάμπες, αισθητήρες και πρίζες.">
+      <defs><path id="m1" d="M170 178 V248"/><path id="m2" d="M170 340 L60 422"/><path id="m3" d="M170 340 V422"/><path id="m4" d="M170 340 L280 422"/></defs>
+      <rect class="box" x="20" y="6" width="300" height="172" rx="12" stroke-width="3"/><text class="lbl" x="170" y="38" text-anchor="middle" font-size="21">📱 Κινητό / Tablet</text><rect x="46" y="54" width="248" height="32" rx="9" fill="#fbbf24" stroke="#1f2937" stroke-width="2.5"/><text x="170.0" y="76.0" text-anchor="middle" font-size="17" fill="#1f2937">Home Assistant</text><rect x="46" y="94" width="248" height="32" rx="9" fill="#e0f6fe" stroke="#1f2937" stroke-width="2.5"/><text x="170.0" y="116.0" text-anchor="middle" font-size="17" fill="#1f2937">Zigbee2MQTT</text><rect x="46" y="134" width="248" height="32" rx="9" fill="#fff" stroke="#1f2937" stroke-width="2.5"/><text x="170.0" y="156.0" text-anchor="middle" font-size="17" fill="#1f2937">Mosquitto</text>
+      <use href="#m1" class="flowline" stroke="#18bcf2" stroke-width="5" fill="none"/><text class="lbl" x="184" y="219" font-size="17">Bluetooth 🔐</text>
+      <use href="#m2" class="flowline" stroke="#fbbf24" stroke-width="4" fill="none"/><use href="#m3" class="flowline" stroke="#fbbf24" stroke-width="4" fill="none"/><use href="#m4" class="flowline" stroke="#fbbf24" stroke-width="4" fill="none"/>
+      <rect x="85" y="250" width="170" height="80" rx="12" fill="#16a34a" stroke="#1f2937" stroke-width="4"/><rect x="100" y="270" width="38" height="38" rx="5" fill="#1f2937"/><text x="198" y="296" text-anchor="middle" font-size="18" fill="#fff">ESP32-C6</text>
+      <rect class="box" x="4" y="424" width="104" height="82" rx="12" stroke-width="3"/><text x="56" y="460" text-anchor="middle" font-size="26">💡</text><text class="lbl" x="56" y="490" text-anchor="middle" font-size="15">Λάμπες</text><rect class="box" x="118" y="424" width="104" height="82" rx="12" stroke-width="3"/><text x="170" y="460" text-anchor="middle" font-size="26">🌡️</text><text class="lbl" x="170" y="490" text-anchor="middle" font-size="15">Αισθητήρες</text><rect class="box" x="232" y="424" width="104" height="82" rx="12" stroke-width="3"/><text x="284" y="460" text-anchor="middle" font-size="26">🔌</text><text class="lbl" x="284" y="490" text-anchor="middle" font-size="15">Πρίζες</text>
+      <circle r="8" fill="#18bcf2" stroke="#1f2937" stroke-width="2.5"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#m1"/></animateMotion></circle>
+      <circle r="6" fill="#fbbf24" stroke="#1f2937" stroke-width="2.5"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#m3"/></animateMotion></circle>
     </svg>
   </div>
 </section>
@@ -288,6 +302,9 @@
       <div class="card tilt reveal"><span class="emo">💾</span><h3>Αντίγραφα ασφαλείας</h3><p>Μέσα από το ίδιο το Home Assistant – για παράδειγμα στο OneDrive. Απλώς συνδέσου.</p></div>
       <div class="card tilt reveal"><span class="emo">🛍️</span><h3>Επεκτάσεις της κοινότητας</h3><p>Μέσα από το marketplace που είναι ενσωματωμένο στο Home Assistant.</p></div>
       <div class="card tilt reveal"><span class="emo">🙈</span><h3>Καμία συλλογή δεδομένων</h3><p>Το HA-Pocket δεν μας στέλνει τίποτα. Ούτε αυτή η ιστοσελίδα, παρεμπιπτόντως.</p></div>
+      <div class="card tilt reveal"><span class="emo">⏰</span><h3>Ξυπνητήρι και χρονόμετρο</h3><p>Βάλε χρονόμετρα με τη φωνή. Το ξυπνητήρι χτυπά στην ίδια τη συσκευή, και χωρίς ίντερνετ.</p></div>
+      <div class="card tilt reveal"><span class="emo">👋</span><h3>Αισθητήρας κίνησης</h3><p>Η μπροστινή κάμερα μπορεί να ξυπνά την οθόνη. Οι εικόνες δεν αποθηκεύονται ούτε στέλνονται.</p></div>
+      <div class="card tilt reveal"><span class="emo">🛠️</span><h3>ESPHome Builder (beta)</h3><p>Φτιάξε δικές σου συσκευές ESP32 στο κινητό ή το tablet. Χωρίς υπολογιστή.</p></div>
     </div>
 
     <div class="gallery reveal" id="gallery">
@@ -305,6 +322,14 @@
   <div class="wrap">
     <span class="kicker reveal">Τι χρειάζεσαι</span>
     <h2 class="reveal">Ταιριάζει η συσκευή σου;</h2>
+    <div class="check reveal" id="check">
+      <div class="qr"><svg role="img" aria-label="QR-Code: ha-pocket.de" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" class="segno"><path fill="#fff" d="M0 0h33v33h-33z"/><path class="qrline" stroke="#1f2937" d="M2 2.5h7m1 0h1m1 0h1m4 0h1m1 0h1m1 0h1m2 0h7m-29 1h1m5 0h1m3 0h3m1 0h1m1 0h3m1 0h1m1 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h2m1 0h1m2 0h2m2 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h3m3 0h1m4 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h3m2 0h2m1 0h1m1 0h2m2 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-21 1h1m3 0h2m1 0h3m-17 1h1m1 0h1m1 0h4m1 0h2m1 0h1m3 0h2m2 0h3m1 0h2m1 0h1m-29 1h4m3 0h2m1 0h1m1 0h1m2 0h3m2 0h3m3 0h1m1 0h1m-28 1h1m1 0h1m1 0h3m1 0h2m1 0h1m1 0h3m1 0h2m2 0h2m1 0h1m1 0h1m-26 1h3m4 0h3m2 0h1m4 0h4m3 0h2m-28 1h1m1 0h2m2 0h4m1 0h3m3 0h1m2 0h1m1 0h2m-19 1h1m1 0h2m1 0h2m1 0h1m3 0h1m1 0h3m1 0h1m1 0h1m1 0h1m-26 1h1m3 0h2m1 0h1m2 0h1m1 0h1m2 0h2m2 0h2m5 0h1m-28 1h3m3 0h3m2 0h2m1 0h1m1 0h1m1 0h1m2 0h2m3 0h1m-28 1h1m2 0h1m2 0h1m1 0h2m8 0h1m1 0h2m5 0h1m-27 1h2m1 0h1m2 0h2m2 0h1m1 0h5m3 0h2m3 0h3m-29 1h1m1 0h2m1 0h3m4 0h6m2 0h2m1 0h1m2 0h3m-27 1h3m2 0h2m2 0h2m4 0h3m4 0h2m1 0h2m-29 1h1m1 0h1m3 0h1m2 0h3m3 0h2m3 0h5m1 0h2m-20 1h2m1 0h2m1 0h1m1 0h1m2 0h2m3 0h1m3 0h1m-29 1h7m1 0h2m6 0h2m2 0h1m1 0h1m1 0h4m-28 1h1m5 0h1m1 0h1m4 0h2m2 0h1m2 0h1m3 0h1m1 0h1m-27 1h1m1 0h3m1 0h1m3 0h2m1 0h3m4 0h6m1 0h2m-29 1h1m1 0h3m1 0h1m1 0h2m1 0h7m1 0h4m1 0h2m2 0h1m-29 1h1m1 0h3m1 0h1m7 0h1m3 0h3m3 0h2m2 0h1m-29 1h1m5 0h1m1 0h1m1 0h1m1 0h1m1 0h2m1 0h2m1 0h1m2 0h1m1 0h1m1 0h1m-28 1h7m3 0h1m1 0h3m2 0h1m2 0h2m2 0h2m1 0h1"/></svg></div>
+      <div>
+        <p class="chk-pc"><b>Σάρωσε τον κωδικό με το κινητό ή το tablet που θέλεις να χρησιμοποιήσεις.</b></p>
+        <button class="btn blue" id="chkBtn">🔎 Έλεγχος αυτής της συσκευής</button>
+        <p id="chkMsg" role="status"></p>
+      </div>
+    </div>
     <div class="req">
       <div class="card reveal"><b>📱 Συσκευή</b>Android 8 ή νεότερο, 64-bit (arm64), από 3 GB μνήμη RAM</div>
       <div class="card reveal"><b>💽 Αποθήκευση</b>περίπου 3 GB ελεύθερα</div>
@@ -360,6 +385,7 @@
   </div>
 </section>
 
+<a class="btn dlbar" id="dlbar" href="#los">⬇ Λήψη APK</a>
 <footer>
   <div class="wrap">
     <div>
@@ -381,6 +407,6 @@
     </div>
   </div>
 </footer>
-<script src="../assets/app.js?v=ebcca0dc" defer></script>
+<script src="../assets/app.js?v=6efbf974" defer></script>
 </body>
 </html>

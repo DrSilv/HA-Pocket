@@ -7,6 +7,7 @@ from i18n_uk_fi_is import UK, FI, IS
 from i18n_sv_nb_da import SV, NB, DA
 from i18n_el_pt_cs_tr import EL, PT, CS, TR
 from i18n_house import HOUSE
+from i18n_extra import EXTRA, KEYS as EX_KEYS
 from i18n_explode import EXPLODE, KEYS as XV_KEYS
 
 SITE = os.environ.get("SITE", "https://ha-pocket.de")
@@ -22,6 +23,8 @@ tpl = open(os.path.join(os.path.dirname(__file__), "template.html")).read()
 for code, _, d in LANGS:
     d["house_label"], d["house_hint"] = HOUSE[code]
     d.update(zip(XV_KEYS, EXPLODE[code]))
+    assert len(EXTRA[code]) == len(EX_KEYS), code
+    d.update(zip(EX_KEYS, EXTRA[code]))
 
 for k in DE:
     for code, _, d in LANGS:
@@ -54,7 +57,7 @@ for code, name, d in LANGS:
     b = "" if code == "de" else "../"
     words, plain = h1(d["h1"])
     opts = "".join(f'<option value="{c}" data-href="{b}{"" if c=="de" else c+"/"}"{" selected" if c==code else ""}>{n}</option>' for c, n, _ in LANGS)
-    js = dict(d["js"])
+    js = dict(d["js"], chkOk=d["chk_ok"], chkMaybe=d["chk_maybe"], chkNo=d["chk_no"], chkPc=d["chk_pc"])
     v = dict(d)
     v.update(v=VER, lang=code, b=b, site=SITE, path=path_of(code), hreflang=hreflang,
              autolang=AUTOLANG if code == "de" else "", js=json.dumps(js, ensure_ascii=False),
