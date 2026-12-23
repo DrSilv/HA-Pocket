@@ -292,10 +292,10 @@ object Voice {
 
     fun detach() { synchronized(lock) { owner = null; connected = false } }
 
-    /** Nachricht an die Erweiterung (Päckchen-Art 4, JSON), z. B. {"timer_cancel": id}. */
     /** Home Assistant holt den Zustand der App sofort statt beim nächsten Abruf (alle 30 s). */
     fun refreshHa() { if (connected) control(JSONObject().put("refresh", true)) }
 
+    /** Nachricht an die Erweiterung (Päckchen-Art 4, JSON), z. B. {"timer_cancel": id}. */
     fun control(msg: JSONObject) {
         if (!connected) { AppLog.i("Sprachassistent: Home Assistant hört gerade nicht mit – Nachricht verworfen"); return }
         frames.offer(frame(4, msg.toString().toByteArray(Charsets.UTF_8)))

@@ -621,6 +621,8 @@ class MainActivity : Activity() {
         val wait = (onHa && !ok) || (showingWeb && onOtherSite() && siteIsDown)
         if (wait) waitView.text = waitText()
         waitView.visibility = if (wait) View.VISIBLE else View.GONE
+        // Verdeckte Fehlerseite auch für Vorleseprogramme ausblenden
+        web.importantForAccessibility = if (wait) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
         // Wieder da → frisch laden (die Fehlerseite bzw. alte Verbindung loswerden)
         if (ok && !was && onHa) { web.loadUrl(lastHaPage ?: haUrl); loadedSite = haUrl }
     }
