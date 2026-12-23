@@ -19,6 +19,9 @@ object Screen {
     private val main = Handler(Looper.getMainLooper())
     private var activityRef: WeakReference<MainActivity>? = null
 
+    /** Ist die App gerade zu sehen (Bildschirm an, im Vordergrund)? */
+    @Volatile var visible = false
+
     fun attach(a: MainActivity) { activityRef = WeakReference(a) }
     fun detach(a: MainActivity) { if (activityRef?.get() === a) activityRef = null }
     private val activity get() = activityRef?.get()

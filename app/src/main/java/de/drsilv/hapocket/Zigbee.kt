@@ -136,6 +136,8 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
     @Volatile private var hold = false
     @Volatile var running = false
         private set
+    /** Läuft und wird nicht gerade gestoppt. */
+    val active get() = running && !stopping
     /** Seit wann Zigbee2MQTT fertig gestartet ist (elapsedRealtime), 0 = gerade nicht. Siehe [EspReboot]. */
     @Volatile private var z2mStartedAt = 0L
 
@@ -177,6 +179,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                 }, "mqtt-lan").apply { isDaemon = true; start() }
                 Thread.sleep(3000)
                 AppLog.i("Zigbee: Oberfläche von Zigbee2MQTT in der App über den Knopf „Zigbee“")
+                Z2mUpdate.resumeProbation(paths, this)
                 loop(
                     "Zigbee2MQTT", 30,
                     // Ist Zigbee2MQTT gescheitert, den ESP vor dem nächsten Versuch neu starten

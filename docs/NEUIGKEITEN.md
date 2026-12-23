@@ -2,6 +2,10 @@
 
 **Deutsch**
 
+- **Sicherere App-Updates:** Vor der Installation wird Home Assistant jetzt sauber heruntergefahren, damit keine Daten verloren gehen. Wird nicht installiert, startet es von selbst wieder. Der Installations-Dialog öffnet sich nur noch, wenn die App zu sehen ist, sonst kommt eine Benachrichtigung.
+- Behoben: Startete die App während eines Zigbee2MQTT-Updates neu, blieb eine nicht startende neue Version eingetragen. Der automatische Rückweg zur alten Version geht jetzt danach weiter.
+- Seite „HA-Pocket“: meldet oben, wenn der Zigbee-Funkstick getrennt ist, und zeigt im Hochformat alle Reiter.
+- Knopf „Zigbee“: verständlicher Hinweis statt einer Browser-Fehlerseite, wenn Zigbee2MQTT nicht läuft. Der Schalter „Standby“ in Home Assistant zieht sofort nach.
 - Während ein Update läuft, zeigt Home Assistant das jetzt auch an, beim Home-Assistant-Update mit Fortschritt in Prozent.
 - Behoben: Startete Home Assistant ganz ohne Netz, fehlten die Einträge und Schalter von HA-Pocket („Einrichtungsfehler … No such device“). Die Erweiterung braucht jetzt kein WLAN mehr.
 - **Sicherere Updates von Home Assistant:** Die neue Version wird jetzt im Hintergrund geladen, Home Assistant läuft solange weiter. Bricht der Download ab, passiert nichts. Startet die neue Version nicht, läuft automatisch wieder die alte. (Braucht etwa 3 GB freien Speicher, sonst wird wie bisher direkt ersetzt.)

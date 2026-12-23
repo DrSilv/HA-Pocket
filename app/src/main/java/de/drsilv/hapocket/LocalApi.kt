@@ -172,7 +172,8 @@ class LocalApi(
             .put("z2m_update_running", Z2mUpdate.busy)
             .put("z2m_update_error", Z2mUpdate.lastError ?: JSONObject.NULL)
             .put("z2m_note", Z2mUpdate.note ?: JSONObject.NULL)
-            .put("esp_connected", BleLink.connected)
+            // Am USB gibt es keine Funkverbindung: unbekannt statt „getrennt“
+            .put("esp_connected", if (EspBridge.bleMac(ctx) != null) BleLink.connected else JSONObject.NULL)
             .put("esp_fw_rev", BleLink.fwRev)
             .put("esp_fw_version", BleLink.fwVersion ?: JSONObject.NULL)
             .put("esp_fw_bundled_rev", EspFlasher.FW_REV)

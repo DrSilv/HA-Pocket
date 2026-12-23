@@ -90,7 +90,6 @@ class MainActivity : Activity() {
         content.addView(logScroll, FrameLayout.LayoutParams(-1, -1))
         content.addView(web, FrameLayout.LayoutParams(-1, -1))
         waitView = TextView(this).apply {
-            text = tr("Home Assistant startet …\n\nDie Oberfläche erscheint von selbst, sobald sie bereit ist.", "Home Assistant is starting …\n\nThe interface appears by itself as soon as it is ready.")
             textSize = 18f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             setBackgroundColor(Color.rgb(0x18, 0xbc, 0xf2))
             setPadding((24 * dp).toInt(), 0, (24 * dp).toInt(), 0)
@@ -185,7 +184,8 @@ class MainActivity : Activity() {
                 override fun onReceivedError(v: WebView, req: WebResourceRequest, err: WebResourceError) {
                     // Home Assistant (noch) nicht erreichbar: statt der Android-Fehlerseite den Warte-Hinweis
                     // zeigen; die Prüfung in [haCheck] lädt neu, sobald es wieder antwortet.
-                    if (req.isForMainFrame) setHaReady(false)
+                    if (!req.isForMainFrame) return
+                    if (onOtherSite()) siteDown() else setHaReady(false)
                 }
                 override fun onPageFinished(v: WebView, url: String?) {
                     // Zuletzt offene HA-Seite merken (z. B. ein Dashboard), damit ein Neuladen dorthin zurückführt
@@ -295,6 +295,7 @@ class MainActivity : Activity() {
 
     /** Neue App-Version? Kurz nachfragen (im Hintergrund prüfen, Dialog nur wenn wirklich neuer). */
     private fun offerAppUpdate(fromNotification: Boolean) {
+        if (fromNotification && AppUpdater.confirm(applicationContext)) return   // schon geladen, nur noch bestätigen
         val app = applicationContext
         Thread({
             val avail = AppUpdater.check(app)
@@ -578,12 +579,48 @@ class MainActivity : Activity() {
         }
     }
 
+    // Zigbee2MQTT/ESPHome nicht erreichbar: Hinweis statt der Fehlerseite des Browsers, alle 5 s nachsehen
+    private var siteIsDown = false
+    private val siteRetry: Runnable = Runnable {
+        val site = loadedSite
+        if (!checking || !showingWeb || !siteIsDown || site == null || site == haUrl) return@Runnable
+        Thread({
+            val ok = try {
+                val c = java.net.URL(site).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 1500; c.readTimeout = 2500
+                c.responseCode.also { c.disconnect() } < 500
+            } catch (_: Exception) { false }
+            runOnUiThread {
+                if (!siteIsDown || loadedSite != site) return@runOnUiThread
+                if (ok) { siteIsDown = false; web.loadUrl(site); setHaReady(haReady) } else siteDown()
+            }
+        }, "site-check").start()
+    }
+
+    /** Zeigt die Ansicht gerade Zigbee2MQTT oder ESPHome statt Home Assistant? */
+    private fun onOtherSite() = loadedSite != null && loadedSite != haUrl
+
+    private fun siteDown() {
+        siteIsDown = true
+        setHaReady(haReady)
+        ui.removeCallbacks(siteRetry); ui.postDelayed(siteRetry, 5000)
+    }
+
+    private fun waitText() = when {
+        !onOtherSite() -> tr("Home Assistant startet …\n\nDie Oberfläche erscheint von selbst, sobald sie bereit ist.", "Home Assistant is starting …\n\nThe interface appears by itself as soon as it is ready.")
+        loadedSite == zigbeeUrl -> tr("Zigbee2MQTT läuft gerade nicht.\n\nMeist ist der ESP32-C6 nicht erreichbar: Hat er Strom, ist er in Reichweite?\n\nDie Seite erscheint von selbst, sobald es läuft.",
+            "Zigbee2MQTT is not running right now.\n\nUsually the ESP32-C6 cannot be reached: does it have power, is it in range?\n\nThe page appears by itself as soon as it is running.")
+        else -> tr("ESPHome antwortet gerade nicht.\n\nDie Seite erscheint von selbst, sobald es bereit ist.", "ESPHome is not responding right now.\n\nThe page appears by itself as soon as it is ready.")
+    }
+
     private fun setHaReady(ok: Boolean) {
         val was = haReady
         haReady = ok
         listOf(toggle, panelBtn).forEach { it.isEnabled = ok || (it === toggle && showingWeb); it.alpha = if (it.isEnabled) 1f else 0.4f }
         val onHa = showingWeb && (loadedSite == null || loadedSite == haUrl)
-        waitView.visibility = if (onHa && !ok) View.VISIBLE else View.GONE
+        val wait = (onHa && !ok) || (showingWeb && onOtherSite() && siteIsDown)
+        if (wait) waitView.text = waitText()
+        waitView.visibility = if (wait) View.VISIBLE else View.GONE
         // Wieder da → frisch laden (die Fehlerseite bzw. alte Verbindung loswerden)
         if (ok && !was && onHa) { web.loadUrl(lastHaPage ?: haUrl); loadedSite = haUrl }
     }
@@ -676,6 +713,7 @@ class MainActivity : Activity() {
         standbyView.visibility = if (on) View.VISIBLE else View.GONE
         ui.removeCallbacks(tickRun)
         if (on) { updateStandbyText(); ui.postDelayed(tickRun, 15_000) }
+        Voice.refreshHa()   // Schalter „Standby“ in Home Assistant gleich nachziehen
         applyScreenSettings()
         armIdle()
     }
@@ -757,6 +795,8 @@ class MainActivity : Activity() {
         diagBtn.visibility = if (on) View.GONE else View.VISIBLE
         toggle.text = if (!on) tr("Oberfläche", "Interface") else if (site != haUrl) tr("Zurück zu HA", "Back to HA") else tr("Protokoll", "Log")
         if (on) {
+            if (site != loadedSite) siteIsDown = false
+            else if (siteIsDown) { ui.removeCallbacks(siteRetry); ui.post(siteRetry) }
             // Home Assistant noch nicht da: Warte-Hinweis statt Fehlerseite; [haCheck] lädt nach
             if (site == haUrl && !haReady) { loadedSite = haUrl; setHaReady(false); return }
             if (loadedSite != site || web.url?.startsWith(site) != true) { web.loadUrl(site); loadedSite = site }
@@ -889,14 +929,17 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         armIdle()
+        Screen.visible = true
         checking = true; web.removeCallbacks(haCheck); web.post(haCheck)
+        if (siteIsDown) { ui.removeCallbacks(siteRetry); ui.post(siteRetry) }
         AppLog.listen(logListener); AppLog.listenStatus(statusListener)
         status.text = AppLog.status
     }
 
     override fun onStop() {
         ui.removeCallbacks(idleRun)
-        checking = false; web.removeCallbacks(haCheck)
+        Screen.visible = false
+        checking = false; web.removeCallbacks(haCheck); ui.removeCallbacks(siteRetry)
         AppLog.unlisten(logListener); AppLog.unlistenStatus(statusListener)
         super.onStop()
     }
