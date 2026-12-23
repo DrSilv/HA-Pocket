@@ -656,3 +656,6 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - **Update-Anzeige (0.24.1):** HA beachtet `in_progress` nur mit `UpdateEntityFeature.PROGRESS` – ohne das stand im Dialog weiter
   „Update verfügbar“. Jetzt gemeinsame Basis `PocketUpdate` (auch während des Backups davor), beim Core-Update mit Prozent
   (`update_percent` aus `ImageInstaller.percent`). Neue Update-Einträge davon ableiten.
+- **HA-Update mit `SystemSwap` bestanden (0.1.156, 2026.12.2 → 2026.12.3):** gut 7 min gesamt, HA beim Laden durchgehend erreichbar, nur
+  ~48 s weg, `rootfs-old`/`-new` danach aufgeräumt, Mosquitto + Zigbee2MQTT von selbst neu installiert, WLAN-Wechsel beim Laden
+  überstanden. **Ungeprüft:** Fortsetzen nach echtem Abbruch, Rückfall auf die alte Version.
