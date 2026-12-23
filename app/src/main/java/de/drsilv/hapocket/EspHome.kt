@@ -154,7 +154,7 @@ class EspHome(private val ctx: Context, private val paths: Paths) {
             return false
         } catch (e: Exception) {
             AppLog.e("ESPHome: Einrichtung fehlgeschlagen", e)
-            set("error", "Einrichtung fehlgeschlagen: ${e.message}")
+            set("error", "Einrichtung fehlgeschlagen: ${Requirements.explain(e)}")
             return false
         } finally {
             watcher.interrupt()

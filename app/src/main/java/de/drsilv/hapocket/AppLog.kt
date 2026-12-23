@@ -19,7 +19,7 @@ object AppLog {
     private val lines = ArrayDeque<String>()
     private val listeners = mutableListOf<(String) -> Unit>()
     private val main = Handler(Looper.getMainLooper())
-    private var file: File? = null
+    private var file: LogFile? = null
     private val fmt = SimpleDateFormat("HH:mm:ss", Locale.GERMANY)
 
     @Volatile var status: String = tr("Bereit", "Ready")
@@ -29,9 +29,7 @@ object AppLog {
     fun init(ctx: Context) {
         if (file != null) return
         val dir = File(ctx.filesDir, "logs").apply { mkdirs() }
-        val f = File(dir, "hapocket.log")
-        if (f.length() > 5_000_000) f.renameTo(File(dir, "hapocket.old.log"))
-        file = f
+        file = LogFile(File(dir, "hapocket.log"), File(dir, "hapocket.old.log"))
     }
 
     fun i(msg: String) = add("${fmt.format(Date())} $msg")
@@ -57,7 +55,7 @@ object AppLog {
         Log.i(TAG, line)
         lines.addLast(line)
         while (lines.size > MAX_LINES) lines.removeFirst()
-        try { file?.appendText(line + "\n") } catch (_: Exception) {}
+        try { file?.append(line) } catch (_: Exception) {}
         main.post { listeners.toList().forEach { it(line) } }
     }
 
@@ -67,4 +65,23 @@ object AppLog {
     fun unlisten(l: (String) -> Unit) { listeners.remove(l) }
     fun listenStatus(l: (String) -> Unit) { statusListeners.add(l) }
     fun unlistenStatus(l: (String) -> Unit) { statusListeners.remove(l) }
+}
+
+/**
+ * Protokolldatei mit fester Obergrenze: Ist sie voll, wird sie zur „alten“ Datei (die vorige alte entfällt)
+ * und eine neue beginnt. Zusammen belegen beide also höchstens etwa das Doppelte von [max].
+ */
+class LogFile(private val file: File, private val old: File, private val max: Long = 5_000_000) {
+    private var size = file.length()
+
+    fun append(line: String) {
+        val bytes = (line + "\n").toByteArray()
+        if (size > 0 && size + bytes.size > max) {
+            // Lässt sie sich nicht umbenennen, lieber leeren als weiter wachsen
+            if (!file.renameTo(old)) file.delete()
+            size = file.length()
+        }
+        file.appendBytes(bytes)
+        size += bytes.size
+    }
 }

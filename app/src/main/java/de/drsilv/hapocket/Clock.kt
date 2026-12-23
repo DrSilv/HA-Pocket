@@ -1,6 +1,9 @@
 package de.drsilv.hapocket
 
 import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -34,6 +37,10 @@ import java.util.concurrent.ConcurrentHashMap
 object Clock {
     private const val PREFS = "hapocket"
     private const val ACTION_ALARM = "de.drsilv.hapocket.ALARM"
+    const val ACTION_STOP = "de.drsilv.hapocket.RING_STOP"
+    const val ACTION_SNOOZE = "de.drsilv.hapocket.RING_SNOOZE"
+    private const val CHANNEL = "ringing"
+    private const val NOTIF_ID = 41
     private const val RING_MAX_MS = 10 * 60_000L          // spätestens dann von selbst aus
     private const val TIMER_RING_MAX_MS = 3 * 60_000L
 
@@ -193,6 +200,7 @@ object Clock {
     @Volatile var ringing: String? = null; private set      // Titel, solange es klingelt
     @Volatile var ringKind: String? = null; private set     // "timer" | "alarm"
     @Volatile var ringSince = 0L; private set
+    @Volatile private var ringUntil = 0L                    // spätestens dann verschwindet auch die Benachrichtigung
     private var thread: HandlerThread? = null
     private var handler: Handler? = null
     private var player: MediaPlayer? = null
@@ -204,7 +212,11 @@ object Clock {
         val app = ctx.applicationContext
         stopSound(app)
         ringing = title; ringKind = kind; ringSince = System.currentTimeMillis()
+        val maxMs = if (test) 8000L else if (kind == "timer") TIMER_RING_MAX_MS else RING_MAX_MS
+        ringUntil = ringSince + maxMs
         if (!test) AppLog.i("Klingeln: $title")
+        // Vor dem Aufwecken: nur bei dunklem Bildschirm öffnet Android das Klingel-Bild von selbst
+        if (Screen.visible) hideNotification(app) else showNotification(app)
         Screen.turnOn(app)
         if (!test && !Screen.inForeground()) try {   // App nach vorne holen, damit „Stopp“ zu sehen ist (geht nicht überall)
             app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
@@ -224,7 +236,6 @@ object Clock {
         val h = Handler(t.looper); handler = h
         val rampMs = ramp(app) * 1000L
         val start = System.currentTimeMillis()
-        val maxMs = if (test) 8000L else if (kind == "timer") TIMER_RING_MAX_MS else RING_MAX_MS
         fun level(): Float = if (rampMs <= 0) 1f else (0.06f + 0.94f * ((System.currentTimeMillis() - start).toFloat() / rampMs)).coerceAtMost(1f)
         if (sound(app) == "alarm") {
             try {
@@ -269,6 +280,7 @@ object Clock {
     @Synchronized
     fun stop(ctx: Context, snooze: Boolean = false, auto: Boolean = false) {
         val app = ctx.applicationContext
+        hideNotification(app)
         val title = ringing ?: return
         val kind = ringKind
         ringing = null; ringKind = null
@@ -282,6 +294,53 @@ object Clock {
             AppLog.i(if (auto) "Klingeln: nach längerer Zeit von selbst beendet" else "Klingeln: gestoppt")
         }
         Screen.timersChanged()
+    }
+
+    /** Die App ist nicht mehr zu sehen: Klingelt es noch, gibt es „Stopp“ jetzt in der Benachrichtigung. */
+    fun activityHidden(ctx: Context) {
+        if (ringing == null) return
+        // Bildschirm von Hand ausgeschaltet: nicht gleich wieder aufwecken
+        val on = ctx.getSystemService(PowerManager::class.java).isInteractive
+        showNotification(ctx.applicationContext, fullScreen = on)
+    }
+
+    /**
+     * „Stopp“ und „Schlummern“ als Benachrichtigung. Ab Android 10 darf die App ihr Klingel-Bild nicht mehr
+     * über eine andere App legen – ohne die Benachrichtigung ließe sich das Klingeln dort nicht beenden.
+     * Ohne eigenen Ton: es klingelt ja schon.
+     */
+    private fun showNotification(app: Context, fullScreen: Boolean = true) {
+        val title = ringing ?: return
+        val left = ringUntil - System.currentTimeMillis()
+        if (left <= 0) return
+        try {
+            val nm = app.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("Wecker und Timer", "Alarms and timers"), NotificationManager.IMPORTANCE_HIGH).apply {
+                setSound(null, null); enableVibration(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            })
+            if (!nm.areNotificationsEnabled()) AppLog.i("Klingeln: Benachrichtigungen sind für HA-Pocket ausgeschaltet – „Stopp“ gibt es nur in der App und in Home Assistant")
+            val open = PendingIntent.getActivity(app, 9, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+            fun action(text: String, what: String) = Notification.Action.Builder(null as android.graphics.drawable.Icon?, text,
+                PendingIntent.getBroadcast(app, 10, Intent(app, AlarmReceiver::class.java).setAction(what), PendingIntent.FLAG_IMMUTABLE)).build()
+            nm.notify(NOTIF_ID, Notification.Builder(app, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_hapocket)
+                .setContentTitle(title)
+                .setContentText(if (ringKind == "timer") tr("Timer abgelaufen", "Timer finished") else tr("Wecker klingelt", "Alarm ringing"))
+                .setCategory(Notification.CATEGORY_ALARM)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setTimeoutAfter(left + 2000)
+                .addAction(action(tr("Stopp", "Stop"), ACTION_STOP))
+                .apply { if (fullScreen) setFullScreenIntent(open, true) }
+                .apply { if (ringKind == "alarm") addAction(action(tr("Schlummern", "Snooze"), ACTION_SNOOZE)) }
+                .build())
+        } catch (e: Exception) { AppLog.e("Klingeln: Benachrichtigung nicht möglich", e) }
+    }
+
+    private fun hideNotification(app: Context) {
+        try { app.getSystemService(NotificationManager::class.java).cancel(NOTIF_ID) } catch (_: Exception) {}
     }
 
     /** Schlummern abbrechen (Wecker für heute erledigt). */
@@ -322,12 +381,18 @@ object Clock {
     }
 }
 
-/** Android-Wecker hat ausgelöst. */
+/** Android-Wecker hat ausgelöst, oder „Stopp“/„Schlummern“ in der Benachrichtigung wurde angetippt. */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         Thread({
-            try { Clock.fire(context.applicationContext) } finally { pending.finish() }
+            try {
+                when (intent.action) {
+                    Clock.ACTION_STOP -> Clock.stop(context)
+                    Clock.ACTION_SNOOZE -> Clock.stop(context, snooze = true)
+                    else -> Clock.fire(context.applicationContext)
+                }
+            } finally { pending.finish() }
         }, "alarm-fire").start()
     }
 }

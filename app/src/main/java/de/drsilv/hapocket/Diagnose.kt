@@ -64,15 +64,36 @@ object Diagnose {
         sb.appendLine("Geschrieben pro Tag: ${WriteMeter.perDayMb(ctx)?.let { "%.0f MB".format(it) } ?: "noch unbekannt"}")
         sb.appendLine()
         sb.appendLine("===== Protokoll der App (letzte $APP_LINES Zeilen) =====")
-        sb.appendLine(tail(File(paths.files, "logs/hapocket.log"), APP_LINES))
+        sb.appendLine(tail(File(paths.files, "logs/hapocket.log"), APP_LINES, File(paths.files, "logs/hapocket.old.log")))
         sb.appendLine("===== home-assistant.log (letzte $HA_LINES Zeilen) =====")
         sb.appendLine(tail(File(paths.config, "home-assistant.log"), HA_LINES))
         return redact(sb.toString())
     }
 
-    private fun tail(f: File, n: Int): String = try {
-        if (!f.exists()) "(keine Datei)" else f.readLines().takeLast(n).joinToString("\n")
+    /**
+     * Die letzten [n] Zeilen. Liest nur das Ende der Datei, damit eine sehr große Datei nicht den
+     * Arbeitsspeicher füllt. Reicht [f] nicht (gerade erst neu begonnen), kommt das Ende von [before] davor.
+     */
+    fun tail(f: File, n: Int, before: File? = null): String = try {
+        var lines = lastLines(f, n)
+        if (lines.size < n && before != null) lines = lastLines(before, n - lines.size) + lines
+        if (lines.isEmpty() && !f.exists()) "(keine Datei)" else lines.joinToString("\n")
     } catch (e: Exception) { "(nicht lesbar: ${e.message})" }
+
+    private const val TAIL_BYTES = 1_000_000L
+
+    private fun lastLines(f: File, n: Int): List<String> {
+        if (!f.exists()) return emptyList()
+        java.io.RandomAccessFile(f, "r").use { r ->
+            val from = (r.length() - TAIL_BYTES).coerceAtLeast(0)
+            r.seek(from)
+            val buf = ByteArray((r.length() - from).toInt())
+            r.readFully(buf)
+            val lines = String(buf, Charsets.UTF_8).removeSuffix("\n").split('\n')
+            // Mitten in der Datei begonnen: die erste Zeile ist angeschnitten
+            return (if (from > 0) lines.drop(1) else lines).takeLast(n)
+        }
+    }
 
     private val IPV4 = Regex("""\b(?!127\.0\.0\.1\b)(?!0\.0\.0\.0\b)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b""")
     private val IPV6 = Regex("""\b(?:[0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}\b""")
