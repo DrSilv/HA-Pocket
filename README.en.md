@@ -165,3 +165,7 @@ are available in English.
 [proot-distro](https://github.com/termux/proot-distro),
 [HomeAssistant-Termux](https://github.com/huytungst/HomeAssistant-Termux),
 [Home-Assistant-For-Android](https://github.com/clutchthrower/Home-Assistant-For-Android)
+
+---
+
+<p align="center"><a href="https://github.com/DrSilv"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/drsilv-dunkel.svg"><img src="docs/img/drsilv-hell.svg" alt="DrSilv" height="36"></picture></a><br><sub>A project by DrSilv</sub></p>
