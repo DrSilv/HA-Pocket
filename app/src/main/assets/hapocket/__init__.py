@@ -42,7 +42,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT, Platform.ASSIST_SATELLITE,
 ]
-PANEL_VERSION = "0.20.1"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.20.2"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:

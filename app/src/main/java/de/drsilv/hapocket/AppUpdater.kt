@@ -152,12 +152,48 @@ object AppUpdater {
             s.openWrite("HA-Pocket.apk", 0, apk.length()).use { out -> apk.inputStream().use { it.copyTo(out) }; s.fsync(out) }
             val flags = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
             val pending = PendingIntent.getBroadcast(ctx, id, Intent(ACTION_RESULT).setPackage(ctx.packageName), flags)
-            ctx.applicationContext.registerReceiver(ResultReceiver(), IntentFilter(ACTION_RESULT))
+            if (!receiverOn) { ctx.applicationContext.registerReceiver(ResultReceiver(), IntentFilter(ACTION_RESULT)); receiverOn = true }
             s.commit(pending.intentSender)
         }
     }
 
-    /** Android meldet "Bestätigung nötig" → Dialog öffnen, sonst Benachrichtigung zum Antippen. */
+    private const val CONFIRM_WAIT_MS = 180_000L
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private val giveUp = Runnable { HaService.resumeAfterInstall() }
+    private var receiverOn = false
+    @Volatile private var confirming = false
+    /** Der Installations-Dialog von Android für die geladene Version. */
+    @Volatile private var confirmDialog: Intent? = null
+
+    /**
+     * Installations-Dialog öffnen. Mit der Bestätigung beendet Android die ganze App – deshalb wird Home Assistant
+     * vorher sauber heruntergefahren (sonst fehlen die letzten Werte, 23.12.2026). Wird nicht installiert, startet
+     * es wieder: sofort bei „Abbrechen“, sonst nach [CONFIRM_WAIT_MS]. false = es wartet keine geladene Version.
+     */
+    fun confirm(ctx: Context): Boolean {
+        val dialog = confirmDialog ?: return false
+        if (confirming) return true
+        confirming = true
+        main.removeCallbacks(giveUp)
+        Thread({
+            try {
+                HaService.pauseForInstall()
+                ctx.startActivity(dialog)
+            } catch (e: Exception) {
+                AppLog.e("Update: Installations-Dialog konnte nicht geöffnet werden", e)
+                HaService.resumeAfterInstall()
+            } finally {
+                main.postDelayed(giveUp, CONFIRM_WAIT_MS)
+                confirming = false
+            }
+        }, "app-update-confirm").start()
+        return true
+    }
+
+    /**
+     * Android meldet "Bestätigung nötig" → ist die App gerade zu sehen, den Dialog öffnen. Sonst nur eine
+     * Benachrichtigung: Home Assistant soll nicht ausgehen, solange niemand am Gerät ist.
+     */
     private class ResultReceiver : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
             when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
@@ -165,12 +201,19 @@ object AppUpdater {
                     @Suppress("DEPRECATION")
                     val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
                     confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    try { ctx.startActivity(confirm) } catch (_: Exception) {}
-                    // Falls Android den Dialog aus dem Hintergrund nicht zeigt: Benachrichtigung als Weg dorthin
-                    notify(ctx, tr("HA-Pocket-Update bereit", "HA-Pocket update ready"), tr("Tippen, um die neue Version zu installieren.", "Tap to install the new version."), confirm)
+                    confirmDialog = confirm
+                    notify(ctx, tr("HA-Pocket-Update bereit", "HA-Pocket update ready"), tr("Tippen, um die neue Version zu installieren.", "Tap to install the new version."),
+                        Intent(ctx, MainActivity::class.java).putExtra("app_update", true))
+                    if (Screen.visible) AppUpdater.confirm(ctx.applicationContext)
                 }
                 PackageInstaller.STATUS_SUCCESS -> AppLog.i("Update installiert")
-                else -> AppLog.i("Update nicht installiert: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+                else -> {
+                    AppLog.i("Update nicht installiert: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+                    confirmDialog = null
+                    ctx.getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
+                    main.removeCallbacks(giveUp)
+                    HaService.resumeAfterInstall()
+                }
             }
         }
     }

@@ -18,6 +18,7 @@ import java.net.URL
  *   (bestehende Installationen ändern sich also erst, wenn jemand „Installieren“ drückt).
  * - Vor dem Umschalten werden die Zigbee2MQTT-Daten gesichert. Meldet die neue Version nicht innerhalb
  *   von [START_TIMEOUT_S] Sekunden „Zigbee2MQTT started“, geht es zur alten Version und den alten Daten zurück.
+ *   Diese Probezeit steht in einer Datei ([Z2mProbation]) und läuft nach einem Neustart der App weiter.
  * - Am ESP32-C6 ändert sich nichts (PRIO 1+: Firmware bleibt, wie sie ist).
  */
 object Z2mUpdate {
@@ -144,27 +145,58 @@ object Z2mUpdate {
             zigbee.restartZ2m {
                 copyData(File(p.config, "zigbee2mqtt"), backup)
                 previousFile(p).writeText("$before\n")
+                Z2mProbation(dir(p)).begin(v, before)
                 currentFile(p).writeText("$v\n")
             }
             AppLog.i("Zigbee2MQTT: auf $v umgeschaltet, warte auf den Start …")
 
             // 5. Startet sie? Sonst zurück.
-            val end = switchedAt + START_TIMEOUT_S * 1000L
-            while (startedAt < switchedAt && System.currentTimeMillis() < end) Thread.sleep(2000)
-            if (startedAt < switchedAt) {
-                AppLog.e("Zigbee2MQTT $v ist nicht gestartet – zurück zur vorigen Version ($before)")
-                zigbee.restartZ2m {
-                    restoreData(backup, File(p.config, "zigbee2mqtt"))
-                    if (before == ALPINE) currentFile(p).delete() else currentFile(p).writeText("$before\n")
-                }
-                error(tr("Zigbee2MQTT $v ist nicht gestartet, die vorige Version läuft wieder", "Zigbee2MQTT $v did not start, the previous version is running again"))
-            }
-            AppLog.i("Zigbee2MQTT $v läuft")
-            cleanup(p, keep = setOf(v, before))
+            probation(p, zigbee, v, before, switchedAt)
         } catch (e: Exception) {
             lastError = e.message ?: e.toString()
             AppLog.e("Zigbee2MQTT-Update: $lastError")
         } finally { busy = false }
+    }
+
+    /** Wartet auf den Start von [v] und geht sonst zu [before] zurück. Wird Zigbee vorher gestoppt, geht es beim nächsten Start weiter. */
+    private fun probation(p: Paths, zigbee: Zigbee, v: String, before: String, since: Long) {
+        val end = since + START_TIMEOUT_S * 1000L
+        while (startedAt < since && System.currentTimeMillis() < end) {
+            if (!zigbee.active) { AppLog.i("Zigbee2MQTT $v: Zigbee wurde gestoppt, der Start wird beim nächsten Mal geprüft"); return }
+            Thread.sleep(2000)
+        }
+        val mark = Z2mProbation(dir(p))
+        if (startedAt < since) {
+            AppLog.e("Zigbee2MQTT $v ist nicht gestartet – zurück zur vorigen Version ($before)")
+            zigbee.restartZ2m {
+                restoreData(File(dir(p), "daten-vor-$v"), File(p.config, "zigbee2mqtt"))
+                if (before == ALPINE) currentFile(p).delete() else currentFile(p).writeText("$before\n")
+                mark.end()
+            }
+            error(tr("Zigbee2MQTT $v ist nicht gestartet, die vorige Version ist wieder eingesetzt", "Zigbee2MQTT $v did not start, the previous version is back in place"))
+        }
+        mark.end()
+        AppLog.i("Zigbee2MQTT $v läuft")
+        cleanup(p, keep = setOf(v, before))
+    }
+
+    /**
+     * Wurde die App während der Probezeit neu gestartet (z. B. durch ihr eigenes Update), die Prüfung
+     * fortsetzen – sonst bliebe eine Version, die nicht startet, für immer eingetragen (23.12.2026).
+     * Ruft [Zigbee] auf, kurz bevor es Zigbee2MQTT startet.
+     */
+    fun resumeProbation(p: Paths, zigbee: Zigbee) {
+        if (busy) return
+        val (v, before) = Z2mProbation(dir(p)).pending(current(p)) ?: return
+        busy = true; lastError = null
+        val since = System.currentTimeMillis()
+        AppLog.i("Zigbee2MQTT: Probezeit von $v läuft noch, warte auf den Start …")
+        Thread({
+            try { probation(p, zigbee, v, before, since) } catch (e: Exception) {
+                lastError = e.message ?: e.toString()
+                AppLog.e("Zigbee2MQTT-Update: $lastError")
+            } finally { busy = false }
+        }, "z2m-probation").start()
     }
 
     /** Alte Versionen und Datensicherungen löschen; behalten werden die aktuelle und die vorige. */
@@ -199,6 +231,21 @@ object Z2mUpdate {
         val pr = pb.start()
         pr.inputStream.bufferedReader().useLines { lines -> lines.forEach { AppLog.raw("[z2m-update] $it") } }
         return pr.waitFor()
+    }
+}
+
+/** Merkt sich in [dir], dass eine neue Version noch nicht bewiesen hat, dass sie startet. */
+class Z2mProbation(dir: File) {
+    private val file = File(dir, "probation")
+
+    fun begin(version: String, before: String) = file.writeText("$version\n$before\n")
+    fun end() { file.delete() }
+
+    /** (neue Version, vorige Version), oder null. Ist inzwischen etwas anderes als [current] eingetragen, gilt der Vermerk nicht mehr. */
+    fun pending(current: String?): Pair<String, String>? {
+        val l = try { file.readLines().map { it.trim() } } catch (_: Exception) { return null }
+        if (l.size < 2 || l[0].isEmpty() || l[1].isEmpty() || l[0] != current) { end(); return null }
+        return l[0] to l[1]
     }
 }
 

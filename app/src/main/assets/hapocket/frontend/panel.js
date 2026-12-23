@@ -18,7 +18,7 @@ const TEXT = {
   de: {
     tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", clock: "Wecker", battery: "Akku", zigbee: "Zigbee & MQTT", esphome: "ESPHome", remote: "Fernzugriff", backup: "Backup" },
     sub: "Home Assistant auf diesem Gerät",
-    ok: "Alles in Ordnung", upd: "Update verfügbar", off: "App antwortet nicht",
+    ok: "Alles in Ordnung", upd: "Update verfügbar", off: "App antwortet nicht", noStick: "Zigbee-Funkstick getrennt",
     battery: "Akku", charging: "lädt", discharging: "auf Akku", temp: "Akku-Temperatur", free: "Freier Speicher",
     written: "Heute geschrieben", perDay: "Ø pro Tag", stick: "Zigbee-Funkstick", connected: "Verbunden", disconnected: "Getrennt",
     screenTile: "Bildschirm", on: "An", offS: "Aus", standbyS: "Standby",
@@ -151,7 +151,7 @@ const TEXT = {
   en: {
     tabs: { overview: "Overview", display: "Display", voice: "Voice", clock: "Alarm & timer", battery: "Battery", zigbee: "Zigbee & MQTT", esphome: "ESPHome", remote: "Remote access", backup: "Backup" },
     sub: "Home Assistant on this device",
-    ok: "All good", upd: "Update available", off: "App does not answer",
+    ok: "All good", upd: "Update available", off: "App does not answer", noStick: "Zigbee radio disconnected",
     battery: "Battery", charging: "charging", discharging: "on battery", temp: "Battery temperature", free: "Free storage",
     written: "Written today", perDay: "avg per day", stick: "Zigbee radio", connected: "Connected", disconnected: "Disconnected",
     screenTile: "Screen", on: "On", offS: "Off", standbyS: "Standby",
@@ -303,9 +303,10 @@ const CSS = `
   .pill { display:inline-flex; align-items:center; gap:8px; padding:7px 14px; border-radius:999px; background:rgba(255,255,255,.2); font-size:14px; font-weight:500; white-space:nowrap; }
   .pill::before { content:""; width:9px; height:9px; border-radius:50%; background:#7CFFB2; }
   .pill.warn::before { background:#FFD466; } .pill.bad::before { background:#FF8A8A; }
-  nav { display:flex; gap:6px; padding:5px; border-radius:999px; background:var(--card-background-color); border:1px solid var(--divider-color); width:fit-content; max-width:100%; overflow:auto; }
+  nav { display:flex; gap:6px; padding:5px; border-radius:26px; background:var(--card-background-color); border:1px solid var(--divider-color); width:fit-content; max-width:100%; box-sizing:border-box; flex-wrap:wrap; }
   nav button { background:none; color:var(--secondary-text-color); border:none; border-radius:999px; padding:9px 18px; font:inherit; font-weight:500; cursor:pointer; white-space:nowrap; }
   nav button[aria-selected=true] { background:var(--hp); color:#fff; }
+  @media (max-width:600px) { nav { gap:2px; } nav button { padding:8px 12px; font-size:14px; } }
   .page { display:none; gap:16px; } .page.on { display:grid; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:12px; }
   .tile { display:flex; gap:12px; align-items:center; padding:14px; border-radius:16px; background:var(--card-background-color); border:1px solid var(--divider-color); min-width:0; }
@@ -987,8 +988,9 @@ class HaPocketPanel extends HTMLElement {
     const core = this._state("core_update"), app = this._state("app_update"), z2m = this._state("z2m_update");
     const updates = [core, app, z2m].filter((u) => u?.state === "on").length;
     const pill = this._$("#pill");
-    pill.textContent = !alive ? t.off : updates ? t.upd : t.ok;
-    pill.className = "pill" + (!alive ? " bad" : updates ? " warn" : "");
+    const noStick = this._state("esp_connected")?.state === "off";   // „unbekannt“ (ESP am USB) zählt nicht
+    pill.textContent = !alive ? t.off : noStick ? t.noStick : updates ? t.upd : t.ok;
+    pill.className = "pill" + (!alive || noStick ? " bad" : updates ? " warn" : "");
     const ver = [core?.attributes?.installed_version && "Home Assistant " + core.attributes.installed_version,
       app?.attributes?.installed_version && "App " + app.attributes.installed_version].filter(Boolean).join("  ·  ");
     this._$("#sub").textContent = ver || t.sub;
@@ -1004,10 +1006,11 @@ class HaPocketPanel extends HTMLElement {
     const per = this._val("written_per_day");
     this._$("#t-wr-s").textContent = per === "–" ? t.written : `${t.written} · ${t.perDay} ${per}`;
     const stick = on("esp_connected");
-    this._$("#t-stick").textContent = this._state("esp_connected") ? (stick ? t.connected : t.disconnected) : "–";
-    this._$("#t-stick-ic").className = "ic " + (stick ? "good" : "bad");
+    const stickText = stick ? t.connected : noStick ? t.disconnected : "–";
+    this._$("#t-stick").textContent = stickText;
+    this._$("#t-stick-ic").className = "ic " + (stick ? "good" : noStick ? "bad" : "");
     this._$("#z-state").innerHTML = "";
-    this._$("#z-state").append(Object.assign(document.createElement("b"), { textContent: stick ? t.connected : t.disconnected, className: stick ? "good" : "bad" }));
+    this._$("#z-state").append(Object.assign(document.createElement("b"), { textContent: stickText, className: stick ? "good" : noStick ? "bad" : "" }));
     this._$("#t-scr").textContent = on("standby") ? t.standbyS : on("screen") ? t.on : t.offS;
 
     // Updates

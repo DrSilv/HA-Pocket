@@ -659,3 +659,14 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - **HA-Update mit `SystemSwap` bestanden (0.1.156, 2026.12.2 → 2026.12.3):** gut 7 min gesamt, HA beim Laden durchgehend erreichbar, nur
   ~48 s weg, `rootfs-old`/`-new` danach aufgeräumt, Mosquitto + Zigbee2MQTT von selbst neu installiert, WLAN-Wechsel beim Laden
   überstanden. **Ungeprüft:** Fortsetzen nach echtem Abbruch, Rückfall auf die alte Version.
+
+## 23.12.2026 – Test 0.1.160 am Redmi Pad und sechs Korrekturen (Korrekturen ungetestet am Gerät)
+- **Bestanden:** Start ganz ohne Netz (Einträge da, HA nach 18 s). Fehlersuche: keine Abstürze, 9 Reiter ohne JavaScript-Fehler.
+- **App-Update:** Android beendet mit der Bestätigung die ganze App → HA-Datenbank nicht sauber geschlossen. `AppUpdater.confirm()` ruft jetzt
+  vorher `HaService.pauseForInstall()` (SIGTERM, bis 60 s) und öffnet dann den Dialog; bei Abbruch oder nach 3 min `resumeAfterInstall()`. Nur wenn
+  `Screen.visible`, sonst Benachrichtigung → `MainActivity` (`app_update`) → `confirm()`. Wird die APK von Hand installiert, greift das nicht.
+- **Zigbee2MQTT-Probezeit** steht in `files/z2m/probation` (`Z2mProbation`), `Z2mUpdate.resumeProbation()` setzt sie nach einem App-Neustart fort.
+- `esp_connected` ist ohne Bluetooth-Funkstick (ESP am USB) jetzt unbekannt statt „getrennt“; die Kopfzeile der Seite warnt bei „getrennt“.
+- Zigbee-/ESPHome-Ansicht: `siteDown()` zeigt den Warte-Hinweis und fragt alle 5 s nach. Standby: `Voice.refreshHa()` stößt den Abruf an.
+- **Am Redmi Pad prüfen:** nächstes App-Update → im HA-Protokoll keine Meldung „shutdown cleanly“; „Abbrechen“ im Dialog → HA kommt wieder;
+  Z2M-Update ohne ESP und App-Neustart binnen 5 min → danach wieder alte Version; Knopf „Zigbee“ ohne ESP; Reiter im Hochformat.

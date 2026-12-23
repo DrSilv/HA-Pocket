@@ -44,6 +44,22 @@ class HaService : Service() {
             ctx.startForegroundService(Intent(ctx, HaService::class.java).setAction(ACTION_ZIGBEE))
         }
 
+        @Volatile private var instance: HaService? = null
+
+        /**
+         * Home Assistant sauber beenden, weil Android die App gleich für ihr Update beendet (blockiert, höchstens
+         * [PAUSE_WAIT_MS]). Bleibt aus bis [resumeAfterInstall]; nach dem Update startet [BootReceiver] neu.
+         */
+        fun pauseForInstall() { instance?.pauseHa() }
+
+        /** Die Installation kam nicht zustande: Home Assistant wieder starten. */
+        fun resumeAfterInstall() {
+            val s = instance ?: return
+            if (s.paused) { AppLog.i("App-Update nicht installiert – Home Assistant startet wieder"); s.paused = false }
+        }
+
+        private const val PAUSE_WAIT_MS = 60_000L
+
         fun stop(ctx: Context) {
             ctx.startService(Intent(ctx, HaService::class.java).setAction(ACTION_STOP))
         }
@@ -73,6 +89,7 @@ class HaService : Service() {
         super.onCreate()
         AppLog.init(this)
         paths = Paths(this)
+        instance = this
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Home Assistant", NotificationManager.IMPORTANCE_LOW))
         AppLog.listenStatus(statusListener)
@@ -101,6 +118,7 @@ class HaService : Service() {
 
     private var api: LocalApi? = null
     @Volatile private var updateRequested = false
+    @Volatile private var paused = false   // aus, solange die Installation der neuen App-Version bestätigt wird
     @Volatile private var updating = false
 
     /**
@@ -116,6 +134,21 @@ class HaService : Service() {
         }
         updateError = null
         Thread({ prepareUpdate() }, "ha-update").start()
+    }
+
+    private fun pauseHa() {
+        // Ein laufendes HA-Update nicht stören: das übersteht den App-Neustart auch so (SystemSwap)
+        if (updating || stopping || worker?.isAlive != true) return
+        paused = true
+        AppLog.setStatus(tr("App-Update: Home Assistant wird sauber beendet…", "App update: shutting down Home Assistant cleanly…"))
+        val asked = HashSet<Int>()
+        val end = System.currentTimeMillis() + PAUSE_WAIT_MS
+        while (paused && !stopping && System.currentTimeMillis() < end) {
+            val pids = haPids()
+            if (pids.isEmpty()) break
+            pids.filter { asked.add(it) }.forEach { android.os.Process.sendSignal(it, 15) }
+            Thread.sleep(300)
+        }
     }
 
     private fun prepareUpdate() {
@@ -277,6 +310,8 @@ class HaService : Service() {
 
             var crashes = 0
             while (!stopping) {
+                while (paused && !stopping) Thread.sleep(300)
+                if (stopping) break
                 if (updateRequested) {
                     updateRequested = false
                     crashes = 0
@@ -290,6 +325,7 @@ class HaService : Service() {
                 val code = runHa(proot)
                 if (stopping) break
                 if (updateRequested) continue
+                if (paused) { AppLog.i("Home Assistant beendet (Code $code), warte auf die Installation der neuen App-Version"); continue }
                 val ranFor = (System.currentTimeMillis() - started) / 1000
                 if (code == 100) { // HA möchte neu starten (Oberfläche: "Home Assistant neu starten")
                     AppLog.i("Home Assistant startet auf eigenen Wunsch neu")
@@ -417,6 +453,7 @@ class HaService : Service() {
         }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         try { api?.stop() } catch (_: Exception) {}
         try { WakeWord.stop() } catch (_: Exception) {}
         try { WriteMeter.save(this) } catch (_: Exception) {}
