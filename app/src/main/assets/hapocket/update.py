@@ -24,8 +24,34 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     async_add_entities(entities)
 
 
-class PocketCoreUpdate(PocketEntity, UpdateEntity):
-    _attr_supported_features = UpdateEntityFeature.INSTALL
+class PocketUpdate(PocketEntity, UpdateEntity):
+    """Gemeinsamer Teil: zeigt, dass ein Update läuft – auch schon während des Backups davor.
+
+    Ohne UpdateEntityFeature.PROGRESS beachtet Home Assistant in_progress nicht und zeigt weiter „Update verfügbar“.
+    """
+
+    _running_key = ""
+    _starting = False
+
+    @property
+    def in_progress(self) -> bool:
+        return self._starting or bool(self.data.get(self._running_key))
+
+    async def async_install(self, version: str | None, backup: bool, **kwargs: Any) -> None:
+        self._starting = True
+        self.async_write_ha_state()
+        try:
+            await self._async_start_update()
+        finally:
+            self._starting = False
+
+    async def _async_start_update(self) -> None:
+        raise NotImplementedError
+
+
+class PocketCoreUpdate(PocketUpdate):
+    _running_key = "update_running"
+    _attr_supported_features = UpdateEntityFeature.INSTALL | UpdateEntityFeature.PROGRESS
     _attr_title = "Home Assistant Core"
     _attr_release_url = "https://www.home-assistant.io/latest-release-notes/"
 
@@ -38,14 +64,14 @@ class PocketCoreUpdate(PocketEntity, UpdateEntity):
         return self.data.get("ha_latest") or self.installed_version
 
     @property
-    def in_progress(self) -> bool:
-        return bool(self.data.get("update_running"))
+    def update_percentage(self) -> int | None:
+        return self.data.get("update_percent")
 
     @property
     def release_summary(self) -> str | None:
         return self.data.get("update_error") or None
 
-    async def async_install(self, version: str | None, backup: bool, **kwargs: Any) -> None:
+    async def _async_start_update(self) -> None:
         # Die App lädt die neue Version im Hintergrund, beendet dann Home Assistant, schaltet um und startet neu.
         # Einstellungen (/config) bleiben erhalten. Vorher immer ein Backup (Speicherorte wie bei den
         # automatischen Backups); klappt das nicht, wird nicht aktualisiert.
@@ -57,10 +83,11 @@ class PocketCoreUpdate(PocketEntity, UpdateEntity):
         await self.coordinator.async_post("/update")
 
 
-class PocketAppUpdate(PocketEntity, UpdateEntity):
+class PocketAppUpdate(PocketUpdate):
     """Die HA-Pocket-App selbst. Android verlangt zum Installieren ein Antippen am Gerät."""
 
-    _attr_supported_features = UpdateEntityFeature.INSTALL
+    _running_key = "app_update_running"
+    _attr_supported_features = UpdateEntityFeature.INSTALL | UpdateEntityFeature.PROGRESS
     _attr_title = "HA-Pocket App"
     _attr_release_url = "https://github.com/DrSilv/HA-Pocket/releases/tag/aktuell"
 
@@ -73,26 +100,23 @@ class PocketAppUpdate(PocketEntity, UpdateEntity):
         return self.data.get("app_latest") or self.installed_version
 
     @property
-    def in_progress(self) -> bool:
-        return bool(self.data.get("app_update_running"))
-
-    @property
     def release_summary(self) -> str | None:
         err = self.data.get("app_update_error")
         if err:
             return err
         return "Nach dem Start bitte am Gerät auf „Installieren“ tippen."
 
-    async def async_install(self, version: str | None, backup: bool, **kwargs: Any) -> None:
+    async def _async_start_update(self) -> None:
         # Die App lädt die neue Version, prüft Prüfsumme und Signatur und öffnet den
         # Android-Installer. Bestätigen muss man am Gerät.
         await self.coordinator.async_post("/app/update")
 
 
-class PocketZ2mUpdate(PocketEntity, UpdateEntity):
+class PocketZ2mUpdate(PocketUpdate):
     """Zigbee2MQTT in der App. Neue Versionen kommen direkt vom Zigbee2MQTT-Projekt (npm)."""
 
-    _attr_supported_features = UpdateEntityFeature.INSTALL | UpdateEntityFeature.RELEASE_NOTES
+    _running_key = "z2m_update_running"
+    _attr_supported_features = UpdateEntityFeature.INSTALL | UpdateEntityFeature.PROGRESS | UpdateEntityFeature.RELEASE_NOTES
     _attr_title = "Zigbee2MQTT"
 
     @property
@@ -102,10 +126,6 @@ class PocketZ2mUpdate(PocketEntity, UpdateEntity):
     @property
     def latest_version(self) -> str | None:
         return self.data.get("z2m_latest") or self.installed_version
-
-    @property
-    def in_progress(self) -> bool:
-        return bool(self.data.get("z2m_update_running"))
 
     @property
     def release_url(self) -> str | None:
@@ -126,7 +146,7 @@ class PocketZ2mUpdate(PocketEntity, UpdateEntity):
             "The Zigbee network and the radio stay as they are – nothing needs to be paired again."
         )
 
-    async def async_install(self, version: str | None, backup: bool, **kwargs: Any) -> None:
+    async def _async_start_update(self) -> None:
         from .health import async_backup_now
         try:
             await async_backup_now(self.hass, f"HA-Pocket vor Zigbee2MQTT {self.latest_version or ''}".strip())

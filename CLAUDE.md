@@ -653,3 +653,6 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
   „[Errno 19] No such device“), auch unsere Erweiterung. Abhilfe (0.24.1): `link.py` mit eigener `aiohttp.ClientSession` +
   `ThreadedResolver`. Aufrufe an die App **nur** darüber, nie über `async_get_clientsession`/`async_create_clientsession`.
   Andere Integrationen (z. B. Alarmo) betrifft das weiterhin. Am Gerät zu prüfen: WLAN aus, HA neu starten → Einträge da.
+- **Update-Anzeige (0.24.1):** HA beachtet `in_progress` nur mit `UpdateEntityFeature.PROGRESS` – ohne das stand im Dialog weiter
+  „Update verfügbar“. Jetzt gemeinsame Basis `PocketUpdate` (auch während des Backups davor), beim Core-Update mit Prozent
+  (`update_percent` aus `ImageInstaller.percent`). Neue Update-Einträge davon ableiten.
