@@ -31,6 +31,7 @@ class LocalApi(
     private val onUpdate: () -> Unit,
     private val onRestartZigbee: () -> Unit,
     private val updateRunning: () -> Boolean,
+    private val updatePercent: () -> Int?,
     /** Zigbee-Teil, falls eingeschaltet und gestartet (für das Zigbee2MQTT-Update). */
     private val zigbee: () -> Zigbee? = { null },
 ) {
@@ -147,6 +148,7 @@ class LocalApi(
             .put("ha_installed", installed)
             .put("ha_latest", latestVersion ?: installed)
             .put("update_running", updateRunning())
+            .put("update_percent", updatePercent() ?: JSONObject.NULL)
             .put("update_error", HaService.updateError ?: JSONObject.NULL)
             .put("app_installed", AppUpdater.installedName(ctx))
             .put("app_latest", if (AppUpdater.latestCode > 0) AppUpdater.latestName else AppUpdater.installedName(ctx))

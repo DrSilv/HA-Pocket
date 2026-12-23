@@ -1017,7 +1017,7 @@ class HaPocketPanel extends HTMLElement {
       const has = u?.state === "on";
       this._$(txt).textContent = !u ? "–" : has ? `${t.installed} ${a.installed_version} → ${a.latest_version}` : `${a.installed_version || "–"} · ${t.current}`;
       const b = this._$(btn);
-      b.hidden = !has; b.disabled = busy; b.textContent = busy ? t.running : t.install;
+      b.hidden = !has; b.disabled = busy; b.textContent = !busy ? t.install : a.update_percentage != null ? `${Math.round(a.update_percentage)} %` : t.running;
     };
     upd(core, "#u-core", "#u-core-b"); upd(app, "#u-app", "#u-app-b");
     this._$("#u-z2m-row").hidden = !z2m;

@@ -31,11 +31,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import API_URL, DOMAIN, SATELLITE_ID
 from .entity import PocketEntity
+from .link import async_local_session
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -171,7 +171,7 @@ class PocketSatellite(PocketEntity, AssistSatelliteEntity):
 
     async def _listen(self) -> None:
         """Hängt dauerhaft am Ton-Strom der App und startet bei jeder Frage den Assistenten."""
-        session = async_get_clientsession(self.hass)
+        session = async_local_session(self.hass)
         while True:
             wait = 5
             try:

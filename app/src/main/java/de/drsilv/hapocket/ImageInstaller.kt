@@ -66,6 +66,11 @@ class ImageInstaller(
     /** Letzter Fortschritt (z. B. „Schicht 3/16 herunterladen“), für die Anzeige in Home Assistant. */
     @Volatile var progress = ""
         private set
+    /** Geladener Anteil in Prozent (nach Größe der Schichten), null solange unbekannt. */
+    @Volatile var percent: Int? = null
+        private set
+    private var bytesBefore = 0L   // Größe aller Schichten vor der aktuellen
+    private var bytesTotal = 0L
 
     /** Home Assistant zeigt den Fortschritt oben in der App; andere Images (ESPHome) nur im Protokoll. */
     private fun status(s: String) {
@@ -127,8 +132,10 @@ class ImageInstaller(
         val total = layers.length()
         var totalMb = 0L
         for (i in 0 until total) totalMb += layers.getJSONObject(i).getLong("size")
+        bytesTotal = totalMb
         AppLog.i("Image hat $total Schichten, zusammen ${totalMb / 1_000_000} MB zum Herunterladen")
 
+        bytesBefore = (0 until state.optInt("done", 0)).sumOf { layers.getJSONObject(it).getLong("size") }
         for (i in state.optInt("done", 0) until total) {
             if (cancelled) throw InterruptedException("abgebrochen")
             val layer = layers.getJSONObject(i)
@@ -143,6 +150,7 @@ class ImageInstaller(
             status(tr("$label: Schicht ${i + 1}/$total entpacken", "$label: unpacking layer ${i + 1}/$total"))
             extractLayer(blob, type)
             blob.delete()
+            bytesBefore += size
 
             state.put("done", i + 1); saveState(state)
         }
@@ -222,6 +230,7 @@ class ImageInstaller(
                             if (n < 0) break
                             out.write(buf, 0, n)
                             done += n
+                            if (bytesTotal > 0) percent = ((bytesBefore + done) * 100 / bytesTotal).toInt().coerceAtMost(99)
                             if (done - lastLog > 20_000_000) {
                                 lastLog = done
                                 AppLog.i("  … ${done / 1_000_000} / ${size / 1_000_000} MB")
