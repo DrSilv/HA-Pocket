@@ -2,6 +2,7 @@
 
 **Deutsch**
 
+- Behoben: Startete Home Assistant ganz ohne Netz, fehlten die Einträge und Schalter von HA-Pocket („Einrichtungsfehler … No such device“). Die Erweiterung braucht jetzt kein WLAN mehr.
 - **Sicherere Updates von Home Assistant:** Die neue Version wird jetzt im Hintergrund geladen, Home Assistant läuft solange weiter. Bricht der Download ab, passiert nichts. Startet die neue Version nicht, läuft automatisch wieder die alte. (Braucht etwa 3 GB freien Speicher, sonst wird wie bisher direkt ersetzt.)
 - Behoben: Fehlte nach einem Update kurz das Internet, blieb Zigbee aus. Die Installation wird jetzt so lange wiederholt, bis sie klappt.
 - Behoben: Stürzte die Anzeige ab oder war der Arbeitsspeicher knapp, wurde Home Assistant mit beendet. Jetzt lädt nur die Anzeige neu.
@@ -37,6 +38,7 @@
 
 **English**
 
+- Fixed: when Home Assistant started without any network, the HA-Pocket entities and switches were missing (“No such device”). The integration no longer needs Wi-Fi.
 - **Safer Home Assistant updates:** the new version is now downloaded in the background while Home Assistant keeps running. If the download is interrupted, nothing changes. If the new version does not start, the old one runs again automatically. (Needs about 3 GB of free storage, otherwise it is replaced directly as before.)
 - Fixed: if the internet was briefly gone after an update, Zigbee stayed off. The installation is now repeated until it works.
 - Fixed: when the display crashed or memory ran low, Home Assistant was closed too. Now only the display reloads.

@@ -645,3 +645,11 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
   weiter, erneut „Installieren“ setzt fort; danach `rootfs-old` weg. (2) Update, dann ohne Internet starten → Zigbee kommt nach,
   sobald Netz da ist. (3) Renderer beenden (`chrome://crash` per CDP) → nur die Anzeige lädt neu. (4) C6 kurz stromlos → Protokoll
   „ESP ist von selbst neu gestartet“, Geräte schalten wieder; bloßer BLE-Abriss startet Z2M **nicht** neu.
+
+## 23.12.2026 – Test 0.1.156 am Redmi Pad, Erweiterung ohne Netz
+- **Bestanden:** App-Update 0.1.151 → 0.1.156 (Daten bleiben), HA nach ~18 s oben, Renderer-Absturz: App und HA laufen weiter,
+  Anzeige nach wenigen Sekunden wieder da. **Offen:** ESP-Neustart und Zigbee nach HA-Update (kein ESP dabei).
+- **Fehler:** Startet HA ganz ohne Netz, scheitert alles, was `async_get_clientsession` nutzt (gemeinsamer Resolver → zeroconf →
+  „[Errno 19] No such device“), auch unsere Erweiterung. Abhilfe (0.24.1): `link.py` mit eigener `aiohttp.ClientSession` +
+  `ThreadedResolver`. Aufrufe an die App **nur** darüber, nie über `async_get_clientsession`/`async_create_clientsession`.
+  Andere Integrationen (z. B. Alarmo) betrifft das weiterhin. Am Gerät zu prüfen: WLAN aus, HA neu starten → Einträge da.

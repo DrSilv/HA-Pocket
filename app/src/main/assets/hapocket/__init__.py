@@ -24,13 +24,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from . import ai_setup
 from .battery import ALLOWED_DOMAINS, BatteryGuard
 from .health import HealthCheck, async_backup_now, async_last_backup, backup_info
+from .link import async_local_session
 from .wear import COMMIT_CHOICES, DEFAULT_COMMIT, DEFAULT_QUIET, WearControl
 from .const import (
     API_URL, CONF_BATTERY_GUARD, CONF_STANDBY_DATE, CONF_STANDBY_INFO, CONF_STANDBY_ITEMS, DOMAIN, TOKEN_FILE,
@@ -87,7 +87,7 @@ class PocketCoordinator(DataUpdateCoordinator[dict]):
     async def _request(self, method: str, path: str, params: dict | None = None, timeout: float = 10) -> dict:
         if self._token is None:
             self._token = await self.hass.async_add_executor_job(self._read_token)
-        session = async_get_clientsession(self.hass)
+        session = async_local_session(self.hass)
         async with session.request(
             method,
             f"{API_URL}{path}",
@@ -417,7 +417,7 @@ async def _mqtt_call(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     try:
         if coordinator._token is None:  # noqa: SLF001
             coordinator._token = await hass.async_add_executor_job(coordinator._read_token)  # noqa: SLF001
-        session = async_get_clientsession(hass)
+        session = async_local_session(hass)
         async with session.request(
             method, f"{API_URL}{path}", params=params,
             headers={"Authorization": f"Bearer {coordinator._token}"},  # noqa: SLF001
