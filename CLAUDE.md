@@ -603,6 +603,22 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - Bedienung per adb: Start/Stopp sind Halte-Knöpfe (`holdToTrigger`) → `input swipe x y x y 4500`. Pad hat PIN – Nutzer entsperrt;
   für Tests `svc power stayon true`, danach wieder `false` (Ausgangswert 0).
 
+## 11.12.2026 nachts – Update über Bluetooth (Punkt 17), Zweig `ble-ota`, ungetestet
+- **Firmware-Stand 3** (1.5.81, `HAP_FW_REV = 3`): zweiter App-Platz `ota_1` bei 0x210000 (1900K) in `partitions.csv` –
+  **hinter** allen alten Einträgen, nvs/ota_0/zb_storage/hap_key bleiben an ihren Adressen. `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`.
+- Protokoll (nur zusätzlich, alte Befehle unverändert): Steuerbefehl `"OTB"[größe u32][sha256]` → Beginn; Datenpaket Typ **0x08**
+  (verschlüsselt wie 0x02) `[versatz u32][bytes]`; `"OTE"` → SHA-256 prüfen, `esp_ota_end`, Startplatz setzen, Neustart; `"OTX"` → Abbruch.
+  Antwort unverschlüsselt `[0x09][status][nächster Versatz u32]` (0 ok, 1 kein Platz, 2 zu groß, 3 Flash, 4 Hash, 5 ungültig, 6 Lücke, 7 nichts begonnen).
+  Schreiben in eigener Aufgabe `ble_ota` (Warteschlange 20), NimBLE-Host entschlüsselt nur. App: gleitendes Fenster 10 Pakete à ≤219 B.
+- **Rollback:** neues Image läuft „auf Probe“, `esp_ota_mark_app_valid_cancel_rollback()` erst nach der ersten Bluetooth-Anmeldung.
+  `EspOta` meldet sich nach dem Update deshalb einmal an, **bevor** Zigbee2MQTT (und damit „RST“) wieder startet.
+- `VER`-Antwort hat ab Stand 3 ein Byte mehr: laufender Platz (0/1). Alte Apps lesen nur bis zum Text.
+- App: `EspOta.kt` (Zigbee anhalten → anmelden → Stand ≥ 3? → übertragen → neu anmelden → Zigbee starten), `BleLink.otaUpdate`,
+  Auswahl im „ESP“-Dialog nur bei Stand ≥ 3 (Leffi-Lenovo mit Stand 1 sieht nichts davon). Asset `zigbee-c6-app.bin` aus dem CI.
+- CI: Zweige außer `main` legen ihre APK im Vorab-Release **„test“** ab (die App der Nutzer schaut nur auf „aktuell“).
+- **Testplan am Redmi Pad:** Test-APK installieren → C6 per USB auf Stand 3 flashen (Zigbee-Netz bleibt, liegt in zb_storage) →
+  „ESP“ → „Über Bluetooth“ (gleiche Firmware, Platz ota_0 → ota_1) → danach Strom kurz weg: bleibt ota_1 (bestätigt)?
+  Gegenprobe Rollback nur, wenn einfach machbar. Erst danach nach `main`.
 
 ## 15.12.2026 – SD-Karte als Backup-Ort: Diagnose (im Chat gebaut, ungetestet am Gerät)
 - Befund am Lenovo (0.1.151): Karte als tragbarer Speicher eingelegt, HA neu gestartet – `backup/agents/info` zeigt trotzdem nur
@@ -697,3 +713,14 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - **Akkuschutz (0.24.5):** Steckdose 5 min nicht erreichbar → Benachrichtigung in HA (`switch_unavailable`), Texte deutsch/englisch.
 - **Am Redmi Pad prüfen:** python-Prozess von HA 5× kurz nach dem Start hart beenden (nur dort!) → Status „neuer Versuch in 5 min“, Benachrichtigung,
   „Start“ startet sofort, Hinweis nach 5 min weg. Akkuschutz mit einem Probe-Schalter, der auf „nicht verfügbar“ geht → Hinweis nach 5 min, danach weg.
+
+## 23.12.2026 – ESP im Leffi auf Stand 3 bringen (vorbereitet, noch nichts geflasht)
+- Zweig `ble-ota` mit main zusammengeführt, eigenes Test-Release `esp-test`. `EspOta` wartet jetzt, bis Zigbee wirklich steht (vorher blieb es im
+  ungünstigen Fall nach dem Update aus).
+- **Zigbee-Netz:** liegt in `zb_storage` (0x1FB000), das Factory-Image endet bei ~0x10F000 → beim Flashen **desselben** ESP bleibt es laut
+  Speicheraufteilung erhalten; Neu-Anlernen war am Pad nur nötig, weil es ein **anderer** ESP war. Am Gerät noch zu bestätigen. Nie „erase flash“.
+- **Erster Umstieg nur per USB** (Partitionstabelle und Bootloader ändern sich, Stand 1/2 kennt kein OTA).
+- **Nie mit einem anderen Tablet flashen:** Der Flasher schreibt den Schlüssel *seines* Tablets → das Leffi-Tablet käme nicht mehr hinein. Am besten vom
+  Rechner mit esptool: nur ab 0x0 schreiben, Schlüssel (0x200000) bleibt.
+- **Rückweg:** vorher den ganzen Speicher zweimal lesen (4 MB), mit `scripts/esp_sicherung_pruefen.py` prüfen; Zurückschreiben stellt alte Firmware, Netz und
+  Schlüssel genau wieder her. Zigbee2MQTT währenddessen aus: findet es kein passendes Netz, legt es sofort ein neues an und leert seine Geräteliste.

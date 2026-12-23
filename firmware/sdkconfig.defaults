@@ -47,3 +47,7 @@ CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=247
 CONFIG_BT_NIMBLE_SECURITY_ENABLE=n
 CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y
 CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=6144
+
+# HA-Pocket ab Stand 3: Update ueber Bluetooth mit Rueckfall. Startet ein neues Image nicht bis zur
+# ersten Bluetooth-Anmeldung, nimmt der Bootloader beim naechsten Neustart wieder das alte.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y

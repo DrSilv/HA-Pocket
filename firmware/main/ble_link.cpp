@@ -17,6 +17,16 @@
 //   "STA" = Messwerte (Antwort 0x06), "VER" = Version (Antwort 0x07, ab HAP_FW_REV 2; ältere
 //   Stände ignorieren unbekannte Befehle still – die App muss damit klarkommen).
 //   Der ESP bestätigt mit [0x05] (unverschlüsselt) und startet ~0,3 s später neu.
+//
+// Update über Bluetooth (ab HAP_FW_REV 3, siehe Abschnitt "OTA" unten). Ältere Stände kennen nichts
+// davon und verwerfen die Befehle still – die App bietet das Update dort gar nicht erst an.
+//   Steuerbefehl "OTB" [größe u32][sha256 (32)]  → Update beginnen (zweiter App-Platz ota_0/ota_1)
+//   Datenpaket Typ 0x08, verschlüsselt wie 0x02:  [versatz u32][bytes]  → in den Platz schreiben
+//   Steuerbefehl "OTE"                            → prüfen, als Startplatz setzen, neu starten
+//   Steuerbefehl "OTX"                            → abbrechen
+//   Antwort (unverschlüsselt): [0x09][status u8][nächster erwarteter Versatz u32]
+//   Ein neues Image gilt erst als gut, wenn sich das Handy damit einmal angemeldet hat. Startet es
+//   vorher neu (Absturz, Strom weg), nimmt der Bootloader wieder das alte (Rollback).
 #include "ble_link.h"
 
 #include <esp_system.h>
@@ -43,15 +53,18 @@ void hap_stat_end(uint8_t, uint8_t) {}
 
 #include <esp_log.h>
 #include <esp_mac.h>
+#include <esp_ota_ops.h>
 #include <esp_partition.h>
 #include <esp_random.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+#include <freertos/queue.h>
 #include <freertos/semphr.h>
 #include <freertos/stream_buffer.h>
 
 #include <mbedtls/gcm.h>
 #include <mbedtls/md.h>
+#include <mbedtls/sha256.h>
 
 #include "hap_crypto.h"
 #include "version.h"
@@ -85,11 +98,13 @@ static constexpr size_t MAX_PLAIN = MAX_PKT - OVERHEAD;
 
 static constexpr uint8_t T_HELLO = 0x01, T_DATA = 0x02, T_AUTH = 0x03, T_OK = 0x04, T_CTRL = 0x05;
 static constexpr uint8_t T_STATS = 0x06, T_VERSION = 0x07;
+static constexpr uint8_t T_OTA_DATA = 0x08, T_OTA_ACK = 0x09;   // ab Stand 3
 
 // Stand der HA-Pocket-Bluetooth-Firmware. 1 = alles bis 12/2026 (kennt "VER" noch nicht, antwortet nicht),
-// 2 = meldet die Version. Bei Änderungen am Verhalten hochzählen – nie etwas wegnehmen, was die App
-// von älteren Ständen erwartet (fest verbaute ESPs werden nicht neu geflasht).
-static constexpr uint8_t HAP_FW_REV = 2;
+// 2 = meldet die Version, 3 = Update über Bluetooth (zweiter App-Platz, Rollback). Bei Änderungen am
+// Verhalten hochzählen – nie etwas wegnehmen, was die App von älteren Ständen erwartet (fest verbaute
+// ESPs werden nicht neu geflasht).
+static constexpr uint8_t HAP_FW_REV = 3;
 
 // Nordic UART Service: 6E40000x-B5A3-F393-E0A9-E50E24DCCA9E (x = 1 Dienst, 2 RX, 3 TX)
 static ble_uuid128_t s_uuid_svc, s_uuid_rx, s_uuid_tx;
@@ -166,6 +181,7 @@ static int notify(uint16_t conn, const uint8_t* data, size_t len) {
 }
 
 static int gap_event(struct ble_gap_event* ev, void* arg);
+static void ota_confirm_running();
 
 static void advertise() {
     struct ble_hs_adv_fields f = {};
@@ -263,6 +279,7 @@ static void handle_auth(uint16_t conn, const uint8_t* p) {
     memset(ks, 0, sizeof(ks));
     const uint8_t ok = T_OK;
     notify(conn, &ok, 1);
+    ota_confirm_running();
 }
 
 // Verschlüsseltes Paket vom Handy öffnen: buf = [typ][ctr][chiffrat][tag]. Gibt die Klartextlänge
@@ -330,16 +347,21 @@ void hap_stat_end(uint8_t buf, uint8_t status) {
 }
 
 // Antwort auf "VER": [0x07][HAP_FW_REV u8][Länge u8][Version als Text, z. B. "1.5.80"]
+// Ab Stand 3 dahinter: [laufender App-Platz u8] (0 = ota_0, 1 = ota_1, 0xFF = unbekannt).
+// Ältere Apps lesen nur bis zum Text und übersehen das Byte.
 static void send_version(uint16_t conn) {
     const char* v = FW_VERSION_STRING;
     size_t n = strlen(v);
     if (n > 40) n = 40;
-    uint8_t p[3 + 40];
+    uint8_t p[3 + 40 + 1];
     p[0] = T_VERSION;
     p[1] = HAP_FW_REV;
     p[2] = (uint8_t)n;
     memcpy(p + 3, v, n);
-    notify(conn, p, 3 + n);
+    const esp_partition_t* run = esp_ota_get_running_partition();
+    p[3 + n] = (run && run->subtype >= ESP_PARTITION_SUBTYPE_APP_OTA_MIN && run->subtype <= ESP_PARTITION_SUBTYPE_APP_OTA_MAX)
+        ? (uint8_t)(run->subtype - ESP_PARTITION_SUBTYPE_APP_OTA_MIN) : 0xFF;
+    notify(conn, p, 3 + n + 1);
 }
 
 // Antwort auf "STA": [0x06][takt u16 (1,25 ms)][puffer_max u16][verworfen u16][offen_max u16][n u8]
@@ -366,6 +388,141 @@ static void send_stats(uint16_t conn) {
     s_txbuf_max = 0; s_txbuf_drop = 0; s_stat_open_max = s_stat_open;
 }
 
+
+// --- OTA: Update über Bluetooth (ab Stand 3) --------------------------------------------------
+// Der Bluetooth-Teil (NimBLE-Host) entschlüsselt nur und reicht weiter; Löschen und Schreiben des
+// Flash macht eine eigene Aufgabe – sonst stünde Bluetooth während des Löschens still und die
+// Verbindung risse ab (Überwachungszeit 6 s).
+enum : uint8_t { OTA_OK = 0, OTA_NO_SLOT = 1, OTA_TOO_BIG = 2, OTA_ERROR = 3, OTA_HASH = 4,
+                 OTA_INVALID = 5, OTA_GAP = 6, OTA_IDLE = 7 };
+enum : uint8_t { OTA_MSG_BEGIN = 1, OTA_MSG_DATA = 2, OTA_MSG_END = 3, OTA_MSG_ABORT = 4 };
+
+static constexpr size_t OTA_CHUNK = 232;
+struct ota_msg_t {
+    uint8_t kind;
+    uint16_t conn;
+    uint16_t len;
+    uint32_t off;            // DATA: Versatz; BEGIN: Gesamtgröße
+    uint8_t data[OTA_CHUNK]; // DATA: Bytes; BEGIN: sha256 (32)
+};
+
+static QueueHandle_t s_ota_q = nullptr;
+static esp_ota_handle_t s_ota_h = 0;
+static const esp_partition_t* s_ota_part = nullptr;
+static uint32_t s_ota_size = 0, s_ota_next = 0;
+static uint8_t s_ota_sha[32];
+static mbedtls_sha256_context s_ota_sha_ctx;
+static bool s_ota_active = false;
+
+static void ota_ack(uint16_t conn, uint8_t status, uint32_t next) {
+    const uint8_t p[6] = { T_OTA_ACK, status, (uint8_t)(next & 0xFF), (uint8_t)((next >> 8) & 0xFF),
+                           (uint8_t)((next >> 16) & 0xFF), (uint8_t)((next >> 24) & 0xFF) };
+    notify(conn, p, sizeof(p));
+}
+
+static void ota_abort() {
+    if (s_ota_active) esp_ota_abort(s_ota_h);
+    if (s_ota_active) mbedtls_sha256_free(&s_ota_sha_ctx);
+    s_ota_active = false;
+    s_ota_h = 0;
+    s_ota_part = nullptr;
+    s_ota_size = s_ota_next = 0;
+}
+
+static void ota_task(void*) {
+    static ota_msg_t m;
+    while (true) {
+        if (xQueueReceive(s_ota_q, &m, portMAX_DELAY) != pdTRUE) continue;
+        switch (m.kind) {
+            case OTA_MSG_BEGIN: {
+                ota_abort();
+                const esp_partition_t* part = esp_ota_get_next_update_partition(nullptr);
+                if (!part || part == esp_ota_get_running_partition()) { ota_ack(m.conn, OTA_NO_SLOT, 0); break; }
+                if (m.off == 0 || m.off > part->size) { ota_ack(m.conn, OTA_TOO_BIG, 0); break; }
+                if (esp_ota_begin(part, OTA_WITH_SEQUENTIAL_WRITES, &s_ota_h) != ESP_OK) { ota_ack(m.conn, OTA_ERROR, 0); break; }
+                s_ota_part = part;
+                s_ota_size = m.off;
+                s_ota_next = 0;
+                memcpy(s_ota_sha, m.data, 32);
+                mbedtls_sha256_init(&s_ota_sha_ctx);
+                mbedtls_sha256_starts(&s_ota_sha_ctx, 0);
+                s_ota_active = true;
+                ota_ack(m.conn, OTA_OK, 0);
+                break;
+            }
+            case OTA_MSG_DATA: {
+                if (!s_ota_active) { ota_ack(m.conn, OTA_IDLE, 0); break; }
+                // Nur lückenlos weiterschreiben; alles andere verwerfen und sagen, wo es weitergeht
+                if (m.off != s_ota_next || m.len == 0 || s_ota_next + m.len > s_ota_size) { ota_ack(m.conn, OTA_GAP, s_ota_next); break; }
+                if (esp_ota_write(s_ota_h, m.data, m.len) != ESP_OK) { ota_abort(); ota_ack(m.conn, OTA_ERROR, 0); break; }
+                mbedtls_sha256_update(&s_ota_sha_ctx, m.data, m.len);
+                s_ota_next += m.len;
+                ota_ack(m.conn, OTA_OK, s_ota_next);
+                break;
+            }
+            case OTA_MSG_END: {
+                if (!s_ota_active) { ota_ack(m.conn, OTA_IDLE, 0); break; }
+                if (s_ota_next != s_ota_size) { ota_ack(m.conn, OTA_GAP, s_ota_next); break; }
+                uint8_t got[32];
+                mbedtls_sha256_finish(&s_ota_sha_ctx, got);
+                mbedtls_sha256_free(&s_ota_sha_ctx);
+                if (!same(got, s_ota_sha, 32)) {
+                    esp_ota_abort(s_ota_h);
+                    s_ota_active = false;
+                    ota_ack(m.conn, OTA_HASH, 0);
+                    break;
+                }
+                s_ota_active = false;
+                // esp_ota_end prüft das Image selbst (Kopf, Chip, eigene Prüfsumme)
+                if (esp_ota_end(s_ota_h) != ESP_OK) { ota_ack(m.conn, OTA_INVALID, 0); break; }
+                if (esp_ota_set_boot_partition(s_ota_part) != ESP_OK) { ota_ack(m.conn, OTA_ERROR, 0); break; }
+                ota_ack(m.conn, OTA_OK, s_ota_size);
+                vTaskDelay(pdMS_TO_TICKS(300));   // Bestätigung rausgehen lassen
+                hap_restart();
+                break;
+            }
+            case OTA_MSG_ABORT:
+                ota_abort();
+                ota_ack(m.conn, OTA_OK, 0);
+                break;
+        }
+    }
+}
+
+// Ein frisch per Bluetooth aufgespieltes Image läuft "auf Probe". Sobald sich das Handy damit
+// angemeldet hat, ist bewiesen, dass der Weg für das nächste Update funktioniert → behalten.
+static void ota_confirm_running() {
+    static bool done = false;
+    if (done) return;
+    done = true;
+    esp_ota_img_states_t st;
+    const esp_partition_t* run = esp_ota_get_running_partition();
+    if (run && esp_ota_get_state_partition(run, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY) {
+        esp_ota_mark_app_valid_cancel_rollback();
+    }
+}
+
+static void ota_post(const ota_msg_t& m, uint16_t conn) {
+    if (!s_ota_q || xQueueSend(s_ota_q, &m, 0) != pdTRUE) {
+        // Warteschlange voll: verwerfen, das Handy schickt ab dem gemeldeten Versatz neu
+        if (m.kind != OTA_MSG_DATA) ota_ack(conn, OTA_ERROR, 0);
+    }
+}
+
+// Datenpaket Typ 0x08: [versatz u32][bytes]
+static void handle_ota_data(uint16_t conn, const uint8_t* buf, size_t len) {
+    static uint8_t plain[4 + OTA_CHUNK];
+    static ota_msg_t m;
+    int n = open_frame(buf, len, plain, sizeof(plain));
+    if (n <= 4) return;
+    m.kind = OTA_MSG_DATA;
+    m.conn = conn;
+    m.off = (uint32_t)plain[0] | ((uint32_t)plain[1] << 8) | ((uint32_t)plain[2] << 16) | ((uint32_t)plain[3] << 24);
+    m.len = (uint16_t)(n - 4);
+    memcpy(m.data, plain + 4, m.len);
+    ota_post(m, conn);
+}
+
 static void restart_task(void*) {
     vTaskDelay(pdMS_TO_TICKS(150));   // Bestätigung an das Handy rausgehen lassen
     hap_restart();                    // nur Neustart – das Zigbee-Netz im Flash bleibt erhalten
@@ -376,8 +533,26 @@ static void restart_task(void*) {
 // Läuft im Bluetooth-Teil, funktioniert also auch dann, wenn der Zigbee-Teil hängt. Das Handy
 // schickt ihn vor jedem Start von Zigbee2MQTT – wie der Reset über die USB-Leitungen.
 static void handle_ctrl(uint16_t conn, const uint8_t* buf, size_t len) {
-    uint8_t plain[16];
+    uint8_t plain[3 + 4 + 32];   // längster Befehl: "OTB" [größe][sha256]
     int n = open_frame(buf, len, plain, sizeof(plain));
+    if (n == 3 + 4 + 32 && memcmp(plain, "OTB", 3) == 0) {
+        static ota_msg_t m;
+        m.kind = OTA_MSG_BEGIN;
+        m.conn = conn;
+        m.off = (uint32_t)plain[3] | ((uint32_t)plain[4] << 8) | ((uint32_t)plain[5] << 16) | ((uint32_t)plain[6] << 24);
+        m.len = 32;
+        memcpy(m.data, plain + 7, 32);
+        ota_post(m, conn);
+        return;
+    }
+    if (n == 3 && (memcmp(plain, "OTE", 3) == 0 || memcmp(plain, "OTX", 3) == 0)) {
+        static ota_msg_t m;
+        m.kind = plain[2] == 'E' ? OTA_MSG_END : OTA_MSG_ABORT;
+        m.conn = conn;
+        m.len = 0;
+        ota_post(m, conn);
+        return;
+    }
     if (n == 3 && memcmp(plain, "STA", 3) == 0) {
         send_stats(conn);
         return;
@@ -410,6 +585,8 @@ static int on_access(uint16_t conn_handle, uint16_t attr_handle,
             handle_data(buf, out);
         } else if (out > 0 && buf[0] == T_CTRL) {
             handle_ctrl(conn_handle, buf, out);
+        } else if (out > 0 && buf[0] == T_OTA_DATA) {
+            handle_ota_data(conn_handle, buf, out);
         }
         return 0;
     }
@@ -587,6 +764,9 @@ esp_err_t ble_link_init() {
     ble_svc_gap_device_name_set(s_name);
 
     if (xTaskCreate(tx_task, "ble_tx", 6144, NULL, 17, NULL) != pdTRUE) return ESP_FAIL;
+    // Update über Bluetooth: Warteschlange für ~5 KB, Schreiben mit niedrigerer Priorität als Funk
+    s_ota_q = xQueueCreate(20, sizeof(ota_msg_t));
+    if (!s_ota_q || xTaskCreate(ota_task, "ble_ota", 6144, NULL, 5, NULL) != pdTRUE) return ESP_FAIL;
     nimble_port_freertos_init(host_task);
 
 #if CONFIG_ESP_COEX_SW_COEXIST_ENABLE

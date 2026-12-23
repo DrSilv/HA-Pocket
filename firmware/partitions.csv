@@ -9,3 +9,7 @@ zb_fct,     data, fat,      ,        1K,
 # HA-Pocket: geheimer Schluessel fuer die Bluetooth-Verbindung (schreibt die App beim Flashen).
 # Liegt hinter dem Factory-Image und wird von diesem nicht ueberschrieben.
 hap_key,    data, 0x40,     0x200000, 0x1000,
+# HA-Pocket ab Firmware-Stand 3: zweiter App-Platz fuer Updates ueber Bluetooth (OTA).
+# Steht bewusst HINTER allen alten Eintraegen mit fester Adresse – die Adressen von nvs, ota_0,
+# zb_storage und hap_key bleiben dadurch genau wie bei Stand 1/2 (Zigbee-Netz und Schluessel bleiben).
+ota_1,      app,  ota_1,    0x210000, 1900K,
