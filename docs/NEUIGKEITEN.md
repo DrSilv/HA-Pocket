@@ -2,6 +2,8 @@
 
 **Deutsch**
 
+- **Home Assistant kommt von selbst wieder:** Stürzt es mehrmals hintereinander ab, bleibt es nicht mehr aus. Die App versucht es weiter, in Abständen von 5 bis 30 Minuten, und meldet das am Gerät. „Start“ versucht es sofort.
+- **Akkuschutz:** Ist die Steckdose am Ladegerät länger als 5 Minuten nicht erreichbar, kommt eine Benachrichtigung in Home Assistant.
 - **Wecker und Timer immer abstellbar:** Klingelt es, während eine andere App offen oder der Bildschirm gesperrt ist, kommt eine Benachrichtigung mit „Stopp“ und „Schlummern“.
 - Behoben: Baute Android die Ansicht im Standby neu auf (z. B. beim Wechsel in den Dunkelmodus), blieb das Bild fast schwarz und ließ sich nicht wecken.
 - Behoben: Ein voller Speicher bei der Einrichtung wird jetzt zuverlässig erkannt und gemeldet, schon vor dem Laden. Das Protokoll der App bleibt auch im Dauerbetrieb klein.
@@ -46,6 +48,8 @@
 
 **English**
 
+- **Home Assistant comes back by itself:** after several crashes in a row it no longer stays off. The app keeps trying every 5 to 30 minutes and tells you on the device. “Start” tries right away.
+- **Battery protection:** if the plug on the charger cannot be reached for more than 5 minutes, Home Assistant shows a notification.
 - **Alarms and timers can always be stopped:** if one rings while another app is open or the screen is locked, a notification with “Stop” and “Snooze” appears.
 - Fixed: when Android rebuilt the view during standby (e.g. when switching to dark mode), the screen stayed almost black and could not be woken.
 - Fixed: full storage during setup is now reliably detected and reported, even before downloading. The app log stays small in continuous operation.

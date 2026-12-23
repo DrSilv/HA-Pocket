@@ -34,6 +34,8 @@ class HaService : Service() {
         /** Pausen zwischen den Versuchen, wenn die Einrichtung scheitert (Sekunden), danach alle 15 min. */
         private val RETRY_S = longArrayOf(30, 60, 120, 300, 600)
         private const val STOP_WAIT_MS = 90_000L
+        private const val CRASH_CHANNEL = "crash"
+        private const val CRASH_NOTIF_ID = 2
 
         fun start(ctx: Context) {
             ctx.startForegroundService(Intent(ctx, HaService::class.java).setAction(ACTION_START))
@@ -280,6 +282,8 @@ class HaService : Service() {
             running = true
             acquireLocks()
             worker = Thread({ runLoop() }, "ha-worker").apply { start() }
+        } else if (intent?.action == ACTION_START) {
+            retryNow = true   // wartet er nach Abstürzen auf den nächsten Versuch: gleich starten
         } else if (intent?.action == ACTION_ZIGBEE) {
             Thread({ startZigbeeIfEnabled() }, "zigbee-start").start()
         }
@@ -322,7 +326,10 @@ class HaService : Service() {
                 if (!inst.isInstalled()) { AppLog.i("Einrichtung wird fortgesetzt"); installWithRetry(inst); proot.writeHelperScripts() }
                 AppLog.setStatus(tr("Home Assistant startet…", "Home Assistant is starting…"))
                 val started = System.currentTimeMillis()
-                val code = runHa(proot)
+                val code = try { runHa(proot) } catch (e: java.io.InterruptedIOException) { throw e } catch (e: java.io.IOException) {
+                    if (!stopping) AppLog.e("Home Assistant ließ sich nicht starten", e)
+                    -1
+                }
                 if (stopping) break
                 if (updateRequested) continue
                 if (paused) { AppLog.i("Home Assistant beendet (Code $code), warte auf die Installation der neuen App-Version"); continue }
@@ -341,19 +348,19 @@ class HaService : Service() {
                     break
                 }
                 AppLog.e("Home Assistant beendet (Code $code) nach ${ranFor}s")
-                crashes = if (ranFor > 300) 0 else crashes + 1
+                crashes = if (ranFor > CrashPause.STABLE_S) 0 else crashes + 1
                 if (crashes >= 3 && swap.hasOld()) {
                     rollBack(swap, proot)
                     crashes = 0
                     continue
                 }
-                if (crashes >= 5) {
-                    AppLog.setStatus(tr("Home Assistant stürzt immer wieder ab – bitte Protokoll ansehen", "Home Assistant keeps crashing – please check the log"))
-                    break
-                }
-                val wait = 5L * crashes
-                AppLog.i("Neustart in ${wait}s")
-                Thread.sleep(wait * 1000)
+                val wait = CrashPause.seconds(crashes)
+                if (crashes >= CrashPause.MANY) {
+                    AppLog.setStatus(tr("Home Assistant stürzt immer wieder ab – neuer Versuch in ${wait / 60} min", "Home Assistant keeps crashing – next attempt in ${wait / 60} min"))
+                    notifyCrashes()
+                } else AppLog.i("Neustart in ${wait}s")
+                waitForRetry(wait)
+                if (!stopping) killLeftovers()   // sonst verweigert HA den Start
             }
         } catch (e: InterruptedException) {
             AppLog.i("Abgebrochen")
@@ -395,6 +402,9 @@ class HaService : Service() {
                             AppLog.setStatus(St.RUNNING)
                             // Die Version läuft: eine nach dem Update aufgehobene vorige wird nicht mehr gebraucht
                             try { SystemSwap(paths.files).confirm() } catch (e: Exception) { AppLog.e("Vorige Version konnte nicht gelöscht werden", e) }
+                            // Erst wenn es auch stabil läuft, ist der Hinweis auf Abstürze erledigt
+                            try { Thread.sleep(CrashPause.STABLE_S * 1000) } catch (_: InterruptedException) { return@Thread }
+                            if (p.isAlive) clearCrashNote()
                         }
                         return@Thread
                     }
@@ -402,6 +412,34 @@ class HaService : Service() {
                 try { Thread.sleep(3000) } catch (_: InterruptedException) { return@Thread }
             }
         }, "ha-ready").apply { isDaemon = true; start() }
+    }
+
+    @Volatile private var retryNow = false
+
+    /** Wartet bis zum nächsten Versuch; „Start“, ein Update oder das Stoppen beenden die Pause sofort. */
+    private fun waitForRetry(seconds: Long) {
+        retryNow = false
+        val end = android.os.SystemClock.elapsedRealtime() + seconds * 1000
+        while (!stopping && !updateRequested && !retryNow && android.os.SystemClock.elapsedRealtime() < end) Thread.sleep(500)
+    }
+
+    /** Hinweis am Gerät, dass Home Assistant nicht hochkommt. Bleibt, bis es wieder stabil läuft. */
+    private fun notifyCrashes() {
+        try {
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CRASH_CHANNEL, tr("Home Assistant ausgefallen", "Home Assistant down"), NotificationManager.IMPORTANCE_HIGH))
+            nm.notify(CRASH_NOTIF_ID, Notification.Builder(this, CRASH_CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_hapocket)
+                .setContentTitle(tr("Home Assistant stürzt immer wieder ab", "Home Assistant keeps crashing"))
+                .setContentText(tr("HA-Pocket versucht es weiter. Tippen für das Protokoll.", "HA-Pocket keeps trying. Tap for the log."))
+                .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+                .setOnlyAlertOnce(true)
+                .build())
+        } catch (e: Exception) { AppLog.e("Hinweis auf Abstürze nicht möglich", e) }
+    }
+
+    private fun clearCrashNote() {
+        try { getSystemService(NotificationManager::class.java).cancel(CRASH_NOTIF_ID) } catch (_: Exception) {}
     }
 
     /** Beendet eine übrig gebliebene HA-Instanz (z. B. nach App-Update), sonst verweigert HA den Start. */
@@ -419,6 +457,7 @@ class HaService : Service() {
         installer?.cancelled = true
         staged?.cancelled = true
         AppLog.setStatus(tr("Wird gestoppt…", "Stopping…"))
+        clearCrashNote()
         Thread {
             process?.let { p ->
                 // SIGTERM direkt an Python, damit HA sauber herunterfährt (Datenbank schließen usw.).
