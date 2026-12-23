@@ -16,7 +16,7 @@ const PIPELINE_NAME = "HA-Pocket";
 
 const TEXT = {
   de: {
-    tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", clock: "Wecker", battery: "Akku", zigbee: "Zigbee & MQTT", esphome: "ESPHome", remote: "Fernzugriff", backup: "Backup" },
+    tabs: { overview: "Übersicht", display: "Display", voice: "Sprache", clock: "Wecker", battery: "Akku", zigbee: "Zigbee & MQTT", matter: "Matter", esphome: "ESPHome", remote: "Fernzugriff", backup: "Backup" },
     sub: "Home Assistant auf diesem Gerät",
     ok: "Alles in Ordnung", upd: "Update verfügbar", off: "App antwortet nicht", noStick: "Zigbee-Funkstick getrennt",
     battery: "Akku", charging: "lädt", discharging: "auf Akku", temp: "Akku-Temperatur", free: "Freier Speicher",
@@ -105,6 +105,15 @@ const TEXT = {
     guardNote: "Sicherheit: Ist der Akkustand unbekannt oder die App nicht erreichbar, wird die Steckdose eingeschaltet. Manche Geräte haben zusätzlich einen eigenen Ladeschutz (z. B. Laden nur bis 60 %) – dann liegt die obere Grenze am besten darunter.",
     missing: "Die HA-Pocket-App antwortet nicht. Läuft Home Assistant in HA-Pocket?",
     esp: "ESPHome Builder",
+    mat: "Matter (Test)", matHint: "Matter-Geräte mit WLAN direkt in Home Assistant nutzen, ohne Zusatzgerät. Beim ersten Einschalten lädt HA-Pocket den Matter-Server herunter (etwa 210 MB auf dem Gerät), das dauert einige Minuten. Diese Funktion ist neu und noch wenig erprobt.",
+    matOn: "Matter-Server einschalten", matState: "Zustand",
+    matNoIp6: "Im WLAN wurde keine IPv6-Adresse gefunden. Matter braucht IPv6 im Heimnetz – bitte im Router einschalten.",
+    matRam: (mb) => `Das Gerät hat ${mb} MB Arbeitsspeicher. Für Matter werden 4 GB empfohlen – es kann knapp werden.`,
+    matHa: "Verbindung mit Home Assistant", matConnect: "Verbinden", matConnecting: "Verbinde …",
+    matHaStates: { none: "Noch nicht verbunden", ours: "Verbunden", wait: "Eingerichtet, gerade keine Verbindung", other: "Matter ist schon mit einem anderen Server eingerichtet – das bleibt so." },
+    matAdd: "Gerät hinzufügen",
+    matAddHint: "Neue Geräte: auf dem Handy in der Home-Assistant-App unter Einstellungen → Geräte & Dienste → „Gerät hinzufügen“ → Matter. Das Handy muss im selben WLAN sein. Hängt das Gerät schon an Google Home, Apple Home oder Alexa, dort „teilen“ und den Code in Home Assistant eingeben. Geräte mit Thread-Funk brauchen zusätzlich einen Thread-Border-Router.",
+    matKeep: "Ausschalten hält nur den Server an, angelernte Geräte bleiben gespeichert.",
     espHint: "Eigene Geräte mit ESP32 bauen – direkt auf diesem Gerät, ohne PC. Beim ersten Einschalten lädt HA-Pocket ESPHome herunter (etwa 260 MB), beim ersten Bauen holt ESPHome noch seine Werkzeuge (einige hundert MB). Bauen dauert auf einem Handy ein paar Minuten und braucht viel Arbeitsspeicher – ausschalten, wenn du ihn nicht brauchst.",
     espOn: "ESPHome Builder einschalten", espState: "Zustand",
     espStates: { off: "Aus", installing: "Wird eingerichtet", starting: "Startet …", running: "Läuft", error: "Problem" },
@@ -149,7 +158,7 @@ const TEXT = {
     remSafe: "Aus dem Tailnet erreichbar ist nur Home Assistant (mit Anmeldung). MQTT, Zigbee2MQTT und ESPHome bleiben gesperrt.",
   },
   en: {
-    tabs: { overview: "Overview", display: "Display", voice: "Voice", clock: "Alarm & timer", battery: "Battery", zigbee: "Zigbee & MQTT", esphome: "ESPHome", remote: "Remote access", backup: "Backup" },
+    tabs: { overview: "Overview", display: "Display", voice: "Voice", clock: "Alarm & timer", battery: "Battery", zigbee: "Zigbee & MQTT", matter: "Matter", esphome: "ESPHome", remote: "Remote access", backup: "Backup" },
     sub: "Home Assistant on this device",
     ok: "All good", upd: "Update available", off: "App does not answer", noStick: "Zigbee radio disconnected",
     battery: "Battery", charging: "charging", discharging: "on battery", temp: "Battery temperature", free: "Free storage",
@@ -238,6 +247,15 @@ const TEXT = {
     guardNote: "Safety: if the battery level is unknown or the app cannot be reached, the plug is switched on. Some devices also have their own charge protection (e.g. charging only up to 60 %) – then set the upper limit below that.",
     missing: "The HA-Pocket app does not answer. Is Home Assistant running inside HA-Pocket?",
     esp: "ESPHome Builder",
+    mat: "Matter (test)", matHint: "Use Wi-Fi Matter devices directly in Home Assistant, no extra hardware. When first switched on, HA-Pocket downloads the Matter server (about 210 MB on the device), which takes a few minutes. This feature is new and has seen little testing.",
+    matOn: "Enable Matter server", matState: "State",
+    matNoIp6: "No IPv6 address found on the Wi-Fi. Matter needs IPv6 in your home network – please enable it in the router.",
+    matRam: (mb) => `This device has ${mb} MB of memory. 4 GB is recommended for Matter – it may be tight.`,
+    matHa: "Connection to Home Assistant", matConnect: "Connect", matConnecting: "Connecting …",
+    matHaStates: { none: "Not connected yet", ours: "Connected", wait: "Set up, currently no connection", other: "Matter is already set up with another server – it stays that way." },
+    matAdd: "Add a device",
+    matAddHint: "New devices: in the Home Assistant app on your phone go to Settings → Devices & services → “Add device” → Matter. The phone must be on the same Wi-Fi. If the device already belongs to Google Home, Apple Home or Alexa, “share” it there and enter the code in Home Assistant. Thread devices also need a Thread border router.",
+    matKeep: "Switching off only stops the server; paired devices stay saved.",
     espHint: "Build your own ESP32 devices – right on this device, no PC needed. The first time you switch it on, HA-Pocket downloads ESPHome (about 260 MB); the first build fetches ESPHome's tools (a few hundred MB). Building takes a few minutes on a phone and needs a lot of memory – switch it off when you don't need it.",
     espOn: "Switch on ESPHome Builder", espState: "State",
     espStates: { off: "Off", installing: "Setting up", starting: "Starting …", running: "Running", error: "Problem" },
@@ -606,6 +624,21 @@ class HaPocketPanel extends HTMLElement {
           </section>
         </div>
 
+        <div class="page" data-page="matter">
+          <section>
+            <h2><ha-icon icon="mdi:home-automation"></ha-icon>${t.mat}</h2><p class="hint">${t.matHint}</p>
+            <div class="row first"><span>${t.matOn}</span>${sw("mt-on")}</div>
+            <div class="row"><span>${t.matState}<small id="mt-detail"></small></span><b id="mt-state" style="font-weight:500">–</b></div>
+            <p class="bad" id="mt-ip6" hidden>${t.matNoIp6}</p>
+            <p class="bad" id="mt-ram" hidden></p>
+            <div class="row"><span>${t.matHa}<small id="mt-ha"></small></span><button class="act" id="mt-connect">${t.matConnect}</button></div>
+            <p class="hint" style="margin:12px 0 0">${t.matKeep}</p>
+          </section>
+          <section>
+            <h2><ha-icon icon="mdi:plus-circle-outline"></ha-icon>${t.matAdd}</h2><p class="hint">${t.matAddHint}</p>
+          </section>
+        </div>
+
         <div class="page" data-page="esphome">
           <section>
             <h2><ha-icon icon="mdi:chip"></ha-icon>${t.esp}</h2><p class="hint">${t.espHint}</p>
@@ -712,6 +745,8 @@ class HaPocketPanel extends HTMLElement {
     this._$("#u-z2m-b").addEventListener("click", () => this._call("update", "install", "z2m_update", {}, t.sent));
     this._$("#m-lan").addEventListener("change", (e) => this._mqttCall({ type: "hapocket/mqtt/set", lan: e.target.checked }));
     this._$("#e-on").addEventListener("change", (e) => this._espCall({ type: "hapocket/esphome/set", on: e.target.checked }));
+    this._$("#mt-on").addEventListener("change", (e) => this._matCall({ type: "hapocket/matter/set", on: e.target.checked }));
+    this._$("#mt-connect").addEventListener("click", () => this._matConnect());
     this._all('input[name="wrc"]').forEach((r) => r.addEventListener("change", () => this._wearCall({ type: "hapocket/wear/set", commit: Number(r.value) })));
     this._$("#wr-quiet").addEventListener("change", (e) => this._wearCall({ type: "hapocket/wear/set", quiet: e.target.checked }));
     this._$("#b-now").addEventListener("click", () => this._bakNow());
@@ -810,6 +845,10 @@ class HaPocketPanel extends HTMLElement {
     if (tab === "esphome" && this._hass) {
       this._espCall({ type: "hapocket/esphome/get" }, true);
       this._clockPoll = setInterval(() => { if (this.isConnected) this._espCall({ type: "hapocket/esphome/get" }, true); }, 4000);
+    }
+    if (tab === "matter" && this._hass) {
+      this._matCall({ type: "hapocket/matter/get" }, true);
+      this._clockPoll = setInterval(() => { if (this.isConnected) this._matCall({ type: "hapocket/matter/get" }, true); }, 4000);
     }
     if (tab === "backup" && this._hass) this._bakCall(true);
     if (tab === "overview" && this._hass) this._wearCall({ type: "hapocket/wear/get" }, true);
@@ -1522,6 +1561,43 @@ class HaPocketPanel extends HTMLElement {
 
   // --- ESPHome Builder ------------------------------------------------------------------------------
   _onDevice() { return ["127.0.0.1", "localhost"].includes(window.location.hostname); }
+
+  // --- Matter ----------------------------------------------------------------------------------------
+  async _matCall(msg, quiet = false) {
+    try {
+      this._mat = await this._hass.callWS(msg);
+      if (!quiet) this._toast(this._t.saved);
+    } catch (err) {
+      if (!quiet) this._toast(err?.message || this._t.failed);
+      if (!this._mat) this._$("#mt-detail").textContent = err?.message || this._t.missing;
+    }
+    this._matRender();
+  }
+  async _matConnect() {
+    this._matBusy = true; this._matRender();
+    try { this._mat = await this._hass.callWS({ type: "hapocket/matter/connect" }); }
+    catch (err) { this._toast(err?.message || this._t.failed); }
+    this._matBusy = false; this._matRender();
+  }
+  _matRender() {
+    const t = this._t, m = this._mat;
+    if (!m) return;
+    const on = this._$("#mt-on");
+    if (this.shadowRoot.activeElement !== on) on.checked = !!m.enabled;
+    const st = m.state || "off", state = this._$("#mt-state");
+    state.textContent = t.espStates[st] || st;
+    state.className = st === "error" ? "bad" : "";
+    this._$("#mt-detail").textContent = st === "running" ? `Matter Server ${m.version}` : (m.detail || "");
+    this._$("#mt-ip6").hidden = !m.enabled || m.ipv6 !== false;
+    const ram = this._$("#mt-ram");
+    ram.hidden = !(m.ram_mb > 0 && m.ram_mb < 3400);
+    if (!ram.hidden) ram.textContent = t.matRam(m.ram_mb);
+    this._$("#mt-ha").textContent = t.matHaStates[m.ha === "ours" && !m.ha_loaded ? "wait" : m.ha] || "";
+    const btn = this._$("#mt-connect");
+    btn.hidden = m.ha !== "none";
+    btn.disabled = st !== "running" || !!this._matBusy;
+    btn.textContent = this._matBusy ? t.matConnecting : t.matConnect;
+  }
 
   async _espCall(msg, quiet = false) {
     try {

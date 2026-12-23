@@ -1,0 +1,23 @@
+name: Matter prüfen
+
+# Echter Ablauf mit virtueller Lampe auf arm64 (wie im Handy). Läuft nur, wenn sich am Matter-Teil etwas ändert.
+on:
+  push:
+    paths:
+      - "ci/matter/**"
+      - ".github/workflows/matter-test.yml"
+      - "app/src/main/java/de/drsilv/hapocket/Matter.kt"
+      - "app/src/main/assets/hapocket/matter_link.py"
+      - "app/src/main/assets/hapocket/__init__.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  matter:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/matter/test.sh

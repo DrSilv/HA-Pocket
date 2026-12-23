@@ -136,3 +136,16 @@ jobs:
             --title "HA-Pocket 0.1.$(( ${{ github.run_number }} + 100 )) (Beta)" \
             --notes-file docs/NEUIGKEITEN.md \
             --target "${{ github.sha }}" --prerelease
+
+      # Testversion mit Matter: eigenes Release, die App-Updates der Nutzer schauen nur auf „aktuell“.
+      # Nach dem Zusammenführen mit main diesen Schritt und das Release „matter-test“ löschen.
+      - name: Release "matter-test" aktualisieren
+        if: github.ref == 'refs/heads/matter-test'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete matter-test --yes --cleanup-tag || true
+          gh release create matter-test HA-Pocket.apk \
+            --title "HA-Pocket Test Matter 0.1.$(( ${{ github.run_number }} + 100 ))" \
+            --notes "Testversion mit Matter-Server (standardmäßig aus). Nur zum Ausprobieren – normale Version: Release „aktuell“. / Test build with a Matter server (off by default), for testing only. Based on work by adrianjost." \
+            --target "${{ github.sha }}" --prerelease

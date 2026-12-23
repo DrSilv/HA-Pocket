@@ -192,7 +192,7 @@ class HaService : Service() {
         }
     }
 
-    /** Zigbee und Fernzugriff laufen im Home-Assistant-Linux – vor dem Austauschen anhalten. */
+    /** Zigbee, Fernzugriff und Matter laufen im Home-Assistant-Linux – vor dem Austauschen anhalten. */
     private fun stopGuests() {
         zigbee?.let { z ->
             z.stop()
@@ -202,12 +202,14 @@ class HaService : Service() {
             if (z.running) zigbee = null
         }
         Remote.stop()
+        Matter.stop()
     }
 
     private fun startGuests() {
         if (stopping) return
         startZigbeeIfEnabled()
         Remote.startIfEnabled(paths)
+        Matter.startIfEnabled(paths)
     }
 
     /**
@@ -307,6 +309,8 @@ class HaService : Service() {
             try { EspHome.startIfEnabled(applicationContext, paths) } catch (e: Exception) { AppLog.e("ESPHome: Start fehlgeschlagen", e) }
             // Fernzugriff (Tailscale, standardmäßig aus)
             try { Remote.startIfEnabled(paths) } catch (e: Exception) { AppLog.e("Fernzugriff: Start fehlgeschlagen", e) }
+            // Matter-Server (Test, standardmäßig aus)
+            try { Matter.startIfEnabled(paths) } catch (e: Exception) { AppLog.e("Matter: Start fehlgeschlagen", e) }
 
             var crashes = 0
             while (!stopping) {
@@ -337,6 +341,7 @@ class HaService : Service() {
                     zigbee?.stop()
                     EspHome.stopAll()
                     Remote.stop()
+                    Matter.stop()
                     main.post { releaseLocks(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
                     break
                 }
@@ -435,6 +440,7 @@ class HaService : Service() {
             try { zigbee?.stop() } catch (_: Exception) {}
             try { EspHome.stopAll() } catch (_: Exception) {}
             try { Remote.stop() } catch (_: Exception) {}
+            try { Matter.stop() } catch (_: Exception) {}
             worker?.interrupt()
             releaseLocks()
             running = false

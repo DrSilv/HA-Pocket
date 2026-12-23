@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
  * Achtung, Eigenheit des userspace-Modus: Eingehende Verbindungen auf JEDEN Anschluss werden an 127.0.0.1
  * desselben Anschlusses weitergereicht (tailscale wgengine/netstack, forwardTCP). Damit wären auch Dienste
  * aus dem Tailnet erreichbar, die bewusst nur auf 127.0.0.1 und ohne Passwort lauschen (Mosquitto,
- * Zigbee2MQTT-Oberfläche, ESPHome, Zigbee-Brücke). Diese Anschlüsse werden per `tailscale serve` auf einen
+ * Zigbee2MQTT-Oberfläche, ESPHome, Zigbee-Brücke, Matter-Server). Diese Anschlüsse werden per `tailscale serve` auf einen
  * geschlossenen Anschluss umgebogen – Serve-Regeln greifen vor der Weiterleitung.
  *
  * Eingeschaltet über files/remote-enabled, Anmeldedaten in files/remote/state (= /var/lib/tailscale im
@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
  */
 object Remote {
     /** Nur auf 127.0.0.1 und ohne Passwort – aus dem Tailnet sperren. */
-    private val BLOCKED_PORTS = listOf(1883, Zigbee.FRONTEND_PORT, EspHome.PORT, EspBridge.PORT, LocalApi.PORT)
+    private val BLOCKED_PORTS = listOf(1883, Zigbee.FRONTEND_PORT, EspHome.PORT, EspBridge.PORT, LocalApi.PORT, Matter.PORT)
     private const val SOCK = "/var/lib/tailscale/tailscaled.sock"
 
     private val isTailscaled = { c: List<String> -> c.any { it.endsWith("tailscaled") } && c.any { "userspace-networking" in it } }
@@ -278,7 +278,7 @@ object Remote {
             if (res.code != 0) { ok = false; AppLog.i("Fernzugriff: Anschluss $port ließ sich nicht sperren: ${res.text.trim().lines().lastOrNull().orEmpty()}") }
         }
         blockedApplied = ok
-        if (ok) AppLog.i("Fernzugriff: Dienste ohne Passwort (MQTT, Zigbee2MQTT, ESPHome) sind aus dem Tailnet gesperrt")
+        if (ok) AppLog.i("Fernzugriff: Dienste ohne Passwort (MQTT, Zigbee2MQTT, ESPHome, Matter) sind aus dem Tailnet gesperrt")
     }
 
     private class Res(val code: Int, val text: String) { fun ok() = if (code == 0) text else null }

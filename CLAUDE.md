@@ -687,3 +687,15 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - **0.1.164 am Redmi Pad geprüft:** App-Update beendet HA sauber (Code 0, keine Datenbank-Meldung, HA ~38 s weg), Standby-Schalter zieht nach
   0,1 s nach. Z2M-Rückfall griff auch im echten Fall (App-Update mitten in der Probezeit von 2.14.4). Hinweis „getrennt“ war noch rot auf
   dunkelrot (allgemeine Regel `.bad`) → 0.24.4 setzt die Schriftfarbe selbst. Ohne ESP nimmt sich jedes Z2M-Update zurück.
+
+## 23.12.2026 – Matter-Server (Zweig `matter-test`, ungetestet am Gerät)
+- **`Matter.kt`:** npm `matter-server` (matter.js, der Server, den HA selbst nutzt) nach `files/matter/<version>` (im Linux `/opt/matter`),
+  Node.js aus Alpine, Daten in `/config/matter-server`. Nur 127.0.0.1:5580 (kein Passwort), in `Remote.BLOCKED_PORTS`. An/aus
+  `files/matter-enabled`, `POST /matter?on=`, Status `matter{…}`. Erweiterung 0.25.0: Reiter „Matter“, WS `hapocket/matter/get|set|connect`;
+  „Verbinden“ (`matter_link.py`) richtet die HA-Integration ein und lässt eine Einrichtung mit anderem Server unangetastet.
+- **Grundlage:** adrianjost/HA-Pocket, Zweig `matter-server` (nennen!). Bei ihm hing npm am Handy > 30 min → IPv4 zuerst, 4 Verbindungen, Zeitgrenze.
+- **Test ohne Gerät:** `ci/matter/test.sh` (Workflow „Matter prüfen“, arm64): HA-Image, unsere Erweiterung, virtuelle Lampe → verbinden,
+  anlernen, schalten, Server-Neustart. `VERSION` nur ändern, wenn dieser Test besteht. **Nicht abgedeckt:** proot/Android.
+- **Am Redmi Pad prüfen (NICHT Lenovo):** APK aus Release „matter-test“; Einschalten → Dauer der Installation, „Läuft“; Verbinden; echtes
+  WLAN-Gerät per HA-App anlernen und schalten; Display aus über Nacht; HA-Update danach; Arbeitsspeicher; mit Zigbee zusammen.
+  Risiko: Node braucht unter Android die Netzwerk-Schnittstellen (netlink) und IPv6-Multicast – scheitert es, zuerst das Protokoll „[Matter]“ lesen.

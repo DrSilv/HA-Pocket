@@ -2,6 +2,7 @@
 
 **Deutsch**
 
+- **Neu (Test, standardmäßig aus): Matter** – Matter-Geräte mit WLAN direkt in Home Assistant nutzen, ohne Zusatzgerät. Einschalten unter „HA-Pocket“ → „Matter“, dann „Verbinden“. Braucht IPv6 im Heimnetz, empfohlen sind 4 GB Arbeitsspeicher. Danke an adrianjost für die Grundlage!
 - **Wecker und Timer immer abstellbar:** Klingelt es, während eine andere App offen oder der Bildschirm gesperrt ist, kommt eine Benachrichtigung mit „Stopp“ und „Schlummern“.
 - Behoben: Baute Android die Ansicht im Standby neu auf (z. B. beim Wechsel in den Dunkelmodus), blieb das Bild fast schwarz und ließ sich nicht wecken.
 - Behoben: Ein voller Speicher bei der Einrichtung wird jetzt zuverlässig erkannt und gemeldet, schon vor dem Laden. Das Protokoll der App bleibt auch im Dauerbetrieb klein.
@@ -46,6 +47,7 @@
 
 **English**
 
+- **New (test, off by default): Matter** – use Wi-Fi Matter devices directly in Home Assistant, no extra hardware. Enable under “HA-Pocket” → “Matter”, then “Connect”. Needs IPv6 in your home network; 4 GB of memory recommended. Thanks to adrianjost for the groundwork!
 - **Alarms and timers can always be stopped:** if one rings while another app is open or the screen is locked, a notification with “Stop” and “Snooze” appears.
 - Fixed: when Android rebuilt the view during standby (e.g. when switching to dark mode), the screen stayed almost black and could not be woken.
 - Fixed: full storage during setup is now reliably detected and reported, even before downloading. The app log stays small in continuous operation.

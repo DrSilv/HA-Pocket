@@ -9,3 +9,6 @@ THIRD-PARTY-NOTICES.md.
 HA-Pocket is an independent community project. It is not affiliated with, endorsed by
 or sponsored by Home Assistant, Nabu Casa or the Open Home Foundation.
 "Home Assistant" is a trademark of its respective owner.
+
+Matter server support (Matter.kt) is based on work by adrianjost
+(https://github.com/adrianjost/HA-Pocket, branch matter-server, Apache License 2.0), modified.

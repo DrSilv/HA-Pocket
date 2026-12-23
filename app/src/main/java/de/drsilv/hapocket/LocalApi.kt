@@ -160,6 +160,7 @@ class LocalApi(
             .put("storage_free_gb", Math.round(WriteMeter.freeGb(ctx) * 10) / 10.0)
             .put("esphome", EspHome.status(ctx, paths))
             .put("remote", Remote.status(paths))
+            .put("matter", Matter.status(paths).put("ram_mb", EspHome.totalRamMb(ctx)))
             .put("storage_total_gb", Math.round(WriteMeter.totalGb(ctx) * 10) / 10.0)
             .put("battery_level", level ?: JSONObject.NULL)
             .put("battery_temperature", temp?.let { it / 10.0 } ?: JSONObject.NULL)
@@ -475,6 +476,13 @@ class LocalApi(
             method == "POST" && path == "/remote/logout" -> {
                 val err = Remote.logout(paths)
                 if (err != null) { reply(409, JSONObject().put("error", err)); return }
+                reply(200, status())
+            }
+            // Matter-Server (Test) ein/aus (?on=1|0)
+            method == "POST" && path == "/matter" -> {
+                val err = Matter.setEnabled(paths, query["on"] == "1")
+                if (err != null) { reply(409, JSONObject().put("error", err)); return }
+                Thread.sleep(300)
                 reply(200, status())
             }
             // ESPHome Builder ein/aus (?on=1|0)

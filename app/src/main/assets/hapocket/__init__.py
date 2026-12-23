@@ -20,7 +20,7 @@ import voluptuous as vol
 
 from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import KEY_HASS, HomeAssistantView, StaticPathConfig
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -31,6 +31,7 @@ from . import ai_setup
 from .battery import ALLOWED_DOMAINS, BatteryGuard
 from .health import HealthCheck, async_backup_now, async_last_backup, backup_info
 from .link import async_local_session
+from .matter_link import async_connect_matter
 from .wear import COMMIT_CHOICES, DEFAULT_COMMIT, DEFAULT_QUIET, WearControl
 from .const import (
     API_URL, CONF_BATTERY_GUARD, CONF_STANDBY_DATE, CONF_STANDBY_INFO, CONF_STANDBY_ITEMS, DOMAIN, TOKEN_FILE,
@@ -42,7 +43,7 @@ PLATFORMS = [
     Platform.UPDATE, Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.LIGHT,
     Platform.SWITCH, Platform.NUMBER, Platform.SELECT, Platform.ASSIST_SATELLITE,
 ]
-PANEL_VERSION = "0.20.4"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
+PANEL_VERSION = "0.21.0"  # ändert die Adresse von panel.js, damit der Browser eine neue Fassung lädt
 
 
 def standby_options(entry: ConfigEntry) -> dict:
@@ -593,6 +594,47 @@ async def _ws_esphome_flash(hass: HomeAssistant, connection: websocket_api.Activ
     await _mqtt_call(hass, connection, msg, "POST", "/esphome/flash", {"name": msg["name"]}, view=_esphome_view)
 
 
+# --- Matter-Server (Reiter „Matter“, Test) ---------------------------------------------------------------
+
+def _matter_view(hass: HomeAssistant):
+    """Zustand aus der App plus: Ist die Integration „Matter“ schon mit diesem Server verbunden?"""
+    def view(body: dict) -> dict:
+        data = dict(body.get("matter") or {}) if isinstance(body, dict) else {}
+        entries = hass.config_entries.async_entries("matter")
+        data["ha"] = "none" if not entries else (
+            "ours" if any(e.data.get("url") == data.get("url") for e in entries) else "other")
+        data["ha_loaded"] = any(e.state is ConfigEntryState.LOADED for e in entries)
+        return data
+    return view
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/matter/get"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_matter_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    await _mqtt_call(hass, connection, msg, "GET", "/status", view=_matter_view(hass))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/matter/set", vol.Required("on"): bool})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_matter_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    await _mqtt_call(hass, connection, msg, "POST", "/matter", {"on": int(msg["on"])}, view=_matter_view(hass))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "hapocket/matter/connect"})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _ws_matter_connect(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Integration „Matter“ mit dem Server in diesem Gerät einrichten (sonst müsste man die Adresse eintippen)."""
+    try:
+        await async_connect_matter(hass)
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "failed", str(err))
+        return
+    await _mqtt_call(hass, connection, msg, "GET", "/status", view=_matter_view(hass))
+
+
 # --- Speicher schonen (Übersicht → „Speicher schonen“) --------------------------------------------------
 
 CONF_COMMIT = "commit_interval"
@@ -888,6 +930,9 @@ async def _async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, _ws_esphome_get)
         websocket_api.async_register_command(hass, _ws_esphome_set)
         websocket_api.async_register_command(hass, _ws_esphome_flash)
+        websocket_api.async_register_command(hass, _ws_matter_get)
+        websocket_api.async_register_command(hass, _ws_matter_set)
+        websocket_api.async_register_command(hass, _ws_matter_connect)
         websocket_api.async_register_command(hass, _ws_backup_get)
         websocket_api.async_register_command(hass, _ws_wear_get)
         websocket_api.async_register_command(hass, _ws_wear_set)
