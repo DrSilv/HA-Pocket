@@ -55,6 +55,16 @@ class ImageInstaller(
             (it as? android.system.ErrnoException)?.errno == android.system.OsConstants.ENOSPC ||
                 it.message.orEmpty().let { m -> "ENOSPC" in m || "No space left" in m }
         }
+
+        /** Darunter gilt der Speicher als voll, auch wenn der Fehler anders heißt (z. B. „Datei nicht gefunden“). */
+        private const val FULL_BYTES = 30_000_000L
+        private const val RESERVE_BYTES = 200_000_000L
+
+        /**
+         * So viel muss für eine Schicht mindestens frei sein: der Rest des Downloads und die entpackten Dateien,
+         * die nie kleiner sind als der Download. Bewusst knapp gerechnet, damit niemand zu Unrecht gestoppt wird.
+         */
+        fun neededForLayer(size: Long, loaded: Long): Long = (size - loaded).coerceAtLeast(0) + size + RESERVE_BYTES
         private const val ACCEPT_INDEX = "application/vnd.oci.image.index.v1+json, " +
             "application/vnd.docker.distribution.manifest.list.v2+json"
         private const val ACCEPT_MANIFEST = "application/vnd.oci.image.manifest.v1+json, " +
@@ -143,6 +153,10 @@ class ImageInstaller(
             val size = layer.getLong("size")
             val type = layer.getString("mediaType")
             val blob = File(paths.downloads, digest.replace(':', '_'))
+
+            val free = freeBytes()
+            val need = neededForLayer(size, blob.length())
+            if (free < need) throw java.io.IOException("No space left: ${free / 1_000_000} MB frei, für Schicht ${i + 1}/$total mindestens ${need / 1_000_000} MB nötig")
 
             status(tr("$label: Schicht ${i + 1}/$total herunterladen (${size / 1_000_000} MB)", "$label: downloading layer ${i + 1}/$total (${size / 1_000_000} MB)"))
             download("$REGISTRY/v2/$repo/blobs/$digest", blob, size, digest)
@@ -284,6 +298,7 @@ class ImageInstaller(
                 } catch (e: Exception) {
                     // Speicher voll: abbrechen, sonst gälte die Schicht als fertig, obwohl Dateien fehlen
                     if (isDiskFull(e)) throw e
+                    if (freeBytes() < FULL_BYTES) throw java.io.IOException("No space left: ${entry.name}", e)
                     AppLog.e("Konnte ${entry.name} nicht entpacken", e)
                 }
                 count++
@@ -382,8 +397,10 @@ class ImageInstaller(
     private fun ensureDir(d: File) {
         if (d.isDirectory) return
         if (isSymlink(d)) return // Ordner-Symlink (z. B. /lib -> usr/lib) – nicht anfassen
-        d.mkdirs()
+        if (!d.mkdirs() && !d.isDirectory) throw java.io.IOException("Ordner ${d.name} lässt sich nicht anlegen")
     }
+
+    private fun freeBytes(): Long = try { android.os.StatFs(rootfs.path).availableBytes } catch (_: Exception) { Long.MAX_VALUE }
 
     private fun isSymlink(f: File): Boolean = try {
         android.system.OsConstants.S_ISLNK(Os.lstat(f.path).st_mode)

@@ -2,6 +2,9 @@
 
 **Deutsch**
 
+- **Wecker und Timer immer abstellbar:** Klingelt es, während eine andere App offen oder der Bildschirm gesperrt ist, kommt eine Benachrichtigung mit „Stopp“ und „Schlummern“.
+- Behoben: Baute Android die Ansicht im Standby neu auf (z. B. beim Wechsel in den Dunkelmodus), blieb das Bild fast schwarz und ließ sich nicht wecken.
+- Behoben: Ein voller Speicher bei der Einrichtung wird jetzt zuverlässig erkannt und gemeldet, schon vor dem Laden. Das Protokoll der App bleibt auch im Dauerbetrieb klein.
 - **Sicherere App-Updates:** Vor der Installation wird Home Assistant jetzt sauber heruntergefahren, damit keine Daten verloren gehen. Wird nicht installiert, startet es von selbst wieder. Der Installations-Dialog öffnet sich nur noch, wenn die App zu sehen ist, sonst kommt eine Benachrichtigung.
 - Behoben: Startete die App während eines Zigbee2MQTT-Updates neu, blieb eine nicht startende neue Version eingetragen. Der automatische Rückweg zur alten Version geht jetzt danach weiter.
 - Seite „HA-Pocket“: meldet oben, wenn der Zigbee-Funkstick getrennt ist, und zeigt im Hochformat alle Reiter.
@@ -43,6 +46,9 @@
 
 **English**
 
+- **Alarms and timers can always be stopped:** if one rings while another app is open or the screen is locked, a notification with “Stop” and “Snooze” appears.
+- Fixed: when Android rebuilt the view during standby (e.g. when switching to dark mode), the screen stayed almost black and could not be woken.
+- Fixed: full storage during setup is now reliably detected and reported, even before downloading. The app log stays small in continuous operation.
 - Home Assistant now shows when an update is running, for the Home Assistant update with progress in percent.
 - Fixed: when Home Assistant started without any network, the HA-Pocket entities and switches were missing (“No such device”). The integration no longer needs Wi-Fi.
 - **Safer Home Assistant updates:** the new version is now downloaded in the background while Home Assistant keeps running. If the download is interrupted, nothing changes. If the new version does not start, the old one runs again automatically. (Needs about 3 GB of free storage, otherwise it is replaced directly as before.)

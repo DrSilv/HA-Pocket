@@ -158,7 +158,12 @@ class MainActivity : Activity() {
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         Screen.attach(this)
+        // Baut Android die Ansicht neu auf (z. B. andere Schriftgröße oder Sprache), gilt der Standby aus der alten
+        // Ansicht noch, seine schwarze Fläche aber nicht: das Bild bliebe dunkel und Antippen würde nicht wecken.
+        val inStandby = Screen.standby && savedInstanceState != null
+        Screen.standby = false
         if (Screen.panelMode(this)) setPanel(true, save = false)
+        if (inStandby) setStandby(true)
 
         WebView.setWebContentsDebuggingEnabled(true) // erlaubt Diagnose per Chrome/adb
         // Beim Öffnen direkt starten (z. B. nach Update oder "Beenden erzwingen"), außer der Nutzer hat gestoppt
@@ -782,6 +787,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (isFinishing) setStandby(false)
+        ui.removeCallbacksAndMessages(null)
         Screen.detach(this)
         super.onDestroy()
     }
@@ -943,6 +950,7 @@ class MainActivity : Activity() {
         Screen.visible = false
         checking = false; web.removeCallbacks(haCheck); ui.removeCallbacks(siteRetry)
         AppLog.unlisten(logListener); AppLog.unlistenStatus(statusListener)
+        if (!isChangingConfigurations) Clock.activityHidden(this)
         super.onStop()
     }
 

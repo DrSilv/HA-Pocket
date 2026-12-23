@@ -673,3 +673,17 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - **Geprüft mit 0.1.162 am Redmi Pad:** Z2M-Rückfall nach App-Neustart (mit nachgestelltem Vermerk, nach 5 min zurück auf 2.11.0, Daten
   unverändert), Kopfzeile, Reiter, Knopf „Zigbee“. Standby-Schalter brauchte 8–9 s: `async_request_refresh` hat 10 s Sperrzeit → 0.24.3 nimmt
   bei Meldungen der App `async_refresh`. **Offen:** sauberes Beenden beim nächsten App-Update, Standby-Zeit mit 0.24.3, alles mit echtem ESP.
+
+## 23.12.2026 – Fehler 5 bis 8 behoben (ungetestet am Gerät)
+- **Standby:** `MainActivity.onCreate` stellt den Standby nach einem Neuaufbau wieder her (`Screen.standby` überlebt die Ansicht, die schwarze
+  Fläche nicht). `configChanges` um uiMode, screenLayout, smallestScreenSize, keyboard, navigation erweitert: dafür kein Neuaufbau mehr.
+- **Klingeln:** Benachrichtigung (Kanal `ringing`, ohne Ton) mit „Stopp“/„Schlummern“ → `AlarmReceiver`, wenn die App nicht zu sehen ist oder während
+  des Klingelns verschwindet; `setFullScreenIntent` holt bei dunklem Bildschirm das Klingel-Bild. Sind Benachrichtigungen aus, steht das im Protokoll.
+- **Protokoll:** `LogFile` wechselt im Betrieb bei 5 MB nach `hapocket.old.log`. `Diagnose.tail` liest nur das letzte 1 MB.
+- **Voller Speicher:** Platzprüfung vor jeder Schicht (`neededForLayer`); beim Entpacken gilt unter 30 MB frei jeder Fehler als „voll“.
+- **Am Redmi Pad prüfen:** Standby an, dann `settings put system font_scale 1.15` → Standby bleibt, Antippen weckt (danach zurück auf den alten Wert);
+  Dunkelmodus umschalten → kein Neuaufbau. App in den Hintergrund, `POST /clock/test?kind=alarm` (8 s) → Benachrichtigung, „Stopp“ und „Schlummern“
+  wirken; dasselbe bei gesperrtem Bildschirm und mit einem echten Wecker. Nach „Schlummern“ den geplanten Wecker wieder abbrechen.
+- **0.1.164 am Redmi Pad geprüft:** App-Update beendet HA sauber (Code 0, keine Datenbank-Meldung, HA ~38 s weg), Standby-Schalter zieht nach
+  0,1 s nach. Z2M-Rückfall griff auch im echten Fall (App-Update mitten in der Probezeit von 2.14.4). Hinweis „getrennt“ war noch rot auf
+  dunkelrot (allgemeine Regel `.bad`) → 0.24.4 setzt die Schriftfarbe selbst. Ohne ESP nimmt sich jedes Z2M-Update zurück.
