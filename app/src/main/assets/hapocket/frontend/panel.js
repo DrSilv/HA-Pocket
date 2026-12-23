@@ -302,7 +302,7 @@ const CSS = `
   .hero .grow { flex:1 1 200px; min-width:0; }
   .pill { display:inline-flex; align-items:center; gap:8px; padding:7px 14px; border-radius:999px; background:rgba(255,255,255,.2); font-size:14px; font-weight:500; white-space:nowrap; }
   .pill::before { content:""; width:9px; height:9px; border-radius:50%; background:#7CFFB2; }
-  .pill.warn::before { background:#FFD466; } .pill.bad { background:#b3261e; } .pill.bad::before { background:#fff; }
+  .pill.warn::before { background:#FFD466; } .pill.bad { background:#b3261e; color:#fff; } .pill.bad::before { background:#fff; }
   nav { display:flex; gap:6px; padding:5px; border-radius:26px; background:var(--card-background-color); border:1px solid var(--divider-color); width:fit-content; max-width:100%; box-sizing:border-box; flex-wrap:wrap; }
   nav button { background:none; color:var(--secondary-text-color); border:none; border-radius:999px; padding:9px 18px; font:inherit; font-weight:500; cursor:pointer; white-space:nowrap; }
   nav button[aria-selected=true] { background:var(--hp); color:#fff; }
