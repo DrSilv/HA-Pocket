@@ -687,3 +687,13 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - **0.1.164 am Redmi Pad geprüft:** App-Update beendet HA sauber (Code 0, keine Datenbank-Meldung, HA ~38 s weg), Standby-Schalter zieht nach
   0,1 s nach. Z2M-Rückfall griff auch im echten Fall (App-Update mitten in der Probezeit von 2.14.4). Hinweis „getrennt“ war noch rot auf
   dunkelrot (allgemeine Regel `.bad`) → 0.24.4 setzt die Schriftfarbe selbst. Ohne ESP nimmt sich jedes Z2M-Update zurück.
+- **0.1.167 am Redmi Pad geprüft:** Standby (Schriftgröße, Dunkelmodus), Klingeln im Hintergrund/gesperrt/echter Wecker/Schlummern, Ton vom Nutzer
+  gehört. Zum Hören Lautstärke ≥ 60 und Lauterwerden 0 nehmen (mit 10 % und 30 s ist der 8-s-Test unhörbar, −57 dB). **Das langsame Lauterwerden
+  gefällt dem Nutzer, so lassen.** Ungeprüft: Protokollwechsel bei 5 MB, voller Speicher. Nach einem Neuaufbau öffnet HA die Startseite statt der letzten Seite.
+
+## 23.12.2026 – Abstürze und Akkuschutz (ungetestet am Gerät)
+- **Abstürze:** `CrashPause` – nach 5 Abstürzen in Folge nicht mehr aufgeben, sondern nach 5/10/20/30 min neu versuchen; Benachrichtigung (Kanal `crash`)
+  bis HA 5 min stabil läuft. „Start“ beendet die Pause. Scheitert schon der Prozess-Start (IOException), zählt das als Absturz.
+- **Akkuschutz (0.24.5):** Steckdose 5 min nicht erreichbar → Benachrichtigung in HA (`switch_unavailable`), Texte deutsch/englisch.
+- **Am Redmi Pad prüfen:** python-Prozess von HA 5× kurz nach dem Start hart beenden (nur dort!) → Status „neuer Versuch in 5 min“, Benachrichtigung,
+  „Start“ startet sofort, Hinweis nach 5 min weg. Akkuschutz mit einem Probe-Schalter, der auf „nicht verfügbar“ geht → Hinweis nach 5 min, danach weg.
