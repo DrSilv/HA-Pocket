@@ -691,9 +691,10 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
   gehört. Zum Hören Lautstärke ≥ 60 und Lauterwerden 0 nehmen (mit 10 % und 30 s ist der 8-s-Test unhörbar, −57 dB). **Das langsame Lauterwerden
   gefällt dem Nutzer, so lassen.** Ungeprüft: Protokollwechsel bei 5 MB, voller Speicher. Nach einem Neuaufbau öffnet HA die Startseite statt der letzten Seite.
 
-## 23.12.2026 – Abstürze und Akkuschutz (ungetestet am Gerät)
+## 23.12.2026 – Abstürze und Akkuschutz (mit 0.1.172 am Redmi Pad bestanden)
 - **Abstürze:** `CrashPause` – nach 5 Abstürzen in Folge nicht mehr aufgeben, sondern nach 5/10/20/30 min neu versuchen; Benachrichtigung (Kanal `crash`)
   bis HA 5 min stabil läuft. „Start“ beendet die Pause. Scheitert schon der Prozess-Start (IOException), zählt das als Absturz.
 - **Akkuschutz (0.24.5):** Steckdose 5 min nicht erreichbar → Benachrichtigung in HA (`switch_unavailable`), Texte deutsch/englisch.
-- **Am Redmi Pad prüfen:** python-Prozess von HA 5× kurz nach dem Start hart beenden (nur dort!) → Status „neuer Versuch in 5 min“, Benachrichtigung,
-  „Start“ startet sofort, Hinweis nach 5 min weg. Akkuschutz mit einem Probe-Schalter, der auf „nicht verfügbar“ geht → Hinweis nach 5 min, danach weg.
+- **Geprüft (0.1.172):** fünf harte Abbrüche → 5/10/15/20 s, dann Pause 5 min mit einer Benachrichtigung, Start von allein; sechster → 10 min, „Start“
+  sofort; Hinweis nach 5 min stabilem Lauf weg, Datenbank in Ordnung. Akkuschutz mit Probe-Schalter: Meldung nach 5 min, weg nach 5 s. **Nicht geprüft:**
+  echte Steckdose. Danach geändert: Der Status nennt die Uhrzeit des nächsten Versuchs statt „in 5 min“ (ungetestet am Gerät).

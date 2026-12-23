@@ -356,7 +356,8 @@ class HaService : Service() {
                 }
                 val wait = CrashPause.seconds(crashes)
                 if (crashes >= CrashPause.MANY) {
-                    AppLog.setStatus(tr("Home Assistant stürzt immer wieder ab – neuer Versuch in ${wait / 60} min", "Home Assistant keeps crashing – next attempt in ${wait / 60} min"))
+                    val at = java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(java.util.Date(System.currentTimeMillis() + wait * 1000))
+                    AppLog.setStatus(tr("Home Assistant stürzt immer wieder ab – neuer Versuch um $at", "Home Assistant keeps crashing – next attempt at $at"))
                     notifyCrashes()
                 } else AppLog.i("Neustart in ${wait}s")
                 waitForRetry(wait)
