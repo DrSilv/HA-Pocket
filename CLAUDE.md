@@ -670,3 +670,6 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - Zigbee-/ESPHome-Ansicht: `siteDown()` zeigt den Warte-Hinweis und fragt alle 5 s nach. Standby: `Voice.refreshHa()` stößt den Abruf an.
 - **Am Redmi Pad prüfen:** nächstes App-Update → im HA-Protokoll keine Meldung „shutdown cleanly“; „Abbrechen“ im Dialog → HA kommt wieder;
   Z2M-Update ohne ESP und App-Neustart binnen 5 min → danach wieder alte Version; Knopf „Zigbee“ ohne ESP; Reiter im Hochformat.
+- **Geprüft mit 0.1.162 am Redmi Pad:** Z2M-Rückfall nach App-Neustart (mit nachgestelltem Vermerk, nach 5 min zurück auf 2.11.0, Daten
+  unverändert), Kopfzeile, Reiter, Knopf „Zigbee“. Standby-Schalter brauchte 8–9 s: `async_request_refresh` hat 10 s Sperrzeit → 0.24.3 nimmt
+  bei Meldungen der App `async_refresh`. **Offen:** sauberes Beenden beim nächsten App-Update, Standby-Zeit mit 0.24.3, alles mit echtem ESP.
