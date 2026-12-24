@@ -36,7 +36,13 @@ class LogFileTest {
         assertEquals("3\n4\n5", Diagnose.tail(log, 3, old))
         assertEquals("5", Diagnose.tail(log, 1, old))
         assertEquals("4\n5", Diagnose.tail(log, 10))
-        assertEquals("(keine Datei)", Diagnose.tail(File(tmp.root, "fehlt"), 10))
+        val before = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.GERMANY)
+            assertEquals("(keine Datei)", Diagnose.tail(File(tmp.root, "fehlt"), 10))
+            java.util.Locale.setDefault(java.util.Locale.US)
+            assertEquals("(no file)", Diagnose.tail(File(tmp.root, "fehlt"), 10))
+        } finally { java.util.Locale.setDefault(before) }
     }
 
     @Test fun grosseDateiNurAmEndeGelesen() {
