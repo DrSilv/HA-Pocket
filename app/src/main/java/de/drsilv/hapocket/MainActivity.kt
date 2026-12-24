@@ -72,7 +72,7 @@ class MainActivity : Activity() {
         btn("ESP") { askFlashEsp() }
         btn("Zigbee") {
             if (Zigbee.enabled(Paths(this))) showWeb(true, zigbeeUrl)
-            else { showWeb(false); AppLog.i("Zigbee ist noch nicht eingerichtet – zuerst über „ESP“ einen ESP32-C6 flashen") }
+            else { showWeb(false); AppLog.i(tr("Zigbee ist noch nicht eingerichtet – zuerst über „ESP“ einen ESP32-C6 flashen", "Zigbee is not set up yet – first flash an ESP32-C6 with the “ESP” button")) }
         }.setOnLongClickListener { askMqtt(); true }
         panelBtn = btn("Panel") { setPanel(true) }
         btn(tr("Hilfe", "Help")) { OnboardingActivity.start(this) }
@@ -109,7 +109,7 @@ class MainActivity : Activity() {
                         "IP and MAC addresses, Zigbee IDs and e-mail addresses are masked; " +
                         "please still have a quick look.\n\nThe text is also copied to the clipboard. Nothing is sent automatically."))
                     .setPositiveButton(tr("Erstellen", "Create")) { _, _ ->
-                        try { Diagnose.share(this@MainActivity) } catch (e: Exception) { AppLog.e("Diagnose fehlgeschlagen", e) }
+                        try { Diagnose.share(this@MainActivity) } catch (e: Exception) { AppLog.e(tr("Diagnose fehlgeschlagen", "Diagnostics failed"), e) }
                     }
                     .setNegativeButton(tr("Abbrechen", "Cancel"), null)
                     .show()
@@ -225,7 +225,7 @@ class MainActivity : Activity() {
      */
     private fun rebuildWeb(dead: WebView, crashed: Boolean) {
         if (dead !== web) return
-        AppLog.i("Anzeige ${if (crashed) "abgestürzt" else "von Android beendet (wenig Arbeitsspeicher)"} – wird neu geladen, Home Assistant läuft weiter")
+        AppLog.i(tr("Anzeige ${if (crashed) "abgestürzt" else "von Android beendet (wenig Arbeitsspeicher)"} – wird neu geladen, Home Assistant läuft weiter", "Display ${if (crashed) "crashed" else "closed by Android (low memory)"} – reloading, Home Assistant keeps running"))
         dead.removeCallbacks(haCheck)
         val parent = dead.parent as? android.view.ViewGroup
         val index = parent?.indexOfChild(dead) ?: 0
@@ -262,7 +262,7 @@ class MainActivity : Activity() {
         if (paths.installedMarker.exists() || paths.stateFile.exists()) { HaService.start(this); return }
         val problems = Requirements.problems(this, paths)
         if (problems.isEmpty()) { HaService.start(this); return }
-        AppLog.i("Vor der Einrichtung: " + problems.joinToString(" | "))
+        AppLog.i(tr("Vor der Einrichtung: ", "Before the setup: ") + problems.joinToString(" | "))
         android.app.AlertDialog.Builder(this)
             .setTitle(tr("Bevor es losgeht", "Before you start"))
             .setMessage(problems.joinToString("\n\n") { "• $it" })
@@ -284,7 +284,7 @@ class MainActivity : Activity() {
             android.widget.Toast.makeText(this, tr("Bitte „Unbekannte Apps installieren“ für HA-Pocket erlauben – danach geht es von selbst weiter.", "Please allow “Install unknown apps” for HA-Pocket – it continues by itself afterwards."), android.widget.Toast.LENGTH_LONG).show()
             try {
                 startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-            } catch (e: Exception) { AppLog.e("Einstellung konnte nicht geöffnet werden", e) }
+            } catch (e: Exception) { AppLog.e(tr("Einstellung konnte nicht geöffnet werden", "Could not open the setting"), e) }
             return
         }
         appUpdatePending = false
@@ -405,7 +405,7 @@ class MainActivity : Activity() {
 
     fun updateVoiceText() {
         val active = Voice.state != Voice.State.IDLE
-        wakeHeard?.apply { text = if (active && Voice.heard.isNotEmpty()) "„${Voice.heard}“" else ""; visibility = if (text.isEmpty()) View.GONE else View.VISIBLE }
+        wakeHeard?.apply { text = if (active && Voice.heard.isNotEmpty()) tr("„${Voice.heard}“", "“${Voice.heard}”") else ""; visibility = if (text.isEmpty()) View.GONE else View.VISIBLE }
         wakeAnswer?.apply { text = if (active) Voice.answer else ""; visibility = if (text.isEmpty()) View.GONE else View.VISIBLE }
     }
 
@@ -430,7 +430,7 @@ class MainActivity : Activity() {
     fun updateClock() {
         if (!::standbyView.isInitialized) return
         // Ein Fehler in der Anzeige darf nie die App (und damit Home Assistant) beenden
-        try { drawClock() } catch (e: Exception) { AppLog.e("Timer/Wecker: Anzeige fehlgeschlagen", e) }
+        try { drawClock() } catch (e: Exception) { AppLog.e(tr("Timer/Wecker: Anzeige fehlgeschlagen", "Timer/alarm: display failed"), e) }
     }
 
     private fun drawClock() {
@@ -533,11 +533,11 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 4) {
             if (Motion.hasPermission(this)) Motion.start(applicationContext)
-            else AppLog.i("Bewegungsmelder: ohne Kamera-Erlaubnis geht es nicht")
+            else AppLog.i(tr("Bewegungsmelder: ohne Kamera-Erlaubnis geht es nicht", "Motion detector: needs the camera permission"))
         }
         if (requestCode == 3) {
             if (WakeWord.hasMic(this)) WakeWord.start(applicationContext)
-            else AppLog.i("Weckwort: ohne Mikrofon-Erlaubnis kann die App nicht zuhören")
+            else AppLog.i(tr("Weckwort: ohne Mikrofon-Erlaubnis kann die App nicht zuhören", "Wake word: the app cannot listen without the microphone permission"))
             askCamera()
         }
     }
@@ -775,7 +775,7 @@ class MainActivity : Activity() {
                         .putExtra(android.app.admin.DevicePolicyManager.EXTRA_DEVICE_ADMIN, Screen.admin(this))
                         .putExtra(android.app.admin.DevicePolicyManager.EXTRA_ADD_EXPLANATION,
                             tr("Nur damit Home Assistant den Bildschirm ausschalten kann.", "Only so that Home Assistant can turn off the screen.")))
-                } catch (e: Exception) { AppLog.e("Freigabe konnte nicht geöffnet werden", e) }
+                } catch (e: Exception) { AppLog.e(tr("Freigabe konnte nicht geöffnet werden", "Could not open the permission screen"), e) }
             }
             .setNegativeButton(tr("Später", "Later"), null)
             .show()
@@ -897,7 +897,7 @@ class MainActivity : Activity() {
     /** ESP32-C6 am USB-C mit der Zigbee-Firmware bespielen. */
     private fun askFlashEsp() {
         showWeb(false) // Protokoll zeigen, dort steht der Fortschritt
-        if (EspFlasher.busy) { AppLog.i("ESP: Flashen läuft bereits"); return }
+        if (EspFlasher.busy) { AppLog.i(tr("ESP: Flashen läuft bereits", "ESP: flashing is already in progress")); return }
         val found = EspFlasher.findDevice(this) != null
         val paths = Paths(this)
         android.app.AlertDialog.Builder(this)
@@ -915,8 +915,8 @@ class MainActivity : Activity() {
             // ESPHome Builder: eingeschaltet wird er auf der HA-Pocket-Seite in Home Assistant (Reiter „ESPHome“)
             .setNeutralButton("ESPHome") { _, _ ->
                 when {
-                    !EspHome.enabled(paths) -> AppLog.i("ESPHome ist aus – einschalten in Home Assistant: Seite „HA-Pocket“ → Reiter „ESPHome“")
-                    EspHome.state != "running" -> AppLog.i("ESPHome: noch nicht bereit (${EspHome.state}${if (EspHome.detail.isNotEmpty()) ", " + EspHome.detail else ""})")
+                    !EspHome.enabled(paths) -> AppLog.i(tr("ESPHome ist aus – einschalten in Home Assistant: Seite „HA-Pocket“ → Reiter „ESPHome“", "ESPHome is off – turn it on in Home Assistant: page “HA-Pocket” → tab “ESPHome”"))
+                    EspHome.state != "running" -> AppLog.i(tr("ESPHome: noch nicht bereit (${EspHome.state}${if (EspHome.detail.isNotEmpty()) ", " + EspHome.detail else ""})", "ESPHome: not ready yet (${EspHome.state}${if (EspHome.detail.isNotEmpty()) ", " + EspHome.detail else ""})"))
                     else -> showWeb(true, EspHome.URL)
                 }
             }

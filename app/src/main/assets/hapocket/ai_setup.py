@@ -28,6 +28,8 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er, llm
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .lang import tr
+
 _LOGGER = logging.getLogger(__name__)
 
 MISTRAL_URL = "https://api.mistral.ai/v1"
@@ -42,7 +44,14 @@ PROVIDERS: dict[str, dict[str, Any]] = {
 
 
 class AiError(Exception):
-    """Fehler mit einem Satz für die Seite."""
+    """Fehler mit einem Satz für die Seite, deutsch und englisch."""
+
+    def __init__(self, de: str, en: str) -> None:
+        super().__init__(de)
+        self._en = en
+
+    def text(self, hass: HomeAssistant) -> str:
+        return tr(hass, str(self), self._en)
 
 
 def _entry(hass: HomeAssistant, provider: str) -> ConfigEntry | None:
@@ -91,7 +100,7 @@ def _key(hass: HomeAssistant, provider: str, api_key: str | None) -> str:
     entry = _entry(hass, provider)
     if entry and entry.data.get("api_key"):
         return entry.data["api_key"]
-    raise AiError("Bitte den API-Schlüssel eintragen.")
+    raise AiError("Bitte den API-Schlüssel eintragen.", "Please enter the API key.")
 
 
 # --- Modell-Liste direkt vom Anbieter ---------------------------------------------------------------
@@ -105,14 +114,14 @@ async def _get(hass: HomeAssistant, url: str, headers: dict) -> Any:
     try:
         async with session.get(url, headers=headers, timeout=aiohttp.ClientTimeout(total=20)) as resp:
             if resp.status in (400, 401, 403):
-                raise AiError("Der Anbieter nimmt diesen Schlüssel nicht an.")
+                raise AiError("Der Anbieter nimmt diesen Schlüssel nicht an.", "The provider does not accept this key.")
             if resp.status != 200:
-                raise AiError(f"Der Anbieter antwortet gerade nicht (Fehler {resp.status}).")
+                raise AiError(f"Der Anbieter antwortet gerade nicht (Fehler {resp.status}).", f"The provider is not responding right now (error {resp.status}).")
             return await resp.json(content_type=None)
     except AiError:
         raise
     except (aiohttp.ClientError, asyncio.TimeoutError) as err:
-        raise AiError(f"Der Anbieter ist nicht erreichbar: {err}") from err
+        raise AiError(f"Der Anbieter ist nicht erreichbar: {err}", f"The provider cannot be reached: {err}") from err
 
 
 async def async_models(hass: HomeAssistant, provider: str, api_key: str | None) -> dict:
@@ -156,9 +165,9 @@ async def async_models(hass: HomeAssistant, provider: str, api_key: str | None) 
                 models.append({"id": mid, "name": mid})
         models.sort(key=lambda m: (not m["id"].endswith("-latest"), m["id"]))
     else:
-        raise AiError("Unbekannter Anbieter")
+        raise AiError("Unbekannter Anbieter", "Unknown provider")
     if not models:
-        raise AiError("Der Anbieter liefert keine passenden Modelle.")
+        raise AiError("Der Anbieter liefert keine passenden Modelle.", "The provider offers no suitable models.")
     recommended = _recommended(provider)
     if provider == "mistral":
         recommended = next((m["id"] for m in models if m["id"] in ("mistral-medium-latest", "mistral-large-latest")), None)
@@ -170,18 +179,18 @@ async def async_models(hass: HomeAssistant, provider: str, api_key: str | None) 
 # --- Einrichten -----------------------------------------------------------------------------------
 
 
-def _flow_error(result: dict) -> str:
+def _flow_error(result: dict) -> tuple[str, str]:
     if result.get("type") == FlowResultType.ABORT:
         reason = result.get("reason")
-        return {"already_configured": "Dieser Anbieter ist schon eingerichtet.",
-                "entry_not_loaded": "Die Einbindung ist noch nicht geladen – bitte gleich noch einmal."}.get(
-            reason, f"Home Assistant hat abgebrochen ({reason}).")
+        return {"already_configured": ("Dieser Anbieter ist schon eingerichtet.", "This provider is already set up."),
+                "entry_not_loaded": ("Die Einbindung ist noch nicht geladen – bitte gleich noch einmal.", "The integration is not loaded yet – please try again in a moment.")}.get(
+            reason, (f"Home Assistant hat abgebrochen ({reason}).", f"Home Assistant cancelled ({reason})."))
     errors = result.get("errors") or {}
     code = next(iter(errors.values()), "unknown")
-    return {"invalid_auth": "Der Anbieter nimmt diesen Schlüssel nicht an.",
-            "cannot_connect": "Der Anbieter ist nicht erreichbar.",
-            "model_not_supported": "Dieses Modell geht mit Home Assistant nicht."}.get(
-        code, f"Home Assistant meldet: {code}")
+    return {"invalid_auth": ("Der Anbieter nimmt diesen Schlüssel nicht an.", "The provider does not accept this key."),
+            "cannot_connect": ("Der Anbieter ist nicht erreichbar.", "The provider cannot be reached."),
+            "model_not_supported": ("Dieses Modell geht mit Home Assistant nicht.", "This model does not work with Home Assistant.")}.get(
+        code, (f"Home Assistant meldet: {code}", f"Home Assistant reports: {code}"))
 
 
 async def _wait_loaded(hass: HomeAssistant, entry_id: str, seconds: int = 240) -> ConfigEntry:
@@ -189,13 +198,13 @@ async def _wait_loaded(hass: HomeAssistant, entry_id: str, seconds: int = 240) -
     for _ in range(seconds * 2):
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None:
-            raise AiError("Die Einbindung ist verschwunden.")
+            raise AiError("Die Einbindung ist verschwunden.", "The integration has disappeared.")
         if entry.state is ConfigEntryState.LOADED:
             return entry
         if entry.state in (ConfigEntryState.SETUP_ERROR, ConfigEntryState.MIGRATION_ERROR):
-            raise AiError(f"Die Einbindung „{entry.title}“ startet nicht ({entry.reason or 'Fehler'}).")
+            raise AiError(f"Die Einbindung „{entry.title}“ startet nicht ({entry.reason or 'Fehler'}).", f"The integration “{entry.title}” does not start ({entry.reason or 'error'}).")
         await asyncio.sleep(0.5)
-    raise AiError("Die Einbindung braucht zu lange zum Starten.")
+    raise AiError("Die Einbindung braucht zu lange zum Starten.", "The integration takes too long to start.")
 
 
 def _engines(hass: HomeAssistant, entry: ConfigEntry) -> dict:
@@ -231,7 +240,7 @@ async def async_setup(hass: HomeAssistant, provider: str, api_key: str | None, m
         if result["type"] != FlowResultType.CREATE_ENTRY:
             if result["type"] == FlowResultType.FORM:
                 hass.config_entries.flow.async_abort(result["flow_id"])
-            raise AiError(_flow_error(result))
+            raise AiError(*_flow_error(result))
         entry = result["result"]
         _LOGGER.info("KI-Assistent: %s eingerichtet", p["name"])
     elif api_key and entry.data.get("api_key") != api_key.strip():
@@ -254,13 +263,13 @@ async def async_setup(hass: HomeAssistant, provider: str, api_key: str | None, m
             if result["type"] != FlowResultType.CREATE_ENTRY:
                 if result["type"] == FlowResultType.FORM:
                     hass.config_entries.subentries.async_abort(result["flow_id"])
-                raise AiError(_flow_error(result))
+                raise AiError(*_flow_error(result))
         elif sub.data.get("model") != model:
             hass.config_entries.async_update_subentry(entry, sub, title=model, data={**sub.data, "model": model})
             hass.config_entries.async_schedule_reload(entry.entry_id)
     else:
         if sub is None:
-            raise AiError("Die Einbindung hat keinen Gesprächs-Eintrag – bitte in Home Assistant prüfen.")
+            raise AiError("Die Einbindung hat keinen Gesprächs-Eintrag – bitte in Home Assistant prüfen.", "The integration has no conversation entry – please check in Home Assistant.")
         if sub.data.get("chat_model") != model or sub.data.get("recommended", True):
             hass.config_entries.async_update_subentry(
                 entry, sub, data={**sub.data, "recommended": False, "chat_model": model})
@@ -272,7 +281,7 @@ async def async_setup(hass: HomeAssistant, provider: str, api_key: str | None, m
         entry = hass.config_entries.async_get_entry(entry.entry_id)
         if entry and entry.state is ConfigEntryState.LOADED and (engines := _engines(hass, entry))["conversation"]:
             return {"provider": provider, "model": model, **engines}
-    raise AiError("Eingerichtet, aber der Assistent taucht nicht auf – bitte unter Einstellungen → Geräte & Dienste nachsehen.")
+    raise AiError("Eingerichtet, aber der Assistent taucht nicht auf – bitte unter Einstellungen → Geräte & Dienste nachsehen.", "Set up, but the assistant does not show up – please check under Settings → Devices & services.")
 
 
 def async_list(hass: HomeAssistant) -> list[dict]:

@@ -86,8 +86,8 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                 ips.joinToString("") { "listener 1883 $it\nlistener_allow_anonymous false\n" }
             if (f.exists() && f.readText() == text) return false
             f.writeText(text)
-            AppLog.i(if (ips.isEmpty()) "MQTT im Netzwerk: noch kein WLAN – wird nachgeholt, sobald es da ist"
-                else "MQTT im Netzwerk: erreichbar unter ${ips.joinToString { "$it:1883" }} (${mqttUsers(p).size} Benutzer, nur mit Passwort)")
+            AppLog.i(if (ips.isEmpty()) tr("MQTT im Netzwerk: noch kein WLAN – wird nachgeholt, sobald es da ist", "MQTT on the network: no Wi-Fi yet – will follow as soon as it is available")
+                else tr("MQTT im Netzwerk: erreichbar unter ${ips.joinToString { "$it:1883" }} (${mqttUsers(p).size} Benutzer, nur mit Passwort)", "MQTT on the network: reachable at ${ips.joinToString { "$it:1883" }} (${mqttUsers(p).size} users, password required)"))
             return true
         }
 
@@ -96,17 +96,17 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
 
         fun setMqttLan(p: Paths, on: Boolean) {
             if (on) lanMarker(p).writeText("1\n") else lanMarker(p).delete()
-            AppLog.i("MQTT im Netzwerk: ${if (on) "eingeschaltet" else "ausgeschaltet"}")
+            AppLog.i(tr("MQTT im Netzwerk: ${if (on) "eingeschaltet" else "ausgeschaltet"}", "MQTT on the network: ${if (on) "turned on" else "turned off"}"))
             applyMqtt(p)
         }
 
         /** Benutzer anlegen/ändern (password != null) oder löschen. Rückgabe: Fehlertext oder null. */
         fun mqttUser(p: Paths, name: String, password: String?): String? {
-            if (name.isEmpty()) return "Benutzername fehlt"
+            if (name.isEmpty()) return tr("Benutzername fehlt", "User name is missing")
             // Beim Löschen jeden vorhandenen Namen zulassen (ältere Einträge können Leerzeichen enthalten)
-            if (password != null && !Regex("[A-Za-z0-9._-]{1,64}").matches(name)) return "Benutzername: nur Buchstaben, Ziffern, Punkt, Strich"
-            if (password != null && password.length < 8) return "Passwort: mindestens 8 Zeichen"
-            if (!File(p.rootfs, "usr/bin/mosquitto_passwd").exists()) return "Mosquitto ist noch nicht installiert (zuerst Zigbee einrichten)"
+            if (password != null && !Regex("[A-Za-z0-9._-]{1,64}").matches(name)) return tr("Benutzername: nur Buchstaben, Ziffern, Punkt, Strich", "User name: only letters, digits, dot, hyphen")
+            if (password != null && password.length < 8) return tr("Passwort: mindestens 8 Zeichen", "Password: at least 8 characters")
+            if (!File(p.rootfs, "usr/bin/mosquitto_passwd").exists()) return tr("Mosquitto ist noch nicht installiert (zuerst Zigbee einrichten)", "Mosquitto is not installed yet (set up Zigbee first)")
             if (!passwd(p).exists()) { passwd(p).parentFile?.mkdirs(); passwd(p).writeText("") }
             val cmd = if (password != null) listOf("mosquitto_passwd", "-b", "/config/mosquitto/passwd", name, password)
                 else listOf("mosquitto_passwd", "-D", "/config/mosquitto/passwd", name)
@@ -116,12 +116,12 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                 pb.environment().putAll(proot.hostEnv())
                 val pr = pb.start()
                 val out = pr.inputStream.bufferedReader().readText().trim()
-                if (pr.waitFor() != 0) "Fehlgeschlagen: ${out.lines().lastOrNull() ?: ""}" else {
+                if (pr.waitFor() != 0) tr("Fehlgeschlagen: ${out.lines().lastOrNull() ?: ""}", "Failed: ${out.lines().lastOrNull() ?: ""}") else {
                     lockPasswd(p)
-                    AppLog.i("MQTT: Benutzer „$name“ ${if (password != null) "gespeichert" else "gelöscht"}")
+                    AppLog.i(tr("MQTT: Benutzer „$name“ ${if (password != null) "gespeichert" else "gelöscht"}", "MQTT: user “$name” ${if (password != null) "saved" else "deleted"}"))
                     applyMqtt(p); null
                 }
-            } catch (e: Exception) { "Fehlgeschlagen: ${e.message}" }
+            } catch (e: Exception) { tr("Fehlgeschlagen: ${e.message}", "Failed: ${e.message}") }
         }
     }
 
@@ -171,14 +171,14 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                             if (++round % 4 != 0) continue
                             val dead = if (mqttLan(paths)) lanAddresses().filter { !portOpen(it) } else emptyList()
                             if (dead.isNotEmpty() && Procs.find(isMosquitto).isNotEmpty()) {
-                                AppLog.i("MQTT im Netzwerk: Zugang unter ${dead.joinToString()} war weg (WLAN neu verbunden?) – Mosquitto wird neu gestartet")
+                                AppLog.i(tr("MQTT im Netzwerk: Zugang unter ${dead.joinToString()} war weg (WLAN neu verbunden?) – Mosquitto wird neu gestartet", "MQTT on the network: access at ${dead.joinToString()} was lost (Wi-Fi reconnected?) – restarting Mosquitto"))
                                 Procs.stop(isMosquitto)
                             }
                         }
                     } catch (_: InterruptedException) {}
                 }, "mqtt-lan").apply { isDaemon = true; start() }
                 Thread.sleep(3000)
-                AppLog.i("Zigbee: Oberfläche von Zigbee2MQTT in der App über den Knopf „Zigbee“")
+                AppLog.i(tr("Zigbee: Oberfläche von Zigbee2MQTT in der App über den Knopf „Zigbee“", "Zigbee: open the Zigbee2MQTT interface in the app with the “Zigbee” button"))
                 Z2mUpdate.resumeProbation(paths, this)
                 loop(
                     "Zigbee2MQTT", 30,
@@ -198,7 +198,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
                 )
             } catch (e: InterruptedException) {
             } catch (e: Throwable) {
-                AppLog.e("Zigbee: Fehler im Ablauf", e)
+                AppLog.e(tr("Zigbee: Fehler im Ablauf", "Zigbee: unexpected error"), e)
             } finally { running = false }
         }, "zigbee").start()
     }
@@ -209,7 +209,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
      */
     fun restartZ2m() {
         if (!running || stopping) return
-        AppLog.i("Zigbee: starte Zigbee2MQTT neu")
+        AppLog.i(tr("Zigbee: starte Zigbee2MQTT neu", "Zigbee: restarting Zigbee2MQTT"))
         skipPause = true
         z2mStartedAt = 0L   // der ESP startet beim Beenden von Zigbee2MQTT neu – das ist gewollt
         Thread({ Procs.stop(isZ2m) }, "z2m-restart").start()
@@ -241,13 +241,13 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
         bridge?.stop()
         Procs.stop(isMosquitto)
         procs.forEach { try { it.destroy() } catch (_: Exception) {} }
-        AppLog.i("Zigbee: gestoppt")
+        AppLog.i(tr("Zigbee: gestoppt", "Zigbee: stopped"))
     }
 
     /** Der ESP ist (wieder) verbunden und läuft seit [upSec] Sekunden. Kürzer als Zigbee2MQTT? Dann war er zwischendurch weg. */
     private fun onEspUptime(upSec: Long) {
         if (!EspReboot.missedByZ2m(android.os.SystemClock.elapsedRealtime(), upSec, z2mStartedAt)) return
-        AppLog.i("Zigbee: der ESP ist von selbst neu gestartet (läuft seit $upSec s)")
+        AppLog.i(tr("Zigbee: der ESP ist von selbst neu gestartet (läuft seit $upSec s)", "Zigbee: the ESP restarted by itself (running for $upSec s)"))
         restartZ2m()
     }
 
@@ -259,7 +259,7 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
         var n = 0
         while (!stopping && !ensureInstalled()) {
             val pause = (30L shl minOf(n++, 4)).coerceAtMost(300)
-            AppLog.i("Zigbee: neuer Versuch in ${pause}s")
+            AppLog.i(tr("Zigbee: neuer Versuch in ${pause}s", "Zigbee: retrying in ${pause}s"))
             skipPause = false
             var waited = 0L
             while (waited < pause && !stopping && !skipPause) { Thread.sleep(1000); waited++ }
@@ -270,10 +270,10 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
     private fun ensureInstalled(): Boolean {
         val have = File(paths.rootfs, "usr/lib/zigbee2mqtt/index.js").exists() && File(paths.rootfs, "usr/sbin/mosquitto").exists()
         if (have) return true
-        AppLog.i("Zigbee: installiere Mosquitto und Zigbee2MQTT (einmalig, etwa 100 MB) …")
+        AppLog.i(tr("Zigbee: installiere Mosquitto und Zigbee2MQTT (einmalig, etwa 100 MB) …", "Zigbee: installing Mosquitto and Zigbee2MQTT (once, about 100 MB) …"))
         val code = run("apk", listOf("apk", "add", "--no-cache", "mosquitto", "zigbee2mqtt"))
-        if (code != 0) { AppLog.e("Zigbee: Installation fehlgeschlagen (Code $code)"); return false }
-        AppLog.i("Zigbee: Installation fertig")
+        if (code != 0) { AppLog.e(tr("Zigbee: Installation fehlgeschlagen (Code $code)", "Zigbee: installation failed (code $code)")); return false }
+        AppLog.i(tr("Zigbee: Installation fertig", "Zigbee: installation finished"))
         return true
     }
 
@@ -313,11 +313,11 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
         while (!stopping) {
             // Nur nach einem gescheiterten Start: ein frischer ESP läuft ungestört (Mittelweg, 26.11.)
             if (failed) {
-                try { afterFailure() } catch (e: Exception) { AppLog.e("Zigbee: Vorbereitung für $name fehlgeschlagen", e) }
+                try { afterFailure() } catch (e: Exception) { AppLog.e(tr("Zigbee: Vorbereitung für $name fehlgeschlagen", "Zigbee: preparing $name failed"), e) }
             }
             while (hold && !stopping) Thread.sleep(200)
             if (stopping) break
-            AppLog.i("Zigbee: starte $name")
+            AppLog.i(tr("Zigbee: starte $name", "Zigbee: starting $name"))
             val started = System.currentTimeMillis()
             val code = run(name, inner())
             if (stopping) break
@@ -329,8 +329,8 @@ class Zigbee(private val ctx: Context, private val paths: Paths) {
             val backoff = (pauseSec shl minOf(failsInRow - 1, 4).coerceAtLeast(0)).coerceAtMost(300)
             val pause = if (skipPause) 2L else if (failsInRow > 1) backoff else pauseSec
             skipPause = false
-            AppLog.i("Zigbee: $name beendet (Code $code), Neustart in ${pause}s" +
-                if (failsInRow >= 3) " – der ESP antwortet nicht (Strom? Reichweite?)" else "")
+            AppLog.i(tr("Zigbee: $name beendet (Code $code), Neustart in ${pause}s", "Zigbee: $name exited (code $code), restarting in ${pause}s") +
+                if (failsInRow >= 3) tr(" – der ESP antwortet nicht (Strom? Reichweite?)", " – the ESP does not respond (power? range?)") else "")
             // In Sekundenschritten warten, damit „Zigbee2MQTT neu starten“ (skipPause) sofort wirkt
             var waited = 0L
             while (waited < pause && !stopping && !skipPause) { Thread.sleep(1000); waited++ }

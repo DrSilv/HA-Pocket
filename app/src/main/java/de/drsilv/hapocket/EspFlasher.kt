@@ -40,7 +40,7 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
 
         // Eigene Firmware aus firmware/ (ZBOSS-NCP-Koordinator von busware/tostmann, MIT, plus
         // Bluetooth-Verbindung zum Handy). Komplettes Image ab Adresse 0x0, liegt der App bei.
-        const val FW_VERSION = "1.5.80 mit Bluetooth"
+        val FW_VERSION: String get() = tr("1.5.80 mit Bluetooth", "1.5.80 with Bluetooth")
         /** Stand der mitgelieferten Firmware (HAP_FW_REV in firmware/main/ble_link.cpp). Nur zur Anzeige,
          *  ob ein neuer Stand bereitliegt – die App muss mit jedem älteren Stand weiter funktionieren. */
         const val FW_REV = 2
@@ -95,7 +95,7 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
         try {
             Thread.sleep(600) // die Zigbee-Brücke gibt den USB-Anschluss frei, sobald busy gesetzt ist
             val fw = if (custom != null) loadCustom(custom) else loadFirmware()
-            log("Suche ESP am USB-Anschluss …")
+            log(tr("Suche ESP am USB-Anschluss …", "Looking for an ESP on the USB port …"))
             // Die USB-Strecke hat gelegentlich Aussetzer (ESP antwortet auf einen Befehl nicht).
             // Dann von vorn: neu in den Flash-Modus schalten und alles noch einmal schreiben.
             var attempt = 1
@@ -106,7 +106,7 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
                     disableWatchdogs()
                     val mac = readMac()
                     val ble = bleMacOf(mac)
-                    log("MAC-Adresse: $mac (Bluetooth: $ble)")
+                    log(tr("MAC-Adresse: $mac (Bluetooth: $ble)", "MAC address: $mac (Bluetooth: $ble)"))
                     if (custom != null) {
                         guardZigbeeEsp(ble)
                         flash(fw, withKey = false)
@@ -118,23 +118,23 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
                 } catch (e: WrongChip) {
                     throw e
                 } catch (e: IOException) {
-                    if (attempt >= MAX_ATTEMPTS) throw IOException("${e.message} (nach $attempt Versuchen)")
-                    log("Versuch $attempt fehlgeschlagen (${e.message}) – neuer Versuch ${attempt + 1} von $MAX_ATTEMPTS")
+                    if (attempt >= MAX_ATTEMPTS) throw IOException(tr("${e.message} (nach $attempt Versuchen)", "${e.message} (after $attempt attempts)"))
+                    log(tr("Versuch $attempt fehlgeschlagen (${e.message}) – neuer Versuch ${attempt + 1} von $MAX_ATTEMPTS", "Attempt $attempt failed (${e.message}) – trying again, ${attempt + 1} of $MAX_ATTEMPTS"))
                     attempt++
                     close()
                     Thread.sleep(1500)
                 }
             }
-            log("Starte ESP neu …")
+            log(tr("Starte ESP neu …", "Restarting the ESP …"))
             hardReset()
             if (custom != null) {
-                log("FERTIG – „${custom.name}“ ist auf dem ESP32-C6. Er startet jetzt mit der neuen Firmware.")
+                log(tr("FERTIG – „${custom.name}“ ist auf dem ESP32-C6. Er startet jetzt mit der neuen Firmware.", "DONE – “${custom.name}” is on the ESP32-C6. It now starts with the new firmware."))
                 return
             }
-            log("FERTIG – Zigbee-Firmware $FW_VERSION ist auf dem ESP32-C6.")
+            log(tr("FERTIG – Zigbee-Firmware $FW_VERSION ist auf dem ESP32-C6.", "DONE – Zigbee firmware $FW_VERSION is on the ESP32-C6."))
             ok = true
         } catch (e: Throwable) {
-            AppLog.e("ESP: Flashen fehlgeschlagen", e)
+            AppLog.e(tr("ESP: Flashen fehlgeschlagen", "ESP: flashing failed"), e)
         } finally {
             close()
             busy = false
@@ -142,7 +142,7 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
         if (ok) {
             // Zigbee-Teil einschalten: Mosquitto + Zigbee2MQTT starten und sprechen dann mit dem ESP
             Zigbee.enable(Paths(ctx))
-            try { HaService.zigbee(ctx) } catch (e: Exception) { AppLog.e("Zigbee konnte nicht gestartet werden", e) }
+            try { HaService.zigbee(ctx) } catch (e: Exception) { AppLog.e(tr("Zigbee konnte nicht gestartet werden", "Could not start Zigbee"), e) }
         }
     }
 
@@ -153,24 +153,24 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
         val data = try {
             ctx.assets.open(FW_ASSET).use { it.readBytes() }
         } catch (e: IOException) {
-            throw IOException("Dieser App-Version liegt keine Firmware bei")
+            throw IOException(tr("Dieser App-Version liegt keine Firmware bei", "This app version does not include any firmware"))
         }
         // ESP-Images beginnen mit 0xE9; alles andere wäre eine kaputte Datei
-        if (data.size < 100_000 || (data[0].toInt() and 0xFF) != 0xE9) throw IOException("Beigelegte Firmware ist ungültig")
-        log("Firmware bereit (${data.size / 1024} kB, Kennung ${sha256(data).take(12)})")
+        if (data.size < 100_000 || (data[0].toInt() and 0xFF) != 0xE9) throw IOException(tr("Beigelegte Firmware ist ungültig", "Included firmware is invalid"))
+        log(tr("Firmware bereit (${data.size / 1024} kB, Kennung ${sha256(data).take(12)})", "Firmware ready (${data.size / 1024} kB, ID ${sha256(data).take(12)})"))
         return data
     }
 
     /** Firmware aus dem ESPHome Builder (oder einer anderen Quelle) prüfen und laden. */
     private fun loadCustom(c: Custom): ByteArray {
-        val data = try { c.file.readBytes() } catch (e: IOException) { throw IOException("Firmware-Datei nicht lesbar: ${e.message}") }
-        if (data.size < 50_000 || (data[0].toInt() and 0xFF) != 0xE9) throw WrongChip("„${c.name}“: keine gültige Firmware-Datei")
+        val data = try { c.file.readBytes() } catch (e: IOException) { throw IOException(tr("Firmware-Datei nicht lesbar: ${e.message}", "Cannot read the firmware file: ${e.message}")) }
+        if (data.size < 50_000 || (data[0].toInt() and 0xFF) != 0xE9) throw WrongChip(tr("„${c.name}“: keine gültige Firmware-Datei", "“${c.name}”: not a valid firmware file"))
         // Im Kopf des Bootloaders steht, für welchen Chip gebaut wurde (Byte 12–13, 13 = ESP32-C6).
         // Firmware für einen anderen Chip würde den ESP nicht starten lassen.
         val chip = (data[12].toInt() and 0xFF) or ((data[13].toInt() and 0xFF) shl 8)
-        if (chip.toLong() != CHIP_ID_C6) throw WrongChip("„${c.name}“ ist nicht für den ESP32-C6 gebaut (Chip-Kennung $chip). " +
-            "Flashen per USB aus der App geht bisher nur mit dem ESP32-C6.")
-        log("Firmware „${c.name}“ bereit (${data.size / 1024} kB, Kennung ${sha256(data).take(12)})")
+        if (chip.toLong() != CHIP_ID_C6) throw WrongChip(tr("„${c.name}“ ist nicht für den ESP32-C6 gebaut (Chip-Kennung $chip). ", "“${c.name}” was not built for the ESP32-C6 (chip ID $chip). ") +
+            tr("Flashen per USB aus der App geht bisher nur mit dem ESP32-C6.", "Flashing via USB from the app only works with the ESP32-C6 so far."))
+        log(tr("Firmware „${c.name}“ bereit (${data.size / 1024} kB, Kennung ${sha256(data).take(12)})", "Firmware “${c.name}” ready (${data.size / 1024} kB, ID ${sha256(data).take(12)})"))
         return data
     }
 
@@ -181,10 +181,10 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
     private fun guardZigbeeEsp(ble: String) {
         if (!Zigbee.enabled(Paths(ctx))) return
         val zig = EspBridge.bleMac(ctx)
-        if (zig == null) throw WrongChip("Zigbee läuft über USB – zur Sicherheit wird hier nichts überschrieben. " +
-            "Bitte den Zigbee-ESP abstecken und nur den neuen ESP anschließen.")
-        if (zig.equals(ble, ignoreCase = true)) throw WrongChip("Das ist dein Zigbee-ESP – Abbruch, nichts geschrieben. " +
-            "Bitte den ESP anstecken, der „${custom?.name}“ bekommen soll.")
+        if (zig == null) throw WrongChip(tr("Zigbee läuft über USB – zur Sicherheit wird hier nichts überschrieben. ", "Zigbee runs via USB – to be safe, nothing is overwritten here. ") +
+            tr("Bitte den Zigbee-ESP abstecken und nur den neuen ESP anschließen.", "Please unplug the Zigbee ESP and connect only the new ESP."))
+        if (zig.equals(ble, ignoreCase = true)) throw WrongChip(tr("Das ist dein Zigbee-ESP – Abbruch, nichts geschrieben. ", "This is your Zigbee ESP – cancelled, nothing was written. ") +
+            tr("Bitte den ESP anstecken, der „${custom?.name}“ bekommen soll.", "Please plug in the ESP that should get “${custom?.name}”."))
     }
 
     /** Bluetooth-Adresse des ESP32-C6 = Grund-MAC + 2. */
@@ -208,15 +208,15 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
                 if (usb.hasPermission(dev)) {
                     if (tryOpen(dev)) return
                 } else if (asked.add(dev.deviceName)) {
-                    log("Bitte am Handy den USB-Zugriff erlauben")
+                    log(tr("Bitte am Handy den USB-Zugriff erlauben", "Please allow USB access on the phone"))
                     val flags = if (Build.VERSION.SDK_INT >= 31) 0x02000000 /* FLAG_MUTABLE */ else 0
                     val pi = PendingIntent.getBroadcast(
                         ctx, 0, Intent("de.drsilv.hapocket.USB_PERMISSION").setPackage(ctx.packageName), flags
                     )
                     usb.requestPermission(dev, pi)
                 }
-            } else if (!told) { told = true; log("Warte auf den ESP (USB-C anstecken) …") }
-            if (System.currentTimeMillis() > end) throw WrongChip("Kein ESP am USB gefunden oder Zugriff nicht erlaubt")
+            } else if (!told) { told = true; log(tr("Warte auf den ESP (USB-C anstecken) …", "Waiting for the ESP (plug in via USB-C) …")) }
+            if (System.currentTimeMillis() > end) throw WrongChip(tr("Kein ESP am USB gefunden oder Zugriff nicht erlaubt", "No ESP found on USB or access not allowed"))
             Thread.sleep(250)
         }
     }
@@ -239,7 +239,7 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
             }
         }
         if (data == null || i == null || o == null) {
-            log("USB-Gerät ${"%04x:%04x".format(dev.vendorId, dev.productId)} hat keine serielle Schnittstelle")
+            log(tr("USB-Gerät ${"%04x:%04x".format(dev.vendorId, dev.productId)} hat keine serielle Schnittstelle", "USB device ${"%04x:%04x".format(dev.vendorId, dev.productId)} has no serial interface"))
             return false
         }
         val c = usb.openDevice(dev) ?: return false
@@ -250,7 +250,7 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
         // 115200 8N1 (für USB-Serial/JTAG egal, schadet aber nicht)
         val coding = byteArrayOf(0x00, 0xC2.toByte(), 0x01, 0x00, 0, 0, 8)
         c.controlTransfer(0x21, 0x20, 0, ctrl?.id ?: 0, coding, coding.size, 1000)
-        log("USB verbunden: ${dev.productName ?: "ESP"} (${"%04x:%04x".format(dev.vendorId, dev.productId)})")
+        log(tr("USB verbunden: ${dev.productName ?: "ESP"} (${"%04x:%04x".format(dev.vendorId, dev.productId)})", "USB connected: ${dev.productName ?: "ESP"} (${"%04x:%04x".format(dev.vendorId, dev.productId)})"))
         return true
     }
 
@@ -263,23 +263,23 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
     }
 
     private fun setLines(dtr: Boolean, rts: Boolean) {
-        val c = conn ?: throw IOException("USB nicht verbunden")
+        val c = conn ?: throw IOException(tr("USB nicht verbunden", "USB not connected"))
         val v = (if (dtr) 1 else 0) or (if (rts) 2 else 0)
-        if (c.controlTransfer(0x21, 0x22, v, ctrlIf?.id ?: 0, null, 0, 1000) < 0) throw IOException("USB-Steuerbefehl fehlgeschlagen")
+        if (c.controlTransfer(0x21, 0x22, v, ctrlIf?.id ?: 0, null, 0, 1000) < 0) throw IOException(tr("USB-Steuerbefehl fehlgeschlagen", "USB control command failed"))
     }
 
     private fun write(b: ByteArray) {
-        val c = conn ?: throw IOException("USB nicht verbunden")
+        val c = conn ?: throw IOException(tr("USB nicht verbunden", "USB not connected"))
         var off = 0
         while (off < b.size) {
             val n = c.bulkTransfer(epOut, b, off, b.size - off, 3000)
-            if (n <= 0) throw IOException("USB-Schreiben fehlgeschlagen")
+            if (n <= 0) throw IOException(tr("USB-Schreiben fehlgeschlagen", "Writing to USB failed"))
             off += n
         }
     }
 
     private fun readByte(deadline: Long): Int {
-        val c = conn ?: throw IOException("USB nicht verbunden")
+        val c = conn ?: throw IOException(tr("USB nicht verbunden", "USB not connected"))
         while (inPos >= inLen) {
             val remain = deadline - System.currentTimeMillis()
             if (remain <= 0) return -1
@@ -350,17 +350,17 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (true) {
             val remain = deadline - System.currentTimeMillis()
-            if (remain <= 0) throw IOException("Keine Antwort auf Befehl 0x%02x".format(op))
+            if (remain <= 0) throw IOException(tr("Keine Antwort auf Befehl 0x%02x", "No reply to command 0x%02x").format(op))
             val f = readFrame(remain) ?: continue
             if (f.size < 8 || f[0].toInt() != 1 || (f[1].toInt() and 0xFF) != op) continue
             val size = (f[2].toInt() and 0xFF) or ((f[3].toInt() and 0xFF) shl 8)
             val value = le32(f, 4)
             val body = f.copyOfRange(8, minOf(f.size, 8 + size))
             // Der ROM-Bootloader hängt 4 Statusbytes an: [Status, Fehlercode, 0, 0]
-            if (body.size < 4) throw IOException("Antwort auf Befehl 0x%02x ist zu kurz".format(op))
+            if (body.size < 4) throw IOException(tr("Antwort auf Befehl 0x%02x ist zu kurz", "Reply to command 0x%02x is too short").format(op))
             val st = body[body.size - 4].toInt() and 0xFF
             val err = body[body.size - 3].toInt() and 0xFF
-            if (st != 0) throw IOException("ESP meldet Fehler 0x%02x bei Befehl 0x%02x".format(err, op))
+            if (st != 0) throw IOException(tr("ESP meldet Fehler 0x%02x bei Befehl 0x%02x", "ESP reports error 0x%02x for command 0x%02x").format(err, op))
             return Reply(value, body.copyOfRange(0, body.size - 4))
         }
     }
@@ -384,7 +384,7 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
             setLines(dtr = false, rts = true); Thread.sleep(200)
             setLines(dtr = false, rts = false)
         } catch (e: IOException) {
-            log("Neustart-Befehl nicht bestätigt (USB hat sich abgemeldet) – bei Bedarf einmal ab- und anstecken")
+            log(tr("Neustart-Befehl nicht bestätigt (USB hat sich abgemeldet) – bei Bedarf einmal ab- und anstecken", "Restart command not confirmed (USB disconnected) – unplug and plug in again if needed"))
         }
     }
 
@@ -407,17 +407,17 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
     private fun connect() {
         open(60_000)
         repeat(4) { attempt ->
-            log("Schalte ESP in den Flash-Modus (Versuch ${attempt + 1}) …")
+            log(tr("Schalte ESP in den Flash-Modus (Versuch ${attempt + 1}) …", "Switching the ESP to flash mode (attempt ${attempt + 1}) …"))
             try { resetToBootloader() } catch (_: IOException) {}
             Thread.sleep(500)
             repeat(2) {
-                try { if (trySync()) { log("ESP antwortet im Flash-Modus"); return } } catch (_: IOException) {}
+                try { if (trySync()) { log(tr("ESP antwortet im Flash-Modus", "ESP responds in flash mode")); return } } catch (_: IOException) {}
                 // nach dem Reset meldet sich der ESP unter Umständen neu am USB an
                 close()
                 open(20_000)
             }
         }
-        throw IOException("ESP antwortet nicht im Flash-Modus")
+        throw IOException(tr("ESP antwortet nicht im Flash-Modus", "ESP does not respond in flash mode"))
     }
 
     private fun checkChip() {
@@ -426,12 +426,12 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
         try {
             val r = command(0x14, ByteArray(0)) // GET_SECURITY_INFO
             if (r.data.size >= 16) { flags = le32(r.data, 0); chipId = le32(r.data, 12) }
-        } catch (e: IOException) { log("Sicherheits-Info nicht lesbar (${e.message})") }
+        } catch (e: IOException) { log(tr("Sicherheits-Info nicht lesbar (${e.message})", "Cannot read security info (${e.message})")) }
         val magic = try { readReg(0x40001000L) } catch (e: IOException) { -1L }
-        log("Chip-ID $chipId, Kennung 0x%08x, Sicherheits-Flags 0x%x".format(magic, flags))
-        if (chipId != CHIP_ID_C6 && magic != MAGIC_C6) throw WrongChip("Das ist kein ESP32-C6 – Abbruch, nichts geschrieben")
-        if ((flags and 0x1L) != 0L) throw WrongChip("Secure Boot ist auf diesem Chip aktiv – Abbruch, nichts geschrieben")
-        log("ESP32-C6 erkannt")
+        log(tr("Chip-ID $chipId, Kennung 0x%08x, Sicherheits-Flags 0x%x", "Chip ID $chipId, magic 0x%08x, security flags 0x%x").format(magic, flags))
+        if (chipId != CHIP_ID_C6 && magic != MAGIC_C6) throw WrongChip(tr("Das ist kein ESP32-C6 – Abbruch, nichts geschrieben", "This is not an ESP32-C6 – cancelled, nothing was written"))
+        if ((flags and 0x1L) != 0L) throw WrongChip(tr("Secure Boot ist auf diesem Chip aktiv – Abbruch, nichts geschrieben", "Secure Boot is active on this chip – cancelled, nothing was written"))
+        log(tr("ESP32-C6 erkannt", "ESP32-C6 detected"))
     }
 
     /** Ohne das würde der Chip während des langen Löschens von seinem Wachhund neu gestartet. */
@@ -457,7 +457,7 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
         command(0x0D, ByteArray(8))                                             // SPI_ATTACH
         command(0x0B, words(0, 4L * 1024 * 1024, 64L * 1024, 4L * 1024, 256, 0xFFFF)) // SPI_SET_PARAMS (4 MB)
 
-        log("Lösche Speicher (kann bis zu einer Minute dauern) …")
+        log(tr("Lösche Speicher (kann bis zu einer Minute dauern) …", "Erasing flash (can take up to a minute) …"))
         writeRegion(fw, 0L, "Firmware", showProgress = true)
         if (!withKey) return
 
@@ -467,8 +467,8 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
         "HAPK".toByteArray(Charsets.US_ASCII).copyInto(block, 0)
         block[4] = 0x01
         key.copyInto(block, 5)
-        writeRegion(block, KEY_OFFSET, "Schlüssel", showProgress = false)
-        log("Schlüssel für die Bluetooth-Verbindung geschrieben")
+        writeRegion(block, KEY_OFFSET, tr("Schlüssel", "key"), showProgress = false)
+        log(tr("Schlüssel für die Bluetooth-Verbindung geschrieben", "Key for the Bluetooth connection written"))
     }
 
     /** Schreibt Daten ab einer Flash-Adresse und liest zur Kontrolle die Prüfsumme zurück. */
@@ -477,7 +477,7 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
         val blocks = (data.size + BLOCK - 1) / BLOCK
         command(0x02, words(size, blocks.toLong(), BLOCK.toLong(), offset, 0), timeoutMs = 30_000) // FLASH_BEGIN
 
-        if (showProgress) log("Schreibe $what …")
+        if (showProgress) log(tr("Schreibe $what …", "Writing $what …"))
         var lastPct = -1
         for (seq in 0 until blocks) {
             val block = ByteArray(BLOCK) { 0xFF.toByte() }
@@ -490,7 +490,7 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
             if (showProgress && (pct / 10 != lastPct / 10 || seq == 0)) { lastPct = pct; log("  … $pct %") }
         }
 
-        if (showProgress) log("Prüfe, ob alles richtig angekommen ist …")
+        if (showProgress) log(tr("Prüfe, ob alles richtig angekommen ist …", "Checking that everything arrived correctly …"))
         val r = command(0x13, words(offset, size, 0, 0), timeoutMs = 60_000)       // SPI_FLASH_MD5
         val got = when {
             r.data.size >= 32 -> String(r.data, 0, 32, Charsets.US_ASCII).lowercase()
@@ -500,8 +500,8 @@ class EspFlasher(private val ctx: Context, private val custom: Custom? = null) {
         val want = hex(MessageDigest.getInstance("MD5").digest(data))
         // Bei der Schlüssel-Region die Prüfsummen nicht ins Protokoll schreiben
         if (got != want) throw IOException(
-            if (showProgress) "Prüfung von $what fehlgeschlagen (erwartet $want, gelesen $got)" else "Prüfung von $what fehlgeschlagen"
+            if (showProgress) tr("Prüfung von $what fehlgeschlagen (erwartet $want, gelesen $got)", "Verifying $what failed (expected $want, read $got)") else tr("Prüfung von $what fehlgeschlagen", "Verifying $what failed")
         )
-        if (showProgress) log("Prüfung bestanden")
+        if (showProgress) log(tr("Prüfung bestanden", "Verification passed"))
     }
 }

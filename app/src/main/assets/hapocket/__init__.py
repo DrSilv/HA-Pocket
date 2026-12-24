@@ -30,6 +30,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from . import ai_setup
 from .battery import ALLOWED_DOMAINS, BatteryGuard
 from .health import HealthCheck, async_backup_now, async_last_backup, backup_info
+from .lang import tr
 from .link import async_local_session
 from .wear import COMMIT_CHOICES, DEFAULT_COMMIT, DEFAULT_QUIET, WearControl
 from .const import (
@@ -104,7 +105,7 @@ class PocketCoordinator(DataUpdateCoordinator[dict]):
         try:
             return await self._request("GET", "/status")
         except Exception as err:  # noqa: BLE001
-            raise UpdateFailed(f"HA-Pocket-App nicht erreichbar: {err}") from err
+            raise UpdateFailed(tr(self.hass, f"HA-Pocket-App nicht erreichbar: {err}", f"HA-Pocket app not reachable: {err}")) from err
 
     async def async_post(self, path: str) -> None:
         try:
@@ -112,15 +113,16 @@ class PocketCoordinator(DataUpdateCoordinator[dict]):
         except aiohttp.ClientResponseError as err:
             if err.status == 409 and path.startswith("/z2m/"):
                 raise HomeAssistantError(
-                    "Zigbee2MQTT-Update gerade nicht möglich: läuft schon, Home Assistant wird aktualisiert oder Zigbee ist aus."
+                    tr(self.hass, "Zigbee2MQTT-Update gerade nicht möglich: läuft schon, Home Assistant wird aktualisiert oder Zigbee ist aus.", "Zigbee2MQTT update not possible right now: already running, Home Assistant is being updated or Zigbee is off.")
                 ) from err
             if err.status == 409 and path.startswith("/app/"):
                 raise HomeAssistantError(
-                    "App-Update nicht möglich: Update-Server nicht erreichbar oder keine neue Version."
+                    tr(self.hass, "App-Update nicht möglich: Update-Server nicht erreichbar oder keine neue Version.", "App update not possible: update server not reachable or no new version.")
                 ) from err
             if err.status == 409:
                 raise HomeAssistantError(
-                    "Ausschalten nicht erlaubt: In HA-Pocket einmal \"Panel\" öffnen und die Freigabe erteilen."
+                    tr(self.hass, "Ausschalten nicht erlaubt: In HA-Pocket einmal „Panel“ öffnen und die Freigabe erteilen.",
+                       "Turning off is not allowed: open “Panel” once in HA-Pocket and grant the permission.")
                 ) from err
             raise HomeAssistantError(f"HA-Pocket: {err}") from err
         await self.async_request_refresh()
@@ -189,7 +191,7 @@ def _entry(hass: HomeAssistant) -> ConfigEntry | None:
 def _ws_standby_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     entry = _entry(hass)
     if entry is None:
-        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_found", tr(hass, "HA-Pocket ist nicht eingerichtet", "HA-Pocket is not set up"))
         return
     connection.send_result(msg["id"], standby_options(entry))
 
@@ -207,7 +209,7 @@ def _ws_standby_get(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 def _ws_standby_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     entry = _entry(hass)
     if entry is None:
-        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_found", tr(hass, "HA-Pocket ist nicht eingerichtet", "HA-Pocket is not set up"))
         return
     hass.config_entries.async_update_entry(
         entry, options={**entry.options, CONF_STANDBY_ITEMS: msg["items"], CONF_STANDBY_DATE: msg["date"]}
@@ -269,31 +271,31 @@ class AnimationView(HomeAssistantView):
 
     async def post(self, request: web.Request) -> web.Response:
         if not request["hass_user"].is_admin:
-            return self.json_message("Nur für Administratoren", 403)
+            return self.json_message(tr(request.app[KEY_HASS], "Nur für Administratoren", "Administrators only"), 403)
         hass = request.app[KEY_HASS]
         reader = await request.multipart()
         field = await reader.next()
         while field is not None and field.name != "file":
             field = await reader.next()
         if field is None:
-            return self.json_message("Keine Datei erhalten", 400)
+            return self.json_message(tr(request.app[KEY_HASS], "Keine Datei erhalten", "No file received"), 400)
         name = (field.filename or "animation").replace("\\", "/").rsplit("/", 1)[-1]
         ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
         if ext not in ANIMATION_TYPES:
-            return self.json_message("Dieser Dateityp geht nicht. Möglich sind GIF, WebP, PNG, JPG, MP4 und WebM.", 400)
+            return self.json_message(tr(request.app[KEY_HASS], "Dieser Dateityp geht nicht. Möglich sind GIF, WebP, PNG, JPG, MP4 und WebM.", "This file type does not work. Possible are GIF, WebP, PNG, JPG, MP4 and WebM."), 400)
         data = bytearray()
         while chunk := await field.read_chunk(65536):
             data.extend(chunk)
             if len(data) > ANIMATION_MAX_BYTES:
-                return self.json_message("Die Datei ist zu groß (höchstens 15 MB).", 413)
+                return self.json_message(tr(request.app[KEY_HASS], "Die Datei ist zu groß (höchstens 15 MB).", "The file is too large (15 MB at most)."), 413)
         if not data:
-            return self.json_message("Die Datei ist leer", 400)
+            return self.json_message(tr(request.app[KEY_HASS], "Die Datei ist leer", "The file is empty"), 400)
         await hass.async_add_executor_job(_animation_save, hass, ext, name, bytes(data))
         return self.json({"name": name, "size": len(data)})
 
     async def delete(self, request: web.Request) -> web.Response:
         if not request["hass_user"].is_admin:
-            return self.json_message("Nur für Administratoren", 403)
+            return self.json_message(tr(request.app[KEY_HASS], "Nur für Administratoren", "Administrators only"), 403)
         hass = request.app[KEY_HASS]
         await hass.async_add_executor_job(_animation_remove, hass)
         return self.json({"ok": True})
@@ -332,7 +334,7 @@ class WakeWordView(HomeAssistantView):
 
     async def post(self, request: web.Request) -> web.Response:
         if not request["hass_user"].is_admin:
-            return self.json_message("Nur für Administratoren", 403)
+            return self.json_message(tr(request.app[KEY_HASS], "Nur für Administratoren", "Administrators only"), 403)
         hass = request.app[KEY_HASS]
         model: tuple[str, bytes] | None = None
         meta: tuple[str, dict] | None = None
@@ -343,32 +345,32 @@ class WakeWordView(HomeAssistantView):
             fname = field.filename or ""
             ext = fname.rsplit(".", 1)[-1].lower() if "." in fname else ""
             if ext not in ("tflite", "json"):
-                return self.json_message(f"„{fname}“ passt nicht – gebraucht wird die .tflite-Datei (und die .json dazu).", 400)
+                return self.json_message(tr(request.app[KEY_HASS], f"„{fname}“ passt nicht – gebraucht wird die .tflite-Datei (und die .json dazu).", f"“{fname}” does not fit – the .tflite file (and its .json) is needed."), 400)
             data = bytearray()
             while chunk := await field.read_chunk(65536):
                 data.extend(chunk)
                 if len(data) > WAKEWORD_MAX_BYTES:
-                    return self.json_message("Die Datei ist zu groß (höchstens 5 MB).", 413)
+                    return self.json_message(tr(request.app[KEY_HASS], "Die Datei ist zu groß (höchstens 5 MB).", "The file is too large (5 MB at most)."), 413)
             if ext == "tflite":
                 if len(data) < 16 or data[4:8] != b"TFL3":
-                    return self.json_message(f"„{fname}“ ist keine TensorFlow-Lite-Datei.", 400)
+                    return self.json_message(tr(request.app[KEY_HASS], f"„{fname}“ ist keine TensorFlow-Lite-Datei.", f"“{fname}” is not a TensorFlow Lite file."), 400)
                 model = (fname, bytes(data))
             else:
                 try:
                     parsed = json.loads(bytes(data).decode("utf-8"))
                 except ValueError:
-                    return self.json_message(f"„{fname}“ lässt sich nicht lesen (kein gültiges JSON).", 400)
+                    return self.json_message(tr(request.app[KEY_HASS], f"„{fname}“ lässt sich nicht lesen (kein gültiges JSON).", f"“{fname}” cannot be read (not valid JSON)."), 400)
                 if not isinstance(parsed, dict) or not isinstance(parsed.get("micro"), dict):
                     return self.json_message(
-                        f"„{fname}“ ist keine microWakeWord-Beschreibung. openWakeWord-Modelle gehen hier nicht.", 400)
+                        tr(request.app[KEY_HASS], f"„{fname}“ ist keine microWakeWord-Beschreibung. openWakeWord-Modelle gehen hier nicht.", f"“{fname}” is not a microWakeWord description. openWakeWord models do not work here."), 400)
                 meta = (fname, parsed)
         if model is None and meta is None:
-            return self.json_message("Keine Datei erhalten", 400)
+            return self.json_message(tr(request.app[KEY_HASS], "Keine Datei erhalten", "No file received"), 400)
         # Kennung: aus der Beschreibung (sonst aus dem Modell) – beide Dateien landen unter demselben Namen
         wid = _wakeword_id(meta[0] if meta else model[0])
         folder = Path(hass.config.path("hapocket", "wakeword"))
         if model is None and not await hass.async_add_executor_job((folder / f"{wid}.tflite").is_file):
-            return self.json_message("Die .tflite-Datei fehlt – bitte beide Dateien zusammen auswählen.", 400)
+            return self.json_message(tr(request.app[KEY_HASS], "Die .tflite-Datei fehlt – bitte beide Dateien zusammen auswählen.", "The .tflite file is missing – please select both files together."), 400)
         await hass.async_add_executor_job(
             _wakeword_save, hass, wid, model[1] if model else None, meta[1] if meta else None)
         label = str((meta[1] if meta else {}).get("wake_word") or wid)
@@ -376,10 +378,10 @@ class WakeWordView(HomeAssistantView):
 
     async def delete(self, request: web.Request) -> web.Response:
         if not request["hass_user"].is_admin:
-            return self.json_message("Nur für Administratoren", 403)
+            return self.json_message(tr(request.app[KEY_HASS], "Nur für Administratoren", "Administrators only"), 403)
         wid = request.query.get("id", "")
         if not re.fullmatch(r"[a-z0-9_]{1,40}", wid):
-            return self.json_message("Unbekanntes Weckwort", 400)
+            return self.json_message(tr(request.app[KEY_HASS], "Unbekanntes Weckwort", "Unknown wake word"), 400)
         await request.app[KEY_HASS].async_add_executor_job(_wakeword_remove, request.app[KEY_HASS], wid)
         return self.json({"ok": True})
 
@@ -411,7 +413,7 @@ async def _mqtt_call(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     """Gibt eine Einstellung an die App weiter und antwortet mit dem neuen Stand (MQTT, Weckwort)."""
     entry = _entry(hass)
     if entry is None or getattr(entry, "runtime_data", None) is None:
-        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_found", tr(hass, "HA-Pocket ist nicht eingerichtet", "HA-Pocket is not set up"))
         return
     coordinator: PocketCoordinator = entry.runtime_data
     try:
@@ -428,7 +430,7 @@ async def _mqtt_call(hass: HomeAssistant, connection: websocket_api.ActiveConnec
                 connection.send_error(msg["id"], "app_error", str(body.get("error") or f"HTTP {resp.status}"))
                 return
     except Exception as err:  # noqa: BLE001
-        connection.send_error(msg["id"], "app_unreachable", f"HA-Pocket-App nicht erreichbar: {err}")
+        connection.send_error(msg["id"], "app_unreachable", tr(hass, f"HA-Pocket-App nicht erreichbar: {err}", f"HA-Pocket app not reachable: {err}"))
         return
     connection.send_result(msg["id"], view(body))
     await coordinator.async_request_refresh()
@@ -558,7 +560,7 @@ async def _ws_mqtt_user(hass: HomeAssistant, connection: websocket_api.ActiveCon
     elif "password" in msg:
         params = {"name": msg["name"], "password": msg["password"]}
     else:
-        connection.send_error(msg["id"], "invalid_format", "Passwort fehlt")
+        connection.send_error(msg["id"], "invalid_format", tr(hass, "Passwort fehlt", "Password is missing"))
         return
     await _mqtt_call(hass, connection, msg, "POST", "/mqtt/user", params)
 
@@ -612,7 +614,7 @@ def _apply_wear(entry: ConfigEntry) -> None:
 def _ws_wear_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     entry = _entry(hass)
     if entry is None:
-        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_found", tr(hass, "HA-Pocket ist nicht eingerichtet", "HA-Pocket is not set up"))
         return
     connection.send_result(msg["id"], entry.runtime_data.wear.info())
 
@@ -627,7 +629,7 @@ def _ws_wear_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection
 def _ws_wear_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     entry = _entry(hass)
     if entry is None:
-        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_found", tr(hass, "HA-Pocket ist nicht eingerichtet", "HA-Pocket is not set up"))
         return
     opts = dict(entry.options)
     if "commit" in msg:
@@ -735,7 +737,7 @@ async def _ws_remote_logout(hass: HomeAssistant, connection: websocket_api.Activ
 def _ws_battery_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     entry = _entry(hass)
     if entry is None or getattr(entry, "runtime_data", None) is None:
-        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_found", tr(hass, "HA-Pocket ist nicht eingerichtet", "HA-Pocket is not set up"))
         return
     connection.send_result(msg["id"], entry.runtime_data.battery_guard.status())
 
@@ -752,14 +754,14 @@ def _ws_battery_get(hass: HomeAssistant, connection: websocket_api.ActiveConnect
 def _ws_battery_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     entry = _entry(hass)
     if entry is None or getattr(entry, "runtime_data", None) is None:
-        connection.send_error(msg["id"], "not_found", "HA-Pocket ist nicht eingerichtet")
+        connection.send_error(msg["id"], "not_found", tr(hass, "HA-Pocket ist nicht eingerichtet", "HA-Pocket is not set up"))
         return
     entity = msg["entity"].strip()
     if msg["high"] - msg["low"] < 10:
-        connection.send_error(msg["id"], "invalid_format", "Die obere Grenze muss mindestens 10 % über der unteren liegen.")
+        connection.send_error(msg["id"], "invalid_format", tr(hass, "Die obere Grenze muss mindestens 10 % über der unteren liegen.", "The upper limit must be at least 10 % above the lower one."))
         return
     if msg["enabled"] and (entity.split(".")[0] not in ALLOWED_DOMAINS or hass.states.get(entity) is None):
-        connection.send_error(msg["id"], "invalid_format", "Bitte eine vorhandene schaltbare Steckdose wählen (Schalter).")
+        connection.send_error(msg["id"], "invalid_format", tr(hass, "Bitte eine vorhandene schaltbare Steckdose wählen (Schalter).", "Please choose an existing plug that can be switched."))
         return
     hass.config_entries.async_update_entry(entry, options={
         **entry.options,
@@ -845,7 +847,7 @@ async def _ws_ai_models(hass: HomeAssistant, connection: websocket_api.ActiveCon
     try:
         connection.send_result(msg["id"], await ai_setup.async_models(hass, msg["provider"], msg["api_key"]))
     except ai_setup.AiError as err:
-        connection.send_error(msg["id"], "ai_error", str(err))
+        connection.send_error(msg["id"], "ai_error", err.text(hass))
 
 
 @websocket_api.websocket_command({
@@ -860,10 +862,10 @@ async def _ws_ai_setup(hass: HomeAssistant, connection: websocket_api.ActiveConn
     try:
         connection.send_result(msg["id"], await ai_setup.async_setup(hass, msg["provider"], msg["api_key"], msg["model"]))
     except ai_setup.AiError as err:
-        connection.send_error(msg["id"], "ai_error", str(err))
+        connection.send_error(msg["id"], "ai_error", err.text(hass))
     except Exception as err:  # noqa: BLE001
         _LOGGER.exception("KI-Assistent: Einrichtung fehlgeschlagen")
-        connection.send_error(msg["id"], "ai_error", f"Das hat nicht geklappt: {err}")
+        connection.send_error(msg["id"], "ai_error", tr(hass, f"Das hat nicht geklappt: {err}", f"That did not work: {err}"))
 
 
 @websocket_api.websocket_command({vol.Required("type"): "hapocket/animation/get"})

@@ -5,7 +5,7 @@ import java.util.Locale
 /**
  * Zweisprachige Texte der App: Deutsch auf deutschen Geräten, sonst Englisch.
  * Bewusst ohne strings.xml – der deutsche Text steht so direkt neben dem englischen.
- * Protokollzeilen (AppLog.i/e) bleiben deutsch, sie sind für die Fehlersuche.
+ * Gilt auch für Protokollzeilen (AppLog.i/e) und Fehlermeldungen: neue Texte immer mit tr(…) anlegen.
  */
 object I18n {
     val de: Boolean get() = Locale.getDefault().language == "de"

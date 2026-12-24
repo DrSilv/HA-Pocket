@@ -89,9 +89,9 @@ object Z2mUpdate {
             }
             latest = if (note == null) v else have
             if (note != null) AppLog.i("Zigbee2MQTT: $note")
-            else if (have != null && Semver.compare(v, have) > 0) AppLog.i("Update verfügbar: Zigbee2MQTT $have → $v")
+            else if (have != null && Semver.compare(v, have) > 0) AppLog.i(tr("Update verfügbar: Zigbee2MQTT $have → $v", "Update available: Zigbee2MQTT $have → $v"))
         } catch (e: Exception) {
-            AppLog.i("Zigbee2MQTT: Update-Prüfung nicht möglich (${e.message})")
+            AppLog.i(tr("Zigbee2MQTT: Update-Prüfung nicht möglich (${e.message})", "Zigbee2MQTT: could not check for updates (${e.message})"))
         }
     }
 
@@ -115,7 +115,7 @@ object Z2mUpdate {
             val v = latest ?: error(tr("Neueste Version unbekannt (keine Internetverbindung?)", "Latest version unknown (no internet?)"))
             if (!updateAvailable(p)) error(note ?: tr("Zigbee2MQTT ist schon aktuell ($v)", "Zigbee2MQTT is already up to date ($v)"))
             val before = current(p) ?: ALPINE
-            AppLog.i("Zigbee2MQTT: Update ${installed(p)} → $v beginnt")
+            AppLog.i(tr("Zigbee2MQTT: Update ${installed(p)} → $v beginnt", "Zigbee2MQTT: update ${installed(p)} → $v is starting"))
             val proot = Proot(p, extraBinds = listOf(dir(p) to MOUNT))
 
             // 1. npm bereitstellen (kleines Alpine-Paket, gehört zum Node.js aus dem Image)
@@ -136,7 +136,7 @@ object Z2mUpdate {
             File(dir(p), ".npm-cache").deleteRecursively()
             val target = File(dir(p), v)
             target.deleteRecursively()
-            if (!tmp.renameTo(target)) error("Umbenennen fehlgeschlagen")
+            if (!tmp.renameTo(target)) error(tr("Umbenennen fehlgeschlagen", "Renaming failed"))
 
             // 4. Umschalten: Zigbee2MQTT anhalten, Daten sichern, neue Version eintragen, wieder starten
             val backup = File(dir(p), "daten-vor-$v")
@@ -148,13 +148,13 @@ object Z2mUpdate {
                 Z2mProbation(dir(p)).begin(v, before)
                 currentFile(p).writeText("$v\n")
             }
-            AppLog.i("Zigbee2MQTT: auf $v umgeschaltet, warte auf den Start …")
+            AppLog.i(tr("Zigbee2MQTT: auf $v umgeschaltet, warte auf den Start …", "Zigbee2MQTT: switched to $v, waiting for the start …"))
 
             // 5. Startet sie? Sonst zurück.
             probation(p, zigbee, v, before, switchedAt)
         } catch (e: Exception) {
             lastError = e.message ?: e.toString()
-            AppLog.e("Zigbee2MQTT-Update: $lastError")
+            AppLog.e(tr("Zigbee2MQTT-Update: $lastError", "Zigbee2MQTT update: $lastError"))
         } finally { busy = false }
     }
 
@@ -162,12 +162,12 @@ object Z2mUpdate {
     private fun probation(p: Paths, zigbee: Zigbee, v: String, before: String, since: Long) {
         val end = since + START_TIMEOUT_S * 1000L
         while (startedAt < since && System.currentTimeMillis() < end) {
-            if (!zigbee.active) { AppLog.i("Zigbee2MQTT $v: Zigbee wurde gestoppt, der Start wird beim nächsten Mal geprüft"); return }
+            if (!zigbee.active) { AppLog.i(tr("Zigbee2MQTT $v: Zigbee wurde gestoppt, der Start wird beim nächsten Mal geprüft", "Zigbee2MQTT $v: Zigbee was stopped, the start will be checked next time")); return }
             Thread.sleep(2000)
         }
         val mark = Z2mProbation(dir(p))
         if (startedAt < since) {
-            AppLog.e("Zigbee2MQTT $v ist nicht gestartet – zurück zur vorigen Version ($before)")
+            AppLog.e(tr("Zigbee2MQTT $v ist nicht gestartet – zurück zur vorigen Version ($before)", "Zigbee2MQTT $v did not start – going back to the previous version ($before)"))
             zigbee.restartZ2m {
                 restoreData(File(dir(p), "daten-vor-$v"), File(p.config, "zigbee2mqtt"))
                 if (before == ALPINE) currentFile(p).delete() else currentFile(p).writeText("$before\n")
@@ -176,7 +176,7 @@ object Z2mUpdate {
             error(tr("Zigbee2MQTT $v ist nicht gestartet, die vorige Version ist wieder eingesetzt", "Zigbee2MQTT $v did not start, the previous version is back in place"))
         }
         mark.end()
-        AppLog.i("Zigbee2MQTT $v läuft")
+        AppLog.i(tr("Zigbee2MQTT $v läuft", "Zigbee2MQTT $v is running"))
         cleanup(p, keep = setOf(v, before))
     }
 
@@ -190,11 +190,11 @@ object Z2mUpdate {
         val (v, before) = Z2mProbation(dir(p)).pending(current(p)) ?: return
         busy = true; lastError = null
         val since = System.currentTimeMillis()
-        AppLog.i("Zigbee2MQTT: Probezeit von $v läuft noch, warte auf den Start …")
+        AppLog.i(tr("Zigbee2MQTT: Probezeit von $v läuft noch, warte auf den Start …", "Zigbee2MQTT: still testing $v, waiting for the start …"))
         Thread({
             try { probation(p, zigbee, v, before, since) } catch (e: Exception) {
                 lastError = e.message ?: e.toString()
-                AppLog.e("Zigbee2MQTT-Update: $lastError")
+                AppLog.e(tr("Zigbee2MQTT-Update: $lastError", "Zigbee2MQTT update: $lastError"))
             } finally { busy = false }
         }, "z2m-probation").start()
     }

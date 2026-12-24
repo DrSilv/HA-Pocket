@@ -68,7 +68,7 @@ class SystemSwap(private val dir: File) {
 
     /** Neue Version einsetzen. Kein Programm darf mehr aus dem alten Ordner laufen. */
     fun activate() {
-        check(newMarker.exists() && newRootfs.isDirectory) { "Die neue Version ist nicht vollständig" }
+        check(newMarker.exists() && newRootfs.isDirectory) { tr("Die neue Version ist nicht vollständig", "The new version is incomplete") }
         deleteTree(old)
         flag.writeText("new")
         finish()
@@ -79,7 +79,7 @@ class SystemSwap(private val dir: File) {
 
     /** Zurück zur vorigen Version. */
     fun rollback() {
-        check(hasOld()) { "Keine vorige Version vorhanden" }
+        check(hasOld()) { tr("Keine vorige Version vorhanden", "No previous version available") }
         deleteTree(trash)
         flag.writeText("old")
         finish()

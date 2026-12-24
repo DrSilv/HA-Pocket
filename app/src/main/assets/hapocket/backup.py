@@ -25,6 +25,7 @@ from homeassistant.components.backup.util import read_backup, suggested_filename
 from homeassistant.core import HomeAssistant, callback
 
 from .const import DOMAIN
+from .lang import tr
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -88,15 +89,15 @@ class SdCardBackupAgent(BackupAgent):
     """Backups als .tar-Dateien auf der SD-Karte."""
 
     domain = DOMAIN
-    name = "SD-Karte"
     unique_id = "sdcard"
 
     def __init__(self, hass: HomeAssistant) -> None:
         self._hass = hass
+        self.name = tr(hass, "SD-Karte", "SD card")
 
     def _check(self) -> None:
         if not sd_available():
-            raise BackupAgentError("SD-Karte nicht verfügbar")
+            raise BackupAgentError(tr(self._hass, "SD-Karte nicht verfügbar", "SD card not available"))
 
     def _scan(self) -> dict[str, tuple[AgentBackup, Path]]:
         found: dict[str, tuple[AgentBackup, Path]] = {}
@@ -113,7 +114,8 @@ class SdCardBackupAgent(BackupAgent):
     async def _find(self, backup_id: str) -> tuple[AgentBackup, Path]:
         found = await self._hass.async_add_executor_job(self._scan)
         if backup_id not in found:
-            raise BackupNotFound(f"Backup {backup_id} nicht auf der SD-Karte")
+            raise BackupNotFound(tr(
+                self._hass, f"Backup {backup_id} nicht auf der SD-Karte", f"Backup {backup_id} is not on the SD card"))
         return found[backup_id]
 
     async def async_list_backups(self, **kwargs: Any) -> list[AgentBackup]:
@@ -147,7 +149,8 @@ class SdCardBackupAgent(BackupAgent):
         await self._hass.async_add_executor_job(self._check)
         target = SD_MOUNT / suggested_filename(backup)
         if target.parent != SD_MOUNT:
-            raise BackupAgentError(f"Ungültiger Dateiname: {target.name}")
+            raise BackupAgentError(tr(
+                self._hass, f"Ungültiger Dateiname: {target.name}", f"Invalid file name: {target.name}"))
         tmp = target.with_name(target.name + ".part")
         f = await self._hass.async_add_executor_job(tmp.open, "wb")
         done = 0

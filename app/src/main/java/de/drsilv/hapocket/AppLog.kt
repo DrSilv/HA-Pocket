@@ -41,7 +41,7 @@ object AppLog {
     private val ANSI = Regex("\u001B\\[[0-9;]*m")
 
     fun e(msg: String, t: Throwable? = null) {
-        add("${fmt.format(Date())} FEHLER: $msg" + (t?.let { " – ${it.javaClass.simpleName}: ${it.message}" } ?: ""))
+        add(tr("${fmt.format(Date())} FEHLER: $msg", "${fmt.format(Date())} ERROR: $msg") + (t?.let { " – ${it.javaClass.simpleName}: ${it.message}" } ?: ""))
         if (t != null) Log.e(TAG, msg, t)
     }
 

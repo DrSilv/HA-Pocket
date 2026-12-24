@@ -166,11 +166,11 @@ object Clock {
             "finished" -> {
                 timers.remove(id)
                 val title = if (name.isNotBlank()) tr("Timer „$name“", "Timer “$name”") else "Timer"
-                AppLog.i("$title abgelaufen")
+                AppLog.i(tr("$title abgelaufen", "$title finished"))
                 ring(ctx, "timer", title)
             }
         }
-        if (event == "started") AppLog.i("Timer gestartet: ${if (name.isNotBlank()) "„$name“, " else ""}${fmt(left)}")
+        if (event == "started") AppLog.i(tr("Timer gestartet: ${if (name.isNotBlank()) "„$name“, " else ""}${fmt(left)}", "Timer started: ${if (name.isNotBlank()) "“$name”, " else ""}${fmt(left)}"))
         Screen.timersChanged()
     }
 
@@ -214,7 +214,7 @@ object Clock {
         ringing = title; ringKind = kind; ringSince = System.currentTimeMillis()
         val maxMs = if (test) 8000L else if (kind == "timer") TIMER_RING_MAX_MS else RING_MAX_MS
         ringUntil = ringSince + maxMs
-        if (!test) AppLog.i("Klingeln: $title")
+        if (!test) AppLog.i(tr("Klingeln: $title", "Ringing: $title"))
         // Vor dem Aufwecken: nur bei dunklem Bildschirm öffnet Android das Klingel-Bild von selbst
         if (Screen.visible) hideNotification(app) else showNotification(app)
         Screen.turnOn(app)
@@ -251,7 +251,7 @@ object Clock {
                 mp.prepare(); mp.start()
                 player = mp
             } catch (e: Exception) {
-                AppLog.e("Klingeln: Weckton lässt sich nicht abspielen – piepe stattdessen", e)
+                AppLog.e(tr("Klingeln: Weckton lässt sich nicht abspielen – piepe stattdessen", "Ringing: alarm sound cannot be played – beeping instead"), e)
             }
         }
         val tick = object : Runnable {
@@ -289,9 +289,9 @@ object Clock {
             val at = System.currentTimeMillis() + snoozeMin(app) * 60_000L
             prefs(app).edit().putLong("clock_snooze_at", at).putString("clock_snooze_label", title).apply()
             schedule(app)
-            AppLog.i("Klingeln: Schlummern bis ${java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(at)}")
+            AppLog.i(tr("Klingeln: Schlummern bis ${java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(at)}", "Ringing: snoozing until ${java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(at)}"))
         } else {
-            AppLog.i(if (auto) "Klingeln: nach längerer Zeit von selbst beendet" else "Klingeln: gestoppt")
+            AppLog.i(if (auto) tr("Klingeln: nach längerer Zeit von selbst beendet", "Ringing: stopped by itself after a while") else tr("Klingeln: gestoppt", "Ringing: stopped"))
         }
         Screen.timersChanged()
     }
@@ -319,7 +319,7 @@ object Clock {
                 setSound(null, null); enableVibration(false)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             })
-            if (!nm.areNotificationsEnabled()) AppLog.i("Klingeln: Benachrichtigungen sind für HA-Pocket ausgeschaltet – „Stopp“ gibt es nur in der App und in Home Assistant")
+            if (!nm.areNotificationsEnabled()) AppLog.i(tr("Klingeln: Benachrichtigungen sind für HA-Pocket ausgeschaltet – „Stopp“ gibt es nur in der App und in Home Assistant", "Ringing: notifications are turned off for HA-Pocket – “Stop” is only available in the app and in Home Assistant"))
             val open = PendingIntent.getActivity(app, 9, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
             fun action(text: String, what: String) = Notification.Action.Builder(null as android.graphics.drawable.Icon?, text,
                 PendingIntent.getBroadcast(app, 10, Intent(app, AlarmReceiver::class.java).setAction(what), PendingIntent.FLAG_IMMUTABLE)).build()
@@ -336,7 +336,7 @@ object Clock {
                 .apply { if (fullScreen) setFullScreenIntent(open, true) }
                 .apply { if (ringKind == "alarm") addAction(action(tr("Schlummern", "Snooze"), ACTION_SNOOZE)) }
                 .build())
-        } catch (e: Exception) { AppLog.e("Klingeln: Benachrichtigung nicht möglich", e) }
+        } catch (e: Exception) { AppLog.e(tr("Klingeln: Benachrichtigung nicht möglich", "Ringing: notification not possible"), e) }
     }
 
     private fun hideNotification(app: Context) {

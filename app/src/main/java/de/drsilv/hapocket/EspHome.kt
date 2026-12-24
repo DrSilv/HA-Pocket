@@ -82,11 +82,11 @@ class EspHome(private val ctx: Context, private val paths: Paths) {
         fun setEnabled(ctx: Context, p: Paths, on: Boolean) {
             if (on) {
                 p.esphomeEnabled.writeText("1\n")
-                AppLog.i("ESPHome: eingeschaltet")
+                AppLog.i(tr("ESPHome: eingeschaltet", "ESPHome: turned on"))
                 (instance ?: EspHome(ctx.applicationContext, p).also { instance = it }).start()
             } else {
                 p.esphomeEnabled.delete()
-                AppLog.i("ESPHome: ausgeschaltet")
+                AppLog.i(tr("ESPHome: ausgeschaltet", "ESPHome: turned off"))
                 instance?.stop()
                 set("off")
             }
@@ -120,8 +120,8 @@ class EspHome(private val ctx: Context, private val paths: Paths) {
                 loop()
             } catch (_: InterruptedException) {
             } catch (e: Throwable) {
-                AppLog.e("ESPHome: Fehler im Ablauf", e)
-                set("error", e.message ?: "Fehler")
+                AppLog.e(tr("ESPHome: Fehler im Ablauf", "ESPHome: unexpected error"), e)
+                set("error", e.message ?: tr("Fehler", "Error"))
             } finally {
                 running = false
                 if (stopping || !enabled(paths)) set("off")
@@ -140,9 +140,9 @@ class EspHome(private val ctx: Context, private val paths: Paths) {
         val inst = ImageInstaller.forEsphome(paths)
         if (inst.isInstalled()) return true
         val ram = totalRamMb(ctx)
-        AppLog.i("ESPHome: einmalige Einrichtung – lade das ESPHome-Image (etwa 260 MB) …")
-        if (ram in 1L until 2800L) AppLog.i("ESPHome: Hinweis – das Gerät hat nur $ram MB Arbeitsspeicher. " +
-            "Bauen kann knapp werden; am besten Home Assistant dabei wenig zu tun geben.")
+        AppLog.i(tr("ESPHome: einmalige Einrichtung – lade das ESPHome-Image (etwa 260 MB) …", "ESPHome: one-time setup – downloading the ESPHome image (about 260 MB) …"))
+        if (ram in 1L until 2800L) AppLog.i(tr("ESPHome: Hinweis – das Gerät hat nur $ram MB Arbeitsspeicher. ", "ESPHome: note – this device only has $ram MB of memory. ") +
+            tr("Bauen kann knapp werden; am besten Home Assistant dabei wenig zu tun geben.", "Building may be tight; best keep Home Assistant idle meanwhile."))
         installer = inst
         val watcher = Thread({
             try { while (true) { set("installing", inst.progress); Thread.sleep(2000) } } catch (_: InterruptedException) {}
@@ -150,11 +150,11 @@ class EspHome(private val ctx: Context, private val paths: Paths) {
         try {
             inst.install()
         } catch (e: InterruptedException) {
-            AppLog.i("ESPHome: Einrichtung abgebrochen")
+            AppLog.i(tr("ESPHome: Einrichtung abgebrochen", "ESPHome: setup cancelled"))
             return false
         } catch (e: Exception) {
-            AppLog.e("ESPHome: Einrichtung fehlgeschlagen", e)
-            set("error", "Einrichtung fehlgeschlagen: ${Requirements.explain(e)}")
+            AppLog.e(tr("ESPHome: Einrichtung fehlgeschlagen", "ESPHome: setup failed"), e)
+            set("error", tr("Einrichtung fehlgeschlagen: ${Requirements.explain(e)}", "Setup failed: ${Requirements.explain(e)}"))
             return false
         } finally {
             watcher.interrupt()
@@ -162,7 +162,7 @@ class EspHome(private val ctx: Context, private val paths: Paths) {
         }
         // Ordner für entrypoint.sh: gibt es /cache und /build, landen Werkzeuge und Bau-Ergebnisse dort
         listOf("cache", "build").forEach { File(paths.esphomeRootfs, it).mkdirs(); File(paths.esphomeData, it).mkdirs() }
-        AppLog.i("ESPHome: Einrichtung fertig")
+        AppLog.i(tr("ESPHome: Einrichtung fertig", "ESPHome: setup finished"))
         return true
     }
 
@@ -171,7 +171,7 @@ class EspHome(private val ctx: Context, private val paths: Paths) {
         var failsInRow = 0
         while (!stopping && enabled(paths)) {
             set("starting")
-            AppLog.i("ESPHome: starte ESPHome Builder")
+            AppLog.i(tr("ESPHome: starte ESPHome Builder", "ESPHome: starting ESPHome Builder"))
             val started = System.currentTimeMillis()
             val code = run(listOf(
                 "/bin/bash", "/entrypoint.sh", "dashboard", "/config",
@@ -182,8 +182,8 @@ class EspHome(private val ctx: Context, private val paths: Paths) {
             if (stopping || !enabled(paths)) break
             failsInRow = if (System.currentTimeMillis() - started > 120_000) 0 else failsInRow + 1
             val pause = (10L shl minOf(failsInRow, 5)).coerceAtMost(300)
-            set("error", "ESPHome Builder beendet (Code $code) – Neustart in ${pause}s")
-            AppLog.i("ESPHome: Builder beendet (Code $code), Neustart in ${pause}s")
+            set("error", tr("ESPHome Builder beendet (Code $code) – Neustart in ${pause}s", "ESPHome Builder exited (code $code) – restarting in ${pause}s"))
+            AppLog.i(tr("ESPHome: Builder beendet (Code $code), Neustart in ${pause}s", "ESPHome: Builder exited (code $code), restarting in ${pause}s"))
             var waited = 0L
             while (waited < pause && !stopping && enabled(paths)) { Thread.sleep(1000); waited++ }
         }
@@ -198,7 +198,7 @@ class EspHome(private val ctx: Context, private val paths: Paths) {
         Thread({
             val end = System.currentTimeMillis() + 300_000
             while (p.isAlive && System.currentTimeMillis() < end) {
-                if (answers()) { set("running"); AppLog.i("ESPHome: Oberfläche bereit ($URL)"); return@Thread }
+                if (answers()) { set("running"); AppLog.i(tr("ESPHome: Oberfläche bereit ($URL)", "ESPHome: interface ready ($URL)")); return@Thread }
                 Thread.sleep(2000)
             }
         }, "esphome-ready").apply { isDaemon = true; start() }

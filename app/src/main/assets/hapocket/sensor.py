@@ -11,6 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .entity import PocketEntity
+from .lang import tr
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
@@ -125,8 +126,8 @@ class PocketEspFirmware(PocketEntity, SensorEntity):
         if rev == 0:
             return None
         if rev == 1:
-            return "älter (Stand 1)"
-        return f"{self.data.get('esp_fw_version') or '?'} (Stand {rev})"
+            return tr(self.hass, "älter (Stand 1)", "older (revision 1)")
+        return f"{self.data.get('esp_fw_version') or '?'} ({tr(self.hass, 'Stand', 'revision')} {rev})"
 
     @property
     def extra_state_attributes(self):

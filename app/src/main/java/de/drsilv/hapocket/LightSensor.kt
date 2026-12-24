@@ -18,7 +18,7 @@ object LightSensor : SensorEventListener {
     fun start(ctx: Context) {
         if (started) return
         val sm = ctx.getSystemService(SensorManager::class.java) ?: return
-        val s = sm.getDefaultSensor(Sensor.TYPE_LIGHT) ?: run { AppLog.i("Helligkeit: kein Lichtsensor im Gerät"); return }
+        val s = sm.getDefaultSensor(Sensor.TYPE_LIGHT) ?: run { AppLog.i(tr("Helligkeit: kein Lichtsensor im Gerät", "Brightness: no light sensor in this device")); return }
         available = true
         started = sm.registerListener(this, s, SensorManager.SENSOR_DELAY_NORMAL)
     }

@@ -29,7 +29,7 @@ class UsbCdc private constructor(
         var off = 0
         while (off < len) {
             val n = conn.bulkTransfer(epOut, b, off, len - off, 3000)
-            if (n <= 0) throw IOException("USB-Schreiben fehlgeschlagen")
+            if (n <= 0) throw IOException(tr("USB-Schreiben fehlgeschlagen", "Writing to USB failed"))
             off += n
         }
     }
@@ -150,10 +150,10 @@ class EspBridge(
             link.close()
         }
         if (!ok) {
-            AppLog.i("Zigbee: ESP konnte nicht neu gestartet werden (ältere Firmware oder nicht erreichbar)")
+            AppLog.i(tr("Zigbee: ESP konnte nicht neu gestartet werden (ältere Firmware oder nicht erreichbar)", "Zigbee: could not restart the ESP (older firmware or not reachable)"))
             return
         }
-        AppLog.i("Zigbee: ESP wird neu gestartet")
+        AppLog.i(tr("Zigbee: ESP wird neu gestartet", "Zigbee: restarting the ESP"))
         // Nach dem Neustart braucht der ESP gut 15 s, bis er wieder per Bluetooth erreichbar ist.
         // Zigbee2MQTT wartet beim Start nur 10 s auf Antwort – also erst starten, wenn er wieder da ist.
         Thread.sleep(1500)
@@ -162,9 +162,9 @@ class EspBridge(
         try {
             probe.start()
             if (probe.awaitReady(45_000)) {
-                AppLog.i("Zigbee: ESP nach ${(System.currentTimeMillis() - t0) / 1000} s wieder erreichbar")
+                AppLog.i(tr("Zigbee: ESP nach ${(System.currentTimeMillis() - t0) / 1000} s wieder erreichbar", "Zigbee: ESP reachable again after ${(System.currentTimeMillis() - t0) / 1000} s"))
             } else {
-                AppLog.i("Zigbee: ESP nach dem Neustart nicht erreichbar – Zigbee2MQTT startet trotzdem")
+                AppLog.i(tr("Zigbee: ESP nach dem Neustart nicht erreichbar – Zigbee2MQTT startet trotzdem", "Zigbee: ESP not reachable after the restart – starting Zigbee2MQTT anyway"))
             }
         } finally {
             probe.close()
@@ -182,14 +182,14 @@ class EspBridge(
         val s = try {
             ServerSocket(PORT, 1, InetAddress.getByName("127.0.0.1")).also { it.reuseAddress = true }
         } catch (e: IOException) {
-            AppLog.e("Zigbee: Port $PORT ist belegt", e); return
+            AppLog.e(tr("Zigbee: Port $PORT ist belegt", "Zigbee: port $PORT is in use"), e); return
         }
         server = s
         while (!stopping) {
             val c = try { s.accept() } catch (e: IOException) { break }
             client = c
             try { pump(c) } catch (e: Exception) {
-                AppLog.i("Zigbee: Verbindung zum ESP beendet (${e.message})")
+                AppLog.i(tr("Zigbee: Verbindung zum ESP beendet (${e.message})", "Zigbee: connection to the ESP closed (${e.message})"))
             } finally {
                 try { c.close() } catch (_: Exception) {}
                 client = null
@@ -227,9 +227,9 @@ class EspBridge(
     }
 
     private fun pumpUsb(c: Socket) {
-        if (EspFlasher.busy) throw IOException("ESP wird gerade geflasht")
-        val usb = UsbCdc.open(ctx) ?: throw IOException("kein ESP am USB oder USB-Zugriff nicht erlaubt")
-        AppLog.i("Zigbee: ESP über USB verbunden")
+        if (EspFlasher.busy) throw IOException(tr("ESP wird gerade geflasht", "ESP is being flashed"))
+        val usb = UsbCdc.open(ctx) ?: throw IOException(tr("kein ESP am USB oder USB-Zugriff nicht erlaubt", "no ESP on USB or USB access not allowed"))
+        AppLog.i(tr("Zigbee: ESP über USB verbunden", "Zigbee: ESP connected via USB"))
         c.tcpNoDelay = true
         val out = c.getOutputStream()
         val inp = c.getInputStream()
@@ -250,7 +250,7 @@ class EspBridge(
                 val n = usb.read(b, 200)
                 if (n > 0) { out.write(b, 0, n); out.flush() } else if (n < 0) {
                     if (!stopping && !EspFlasher.busy) onUsbLost()
-                    throw IOException("ESP wurde abgezogen")
+                    throw IOException(tr("ESP wurde abgezogen", "ESP was unplugged"))
                 }
             }
         } finally {

@@ -42,10 +42,10 @@ object Diagnose {
         val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
             .putExtra(Intent.EXTRA_STREAM, uri)
-            .putExtra(Intent.EXTRA_SUBJECT, "HA-Pocket Diagnose")
+            .putExtra(Intent.EXTRA_SUBJECT, tr("HA-Pocket Diagnose", "HA-Pocket diagnostics"))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        ctx.startActivity(Intent.createChooser(send, "Diagnose teilen").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        AppLog.i("Diagnose erstellt (${text.length / 1024} KB) und in die Zwischenablage gelegt")
+        ctx.startActivity(Intent.createChooser(send, tr("Diagnose teilen", "Share diagnostics")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        AppLog.i(tr("Diagnose erstellt (${text.length / 1024} KB) und in die Zwischenablage gelegt", "Diagnostics created (${text.length / 1024} KB) and copied to the clipboard"))
     }
 
     fun build(ctx: Context): String {
@@ -53,19 +53,19 @@ object Diagnose {
         val mi = ActivityManager.MemoryInfo().also { ctx.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
         val ha = try { paths.installedMarker.readLines().getOrNull(1)?.trim() } catch (_: Exception) { null }
         val sb = StringBuilder()
-        sb.appendLine("HA-Pocket Diagnose – ${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(Date())}")
+        sb.appendLine(tr("HA-Pocket Diagnose – ${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(Date())}", "HA-Pocket diagnostics – ${SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(Date())}"))
         sb.appendLine("App: ${AppUpdater.installedName(ctx)}")
-        sb.appendLine("Gerät: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})")
+        sb.appendLine(tr("Gerät: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})", "Device: ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})"))
         sb.appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), Kernel ${System.getProperty("os.version")}")
-        sb.appendLine("Arbeitsspeicher: %.1f GB, frei %.1f GB".format(mi.totalMem / 1e9, mi.availMem / 1e9))
-        sb.appendLine("Speicher frei: %.1f von %.1f GB".format(WriteMeter.freeGb(ctx), WriteMeter.totalGb(ctx)))
-        sb.appendLine("Home Assistant: ${ha ?: "noch nicht eingerichtet"} – Status: ${AppLog.status}")
-        sb.appendLine("Zigbee: ${if (Zigbee.enabled(paths)) "an" else "aus"}, ESP verbunden: ${BleLink.connected}")
-        sb.appendLine("Geschrieben pro Tag: ${WriteMeter.perDayMb(ctx)?.let { "%.0f MB".format(it) } ?: "noch unbekannt"}")
+        sb.appendLine(tr("Arbeitsspeicher: %.1f GB, frei %.1f GB", "Memory: %.1f GB, free %.1f GB").format(mi.totalMem / 1e9, mi.availMem / 1e9))
+        sb.appendLine(tr("Speicher frei: %.1f von %.1f GB", "Storage free: %.1f of %.1f GB").format(WriteMeter.freeGb(ctx), WriteMeter.totalGb(ctx)))
+        sb.appendLine(tr("Home Assistant: ${ha ?: "noch nicht eingerichtet"} – Status: ${AppLog.status}", "Home Assistant: ${ha ?: "not set up yet"} – status: ${AppLog.status}"))
+        sb.appendLine(tr("Zigbee: ${if (Zigbee.enabled(paths)) "an" else "aus"}, ESP verbunden: ${BleLink.connected}", "Zigbee: ${if (Zigbee.enabled(paths)) "on" else "off"}, ESP connected: ${BleLink.connected}"))
+        sb.appendLine(tr("Geschrieben pro Tag: ${WriteMeter.perDayMb(ctx)?.let { "%.0f MB".format(it) } ?: "noch unbekannt"}", "Written per day: ${WriteMeter.perDayMb(ctx)?.let { "%.0f MB".format(it) } ?: "not known yet"}"))
         sb.appendLine()
-        sb.appendLine("===== Protokoll der App (letzte $APP_LINES Zeilen) =====")
+        sb.appendLine(tr("===== Protokoll der App (letzte $APP_LINES Zeilen) =====", "===== App log (last $APP_LINES lines) ====="))
         sb.appendLine(tail(File(paths.files, "logs/hapocket.log"), APP_LINES, File(paths.files, "logs/hapocket.old.log")))
-        sb.appendLine("===== home-assistant.log (letzte $HA_LINES Zeilen) =====")
+        sb.appendLine(tr("===== home-assistant.log (letzte $HA_LINES Zeilen) =====", "===== home-assistant.log (last $HA_LINES lines) ====="))
         sb.appendLine(tail(File(paths.config, "home-assistant.log"), HA_LINES))
         return redact(sb.toString())
     }
@@ -77,8 +77,8 @@ object Diagnose {
     fun tail(f: File, n: Int, before: File? = null): String = try {
         var lines = lastLines(f, n)
         if (lines.size < n && before != null) lines = lastLines(before, n - lines.size) + lines
-        if (lines.isEmpty() && !f.exists()) "(keine Datei)" else lines.joinToString("\n")
-    } catch (e: Exception) { "(nicht lesbar: ${e.message})" }
+        if (lines.isEmpty() && !f.exists()) tr("(keine Datei)", "(no file)") else lines.joinToString("\n")
+    } catch (e: Exception) { tr("(nicht lesbar: ${e.message})", "(not readable: ${e.message})") }
 
     private const val TAIL_BYTES = 1_000_000L
 

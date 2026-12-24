@@ -37,7 +37,7 @@ no command line. Add an ESP32-C6 for a few euros and you get Zigbee as well.
 a Zigbee radio in about 12 seconds. No PC, no flashing tool, no buttons to hold on the board.
 
 1. **Plug in:** connect the ESP32-C6 to your phone or tablet with USB-C.
-2. **Flash:** tap **“ESP”** in the app, then **“Flashen”**. The firmware is already inside the app.
+2. **Flash:** tap **“ESP”** in the app, then **“Flash”**. The firmware is already inside the app.
 3. **Unplug:** power the ESP from any USB charger – anywhere in your home where Zigbee reception
    is good. It connects to your device **over Bluetooth** by itself.
 
@@ -127,8 +127,8 @@ Please include:
 
 The full guide with every step and the usual pitfalls: **[docs/GUIDE.en.md](docs/GUIDE.en.md)**
 
-The app's buttons are currently in German; the welcome screen and the Home Assistant integration
-are available in English.
+The app is in English unless your phone is set to German. The Home Assistant integration follows the
+language set in Home Assistant.
 
 ## Known limits
 

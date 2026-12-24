@@ -116,7 +116,7 @@ class ImageInstaller(
         // Wenn sich das Image geändert hat (neue HA-Version), von vorn anfangen
         if (state.optString("manifest") != manifestDigest) {
             if (state.has("manifest")) {
-                AppLog.i("Neue Image-Version – alter Ordner wird gelöscht")
+                AppLog.i(tr("Neue Image-Version – alter Ordner wird gelöscht", "New image version – deleting the old folder"))
                 SystemSwap.deleteTree(rootfs); rootfs.mkdirs()
             }
             marker.delete()
@@ -136,14 +136,14 @@ class ImageInstaller(
         })
         val version = cfg.optJSONObject("config")?.optJSONObject("Labels")
             ?.optString("org.opencontainers.image.version").orEmpty()
-        if (version.isNotEmpty()) AppLog.i("$label: Version im Image: $version")
+        if (version.isNotEmpty()) AppLog.i(tr("$label: Version im Image: $version", "$label: version in the image: $version"))
 
         val layers = manifest.getJSONArray("layers")
         val total = layers.length()
         var totalMb = 0L
         for (i in 0 until total) totalMb += layers.getJSONObject(i).getLong("size")
         bytesTotal = totalMb
-        AppLog.i("Image hat $total Schichten, zusammen ${totalMb / 1_000_000} MB zum Herunterladen")
+        AppLog.i(tr("Image hat $total Schichten, zusammen ${totalMb / 1_000_000} MB zum Herunterladen", "Image has $total layers, ${totalMb / 1_000_000} MB to download in total"))
 
         bytesBefore = (0 until state.optInt("done", 0)).sumOf { layers.getJSONObject(it).getLong("size") }
         for (i in state.optInt("done", 0) until total) {
@@ -156,7 +156,7 @@ class ImageInstaller(
 
             val free = freeBytes()
             val need = neededForLayer(size, blob.length())
-            if (free < need) throw java.io.IOException("No space left: ${free / 1_000_000} MB frei, für Schicht ${i + 1}/$total mindestens ${need / 1_000_000} MB nötig")
+            if (free < need) throw java.io.IOException(tr("No space left: ${free / 1_000_000} MB frei, für Schicht ${i + 1}/$total mindestens ${need / 1_000_000} MB nötig", "No space left: ${free / 1_000_000} MB free, layer ${i + 1}/$total needs at least ${need / 1_000_000} MB"))
 
             status(tr("$label: Schicht ${i + 1}/$total herunterladen (${size / 1_000_000} MB)", "$label: downloading layer ${i + 1}/$total (${size / 1_000_000} MB)"))
             download("$REGISTRY/v2/$repo/blobs/$digest", blob, size, digest)
@@ -183,13 +183,13 @@ class ImageInstaller(
     }
 
     private fun pickArm64(index: JSONObject): String {
-        val list = index.optJSONArray("manifests") ?: error("Kein Multi-Arch-Index gefunden")
+        val list = index.optJSONArray("manifests") ?: error(tr("Kein Multi-Arch-Index gefunden", "No multi-arch index found"))
         for (i in 0 until list.length()) {
             val m = list.getJSONObject(i)
             val p = m.optJSONObject("platform") ?: continue
             if (p.optString("architecture") == "arm64" && p.optString("os") == "linux") return m.getString("digest")
         }
-        error("Keine arm64-Version im Image gefunden")
+        error(tr("Keine arm64-Version im Image gefunden", "No arm64 version found in the image"))
     }
 
     /** Öffnet eine Verbindung; Weiterleitungen (zum Speicher-Server) werden ohne Token verfolgt. */
@@ -214,10 +214,10 @@ class ImageInstaller(
             } else if (code >= 400) {
                 val body = try { c.errorStream?.bufferedReader()?.readText()?.take(300) } catch (_: Exception) { null }
                 c.disconnect()
-                error("HTTP $code bei $u ${body.orEmpty()}")
+                error(tr("HTTP $code bei $u ${body.orEmpty()}", "HTTP $code at $u ${body.orEmpty()}"))
             } else return c
         }
-        error("Zu viele Weiterleitungen: $url")
+        error(tr("Zu viele Weiterleitungen: $url", "Too many redirects: $url"))
     }
 
     private fun httpGetString(url: String, accept: String): String =
@@ -254,14 +254,14 @@ class ImageInstaller(
                 }
                 c.disconnect()
                 if (sha256(target) != digest.substringAfter(':')) {
-                    target.delete(); error("Prüfsumme stimmt nicht – Datei beschädigt")
+                    target.delete(); error(tr("Prüfsumme stimmt nicht – Datei beschädigt", "Checksum does not match – file is damaged"))
                 }
                 return
             } catch (e: InterruptedException) {
                 throw e
             } catch (e: Exception) {
                 attempt++
-                AppLog.e("Download-Problem (Versuch $attempt)", e)
+                AppLog.e(tr("Download-Problem (Versuch $attempt)", "Download problem (attempt $attempt)"), e)
                 if (attempt >= 5) throw e
                 if (e.message?.contains("HTTP 401") == true || e.message?.contains("HTTP 403") == true) token = fetchToken()
                 Thread.sleep(3000L * attempt)
@@ -299,12 +299,12 @@ class ImageInstaller(
                     // Speicher voll: abbrechen, sonst gälte die Schicht als fertig, obwohl Dateien fehlen
                     if (isDiskFull(e)) throw e
                     if (freeBytes() < FULL_BYTES) throw java.io.IOException("No space left: ${entry.name}", e)
-                    AppLog.e("Konnte ${entry.name} nicht entpacken", e)
+                    AppLog.e(tr("Konnte ${entry.name} nicht entpacken", "Could not unpack ${entry.name}"), e)
                 }
                 count++
             }
         }
-        AppLog.i("  $count Einträge entpackt")
+        AppLog.i(tr("  $count Einträge entpackt", "  $count entries unpacked"))
     }
 
     private fun safePath(root: File, name: String): File? {
@@ -397,7 +397,7 @@ class ImageInstaller(
     private fun ensureDir(d: File) {
         if (d.isDirectory) return
         if (isSymlink(d)) return // Ordner-Symlink (z. B. /lib -> usr/lib) – nicht anfassen
-        if (!d.mkdirs() && !d.isDirectory) throw java.io.IOException("Ordner ${d.name} lässt sich nicht anlegen")
+        if (!d.mkdirs() && !d.isDirectory) throw java.io.IOException(tr("Ordner ${d.name} lässt sich nicht anlegen", "Cannot create folder ${d.name}"))
     }
 
     private fun freeBytes(): Long = try { android.os.StatFs(rootfs.path).availableBytes } catch (_: Exception) { Long.MAX_VALUE }

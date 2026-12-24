@@ -86,15 +86,15 @@ class LocalApi(
                 port = PORT
             }
             val l = object : NsdManager.RegistrationListener {
-                override fun onServiceRegistered(i: NsdServiceInfo) { AppLog.i("Erweiterung: im Netz angekündigt (${i.serviceName})") }
-                override fun onRegistrationFailed(i: NsdServiceInfo, code: Int) { AppLog.i("Erweiterung: Ankündigung im Netz fehlgeschlagen (Code $code)") }
+                override fun onServiceRegistered(i: NsdServiceInfo) { AppLog.i(tr("Erweiterung: im Netz angekündigt (${i.serviceName})", "Integration: announced on the network (${i.serviceName})")) }
+                override fun onRegistrationFailed(i: NsdServiceInfo, code: Int) { AppLog.i(tr("Erweiterung: Ankündigung im Netz fehlgeschlagen (Code $code)", "Integration: network announcement failed (code $code)")) }
                 override fun onServiceUnregistered(i: NsdServiceInfo) {}
                 override fun onUnregistrationFailed(i: NsdServiceInfo, code: Int) {}
             }
             nsdListener = l
             ctx.getSystemService(NsdManager::class.java).registerService(info, NsdManager.PROTOCOL_DNS_SD, l)
         } catch (e: Exception) {
-            AppLog.e("Erweiterung: Ankündigung im Netz nicht möglich", e)
+            AppLog.e(tr("Erweiterung: Ankündigung im Netz nicht möglich", "Integration: network announcement not possible"), e)
         }
     }
 
@@ -116,19 +116,19 @@ class LocalApi(
         try {
             val v = ImageInstaller(paths).latestVersion()
             if (v.isNotEmpty()) {
-                if (v != latestVersion && v != installedVersion()) AppLog.i("Update verfügbar: Home Assistant ${installedVersion()} → $v")
+                if (v != latestVersion && v != installedVersion()) AppLog.i(tr("Update verfügbar: Home Assistant ${installedVersion()} → $v", "Update available: Home Assistant ${installedVersion()} → $v"))
                 latestVersion = v
             }
             lastCheck = System.currentTimeMillis()
         } catch (e: Exception) {
-            AppLog.i("Update-Prüfung nicht möglich (${e.message})")
+            AppLog.i(tr("Update-Prüfung nicht möglich (${e.message})", "Could not check for updates (${e.message})"))
         }
         // Zigbee2MQTT (nur wenn Zigbee eingeschaltet ist)
         Z2mUpdate.check(paths)
         // App selbst: neue Version → Benachrichtigung „Update bereit“
         val known = AppUpdater.latestCode
         if (AppUpdater.check(ctx) && AppUpdater.latestCode != known) AppUpdater.notifyAvailable(ctx)
-        AppUpdater.lastError?.let { AppLog.i("App-Update: $it") }
+        AppUpdater.lastError?.let { AppLog.i(tr("App-Update: $it", "App update: $it")) }
     }
 
     // ---------------------------------------------------------------- Zustand
@@ -237,7 +237,7 @@ class LocalApi(
         val s = try {
             ServerSocket(PORT, 8, InetAddress.getByName("127.0.0.1"))
         } catch (e: Exception) {
-            AppLog.e("Erweiterung: Port $PORT ist belegt", e); return
+            AppLog.e(tr("Erweiterung: Port $PORT ist belegt", "Integration: port $PORT is in use"), e); return
         }
         server = s
         while (!stopping) {
@@ -281,12 +281,12 @@ class LocalApi(
             method == "GET" && path == "/status" -> reply(200, status())
             method == "POST" && path == "/update" && Z2mUpdate.busy -> reply(409, JSONObject().put("error", "z2m_update_running"))
             method == "POST" && path == "/update" -> {
-                AppLog.i("Erweiterung: Update von Home Assistant angefordert")
+                AppLog.i(tr("Erweiterung: Update von Home Assistant angefordert", "Integration: Home Assistant update requested"))
                 reply(200, JSONObject().put("ok", true))
                 Thread({ onUpdate() }, "ha-update-req").start()
             }
             method == "POST" && path == "/app/update" -> {
-                AppLog.i("Erweiterung: App-Update von Home Assistant angefordert")
+                AppLog.i(tr("Erweiterung: App-Update von Home Assistant angefordert", "Integration: app update requested by Home Assistant"))
                 if (!AppUpdater.check(ctx)) { reply(409, JSONObject().put("error", AppUpdater.lastError ?: "no_update")); return }
                 reply(200, JSONObject().put("ok", true))
                 AppUpdater.downloadAndInstall(ctx)
@@ -338,14 +338,14 @@ class LocalApi(
                     updateRunning() -> reply(409, JSONObject().put("error", "ha_update_running"))
                     Z2mUpdate.busy -> reply(409, JSONObject().put("error", "busy"))
                     else -> {
-                        AppLog.i("Erweiterung: Update von Zigbee2MQTT angefordert")
+                        AppLog.i(tr("Erweiterung: Update von Zigbee2MQTT angefordert", "Integration: Zigbee2MQTT update requested"))
                         reply(200, JSONObject().put("ok", true))
                         Thread({ Z2mUpdate.install(paths, z) }, "z2m-update").start()
                     }
                 }
             }
             method == "POST" && path == "/zigbee/restart" -> {
-                AppLog.i("Erweiterung: Neustart von Zigbee2MQTT angefordert")
+                AppLog.i(tr("Erweiterung: Neustart von Zigbee2MQTT angefordert", "Integration: Zigbee2MQTT restart requested"))
                 reply(200, JSONObject().put("ok", true))
                 Thread({ onRestartZigbee() }, "z2m-restart-req").start()
             }
@@ -398,7 +398,7 @@ class LocalApi(
             }
             method == "POST" && path == "/voice/play" -> {
                 val url = query["url"]?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty()
-                if (url.isEmpty()) { reply(409, JSONObject().put("error", "url fehlt")); return }
+                if (url.isEmpty()) { reply(409, JSONObject().put("error", tr("url fehlt", "url is missing"))); return }
                 val result = Voice.play(ctx, url, query["then"])
                 reply(200, JSONObject().put("played", result == "played").put("superseded", result == "superseded"))
             }
@@ -409,14 +409,14 @@ class LocalApi(
             }
             method == "POST" && path == "/voice/error" -> {
                 Voice.error(query["text"]?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty(),
-                    query["code"]?.let { java.net.URLDecoder.decode(it, "UTF-8") } ?: "Fehler")
+                    query["code"]?.let { java.net.URLDecoder.decode(it, "UTF-8") } ?: tr("Fehler", "Error"))
                 reply(200, JSONObject().put("ok", true))
             }
             method == "POST" && path == "/voice/listen" -> {
                 val err = when {
-                    !WakeWord.running -> "Das Weckwort ist aus – ohne es ist das Mikrofon nicht offen"
-                    !Voice.enabled(ctx) -> "Der Sprachassistent ist ausgeschaltet"
-                    !Voice.connected -> "Home Assistant hört noch nicht mit – kurz warten"
+                    !WakeWord.running -> tr("Das Weckwort ist aus – ohne es ist das Mikrofon nicht offen", "The wake word is off – without it the microphone is not open")
+                    !Voice.enabled(ctx) -> tr("Der Sprachassistent ist ausgeschaltet", "The voice assistant is turned off")
+                    !Voice.connected -> tr("Home Assistant hört noch nicht mit – kurz warten", "Home Assistant is not listening yet – please wait a moment")
                     else -> null
                 }
                 if (err != null) { reply(409, JSONObject().put("error", err)); return }
@@ -443,7 +443,7 @@ class LocalApi(
                 reply(200, status())
             }
             method == "POST" && path == "/mqtt/lan" -> {
-                if (!Zigbee.enabled(paths)) { reply(409, JSONObject().put("error", "Zigbee ist noch nicht eingerichtet")); return }
+                if (!Zigbee.enabled(paths)) { reply(409, JSONObject().put("error", tr("Zigbee ist noch nicht eingerichtet", "Zigbee is not set up yet"))); return }
                 Zigbee.setMqttLan(paths, query["on"] == "1")
                 reply(200, status())
             }
@@ -481,7 +481,7 @@ class LocalApi(
             method == "POST" && path == "/esphome" -> {
                 val on = query["on"] == "1"
                 if (on && WriteMeter.freeGb(ctx) < 1.5) {
-                    reply(409, JSONObject().put("error", "Zu wenig freier Speicher – ESPHome braucht etwa 1,5 GB")); return
+                    reply(409, JSONObject().put("error", tr("Zu wenig freier Speicher – ESPHome braucht etwa 1,5 GB", "Not enough free storage – ESPHome needs about 1.5 GB"))); return
                 }
                 Thread({ EspHome.setEnabled(ctx, paths, on) }, "esphome-set").start()
                 Thread.sleep(300)
@@ -492,9 +492,9 @@ class LocalApi(
                 val name = query["name"]?.let { java.net.URLDecoder.decode(it, "UTF-8") } ?: ""
                 val build = EspHome.builds(paths).firstOrNull { it.name == name }
                 when {
-                    build == null -> reply(404, JSONObject().put("error", "Für „$name“ gibt es noch keine fertige Firmware – zuerst in ESPHome bauen („Install“ → „Manual download“ oder „Compile“)"))
-                    EspFlasher.busy -> reply(409, JSONObject().put("error", "Es wird gerade schon geflasht"))
-                    EspFlasher.findDevice(ctx) == null -> reply(409, JSONObject().put("error", "Kein ESP am USB gefunden – bitte per USB-C anstecken"))
+                    build == null -> reply(404, JSONObject().put("error", tr("Für „$name“ gibt es noch keine fertige Firmware – zuerst in ESPHome bauen („Install“ → „Manual download“ oder „Compile“)", "There is no finished firmware for “$name” yet – build it in ESPHome first (“Install” → “Manual download” or “Compile”)")))
+                    EspFlasher.busy -> reply(409, JSONObject().put("error", tr("Es wird gerade schon geflasht", "Flashing is already in progress")))
+                    EspFlasher.findDevice(ctx) == null -> reply(409, JSONObject().put("error", tr("Kein ESP am USB gefunden – bitte per USB-C anstecken", "No ESP found on USB – please plug it in via USB-C")))
                     else -> {
                         Thread({ EspFlasher(ctx, EspFlasher.Custom(build.file, build.name)).run() }, "esp-flash").start()
                         reply(200, JSONObject().put("ok", true))
@@ -526,9 +526,9 @@ object IntegrationInstaller {
                 }
             }
             copy(ASSET_DIR, target)
-            if (n > 0) AppLog.i("Erweiterung: $n Datei(en) nach /config/custom_components/hapocket gelegt")
+            if (n > 0) AppLog.i(tr("Erweiterung: $n Datei(en) nach /config/custom_components/hapocket gelegt", "Integration: $n file(s) placed in /config/custom_components/hapocket"))
         } catch (e: Exception) {
-            AppLog.e("Erweiterung konnte nicht angelegt werden", e)
+            AppLog.e(tr("Erweiterung konnte nicht angelegt werden", "Could not install the integration"), e)
         }
     }
 }

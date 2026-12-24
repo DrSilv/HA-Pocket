@@ -75,13 +75,13 @@ object Remote {
         .put("url", if (ip.isNotEmpty()) "http://$ip:8123" else "")
 
     private fun set(s: String, d: String = "") {
-        if (s != state || d != detail) AppLog.i("Fernzugriff: " + when (s) {
-            "installing" -> "wird eingerichtet"
-            "starting" -> "startet"
-            "needs_login" -> "Anmeldung nötig" + if (authUrl.isNotEmpty()) " (Link auf der HA-Pocket-Seite)" else ""
-            "running" -> "verbunden" + if (ip.isNotEmpty()) " – Home Assistant unter http://$ip:8123" else ""
+        if (s != state || d != detail) AppLog.i(tr("Fernzugriff: ", "Remote access: ") + when (s) {
+            "installing" -> tr("wird eingerichtet", "being set up")
+            "starting" -> tr("startet", "starting")
+            "needs_login" -> tr("Anmeldung nötig", "sign-in required") + if (authUrl.isNotEmpty()) tr(" (Link auf der HA-Pocket-Seite)", " (link on the HA-Pocket page)") else ""
+            "running" -> tr("verbunden", "connected") + if (ip.isNotEmpty()) tr(" – Home Assistant unter http://$ip:8123", " – Home Assistant at http://$ip:8123") else ""
             "error" -> "Problem: $d"
-            else -> "aus"
+            else -> tr("aus", "off")
         })
         state = s; detail = d
     }
@@ -117,13 +117,13 @@ object Remote {
      * Hintergrund weiter (dauert bis zu ~40 s); das Ergebnis steht im Status. Rückgabe: Fehlertext oder null.
      */
     fun login(p: Paths, authKey: String?): String? {
-        if (loggingIn) return "Anmeldung läuft bereits"
-        if (!enabled(p)) return "Fernzugriff ist aus"
-        if (daemon?.isAlive != true) return "Tailscale läuft noch nicht – bitte kurz warten"
+        if (loggingIn) return tr("Anmeldung läuft bereits", "Sign-in is already in progress")
+        if (!enabled(p)) return tr("Fernzugriff ist aus", "Remote access is off")
+        if (daemon?.isAlive != true) return tr("Tailscale läuft noch nicht – bitte kurz warten", "Tailscale is not running yet – please wait a moment")
         val srv = server(p)
-        if (srv.isNotEmpty() && !Regex("https?://[^\\s/]+(:\\d+)?(/.*)?").matches(srv)) return "Server-Adresse ungültig (z. B. https://hs.example.org)"
+        if (srv.isNotEmpty() && !Regex("https?://[^\\s/]+(:\\d+)?(/.*)?").matches(srv)) return tr("Server-Adresse ungültig (z. B. https://hs.example.org)", "Invalid server address (e.g. https://hs.example.org)")
         val host = hostname(p)
-        if (!Regex("[A-Za-z0-9][A-Za-z0-9-]{0,62}").matches(host)) return "Gerätename: nur Buchstaben, Ziffern und Striche"
+        if (!Regex("[A-Za-z0-9][A-Za-z0-9-]{0,62}").matches(host)) return tr("Gerätename: nur Buchstaben, Ziffern und Striche", "Device name: only letters, digits and hyphens")
         loggingIn = true; loginError = ""; authUrl = ""
         Thread({ try { doLogin(p, srv, host, authKey) } finally { loggingIn = false } }, "remote-login").start()
         return null
@@ -142,21 +142,21 @@ object Remote {
             try { android.system.Os.chmod(keyFile.path, 0x180) } catch (_: Exception) {}
             args += "--auth-key=file:/var/lib/tailscale/.authkey"
         }
-        AppLog.i("Fernzugriff: Anmeldung gestartet" + if (srv.isNotEmpty()) " (eigener Server)" else " (Tailscale)")
+        AppLog.i(tr("Fernzugriff: Anmeldung gestartet", "Remote access: sign-in started") + if (srv.isNotEmpty()) tr(" (eigener Server)", " (own server)") else " (Tailscale)")
         val res = try { cli(p, args, 40) } finally { keyFile.delete() }
         refresh(p)
         if (state == "running" || authUrl.isNotEmpty()) return
         val why = res.text.lines().map { it.trim() }.lastOrNull { it.isNotEmpty() && !it.startsWith("To authenticate") && !it.startsWith("http") }
-        loginError = "Anmeldung fehlgeschlagen" + if (why != null) ": $why" else ""
-        AppLog.i("Fernzugriff: $loginError")
+        loginError = tr("Anmeldung fehlgeschlagen", "Sign-in failed") + if (why != null) ": $why" else ""
+        AppLog.i(tr("Fernzugriff: $loginError", "Remote access: $loginError"))
     }
 
     fun logout(p: Paths): String? {
-        if (daemon?.isAlive != true) return "Tailscale läuft nicht"
+        if (daemon?.isAlive != true) return tr("Tailscale läuft nicht", "Tailscale is not running")
         cli(p, listOf("logout"), 20)
         loginError = ""
         blockedApplied = false
-        AppLog.i("Fernzugriff: abgemeldet")
+        AppLog.i(tr("Fernzugriff: abgemeldet", "Remote access: signed out"))
         refresh(p)
         return null
     }
@@ -190,7 +190,7 @@ object Remote {
             Procs.stop(isTailscaled) // Reste eines früheren Laufs
             while (!stopping) {
                 if (!ensureInstalled(p)) {
-                    set("error", "Tailscale konnte nicht installiert werden (Internet?)")
+                    set("error", tr("Tailscale konnte nicht installiert werden (Internet?)", "Could not install Tailscale (internet?)"))
                     sleep(60_000L shl minOf(fails++, 3)); continue
                 }
                 set("starting")
@@ -220,14 +220,14 @@ object Remote {
                 daemon = null; ip = ""; blockedApplied = false
                 fails = if (System.currentTimeMillis() - started > 300_000) 0 else fails + 1
                 val pause = (10L shl minOf(fails, 5)).coerceAtMost(300)
-                set("error", "Tailscale beendet (Code $code), neuer Versuch in $pause s")
-                AppLog.raw("[tailscaled] letzte Zeilen:\n" + synchronized(tail) { tail.takeLast(15).joinToString("\n") })
+                set("error", tr("Tailscale beendet (Code $code), neuer Versuch in $pause s", "Tailscale exited (code $code), retrying in $pause s"))
+                AppLog.raw(tr("[tailscaled] letzte Zeilen:\n", "[tailscaled] last lines:\n") + synchronized(tail) { tail.takeLast(15).joinToString("\n") })
                 sleep(pause * 1000)
             }
         } catch (_: InterruptedException) {
         } catch (e: Throwable) {
-            AppLog.e("Fernzugriff: Fehler im Ablauf", e)
-            set("error", e.message ?: "Fehler")
+            AppLog.e(tr("Fernzugriff: Fehler im Ablauf", "Remote access: unexpected error"), e)
+            set("error", e.message ?: tr("Fehler", "Error"))
         }
     }
 
@@ -243,10 +243,10 @@ object Remote {
     private fun ensureInstalled(p: Paths): Boolean {
         if (File(p.rootfs, "usr/sbin/tailscaled").exists()) return true
         set("installing")
-        AppLog.i("Fernzugriff: installiere Tailscale (einmalig, etwa 15 MB) …")
+        AppLog.i(tr("Fernzugriff: installiere Tailscale (einmalig, etwa 15 MB) …", "Remote access: installing Tailscale (once, about 15 MB) …"))
         val res = cli(p, listOf("apk", "add", "--no-cache", "tailscale"), 300, raw = true)
         val ok = File(p.rootfs, "usr/sbin/tailscaled").exists()
-        if (!ok) AppLog.e("Fernzugriff: Installation fehlgeschlagen: ${res.text.lines().lastOrNull { it.isNotBlank() } ?: "?"}")
+        if (!ok) AppLog.e(tr("Fernzugriff: Installation fehlgeschlagen: ${res.text.lines().lastOrNull { it.isNotBlank() } ?: "?"}", "Remote access: installation failed: ${res.text.lines().lastOrNull { it.isNotBlank() } ?: "?"}"))
         return ok
     }
 
@@ -263,7 +263,7 @@ object Remote {
         when (val bs = js.optString("BackendState")) {
             "Running" -> set("running")
             "NeedsLogin", "NoState" -> { ip = ""; set("needs_login") }
-            "NeedsMachineAuth" -> set("needs_login", "Gerät muss im Tailnet noch freigegeben werden")
+            "NeedsMachineAuth" -> set("needs_login", tr("Gerät muss im Tailnet noch freigegeben werden", "Device still has to be approved in the tailnet"))
             "Stopped" -> set("needs_login", "angehalten")
             "Starting" -> set("starting")
             else -> set("starting", bs)
@@ -275,10 +275,10 @@ object Remote {
         var ok = true
         for (port in BLOCKED_PORTS) {
             val res = cli(p, listOf("serve", "--bg", "--tcp", "$port", "tcp://127.0.0.1:9"), 20)
-            if (res.code != 0) { ok = false; AppLog.i("Fernzugriff: Anschluss $port ließ sich nicht sperren: ${res.text.trim().lines().lastOrNull().orEmpty()}") }
+            if (res.code != 0) { ok = false; AppLog.i(tr("Fernzugriff: Anschluss $port ließ sich nicht sperren: ${res.text.trim().lines().lastOrNull().orEmpty()}", "Remote access: could not block port $port: ${res.text.trim().lines().lastOrNull().orEmpty()}")) }
         }
         blockedApplied = ok
-        if (ok) AppLog.i("Fernzugriff: Dienste ohne Passwort (MQTT, Zigbee2MQTT, ESPHome) sind aus dem Tailnet gesperrt")
+        if (ok) AppLog.i(tr("Fernzugriff: Dienste ohne Passwort (MQTT, Zigbee2MQTT, ESPHome) sind aus dem Tailnet gesperrt", "Remote access: services without a password (MQTT, Zigbee2MQTT, ESPHome) are blocked from the tailnet"))
     }
 
     private class Res(val code: Int, val text: String) { fun ok() = if (code == 0) text else null }

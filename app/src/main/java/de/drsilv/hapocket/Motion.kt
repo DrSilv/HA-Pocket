@@ -108,7 +108,7 @@ object Motion {
                                     fps?.let { set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, it) }
                                 }.build()
                                 s.setRepeatingRequest(req, null, h)
-                                AppLog.i("Bewegungsmelder: Kamera läuft (${size.width}×${size.height})")
+                                AppLog.i(tr("Bewegungsmelder: Kamera läuft (${size.width}×${size.height})", "Motion detector: camera is running (${size.width}×${size.height})"))
                             } catch (e: Exception) { fail("start_failed", e) }
                         }
                         override fun onConfigureFailed(s: CameraCaptureSession) { fail("config_failed", null) }
@@ -122,7 +122,7 @@ object Motion {
 
     private fun fail(code: String, e: Exception?) {
         lastError = code
-        if (e != null) AppLog.e("Bewegungsmelder: $code", e) else AppLog.i("Bewegungsmelder: $code")
+        if (e != null) AppLog.e(tr("Bewegungsmelder: $code", "Motion detector: $code"), e) else AppLog.i(tr("Bewegungsmelder: $code", "Motion detector: $code"))
         stop()
         // in einer Minute noch einmal versuchen (Kamera war vielleicht nur kurz belegt)
         val h = Handler(android.os.Looper.getMainLooper())
@@ -142,7 +142,7 @@ object Motion {
         session = null; camera = null; reader = null; prev = null; hits = 0
         thread?.quitSafely(); thread = null; handler = null
         if (motion) setMotion(false)
-        if (wasRunning) AppLog.i("Bewegungsmelder: aus")
+        if (wasRunning) AppLog.i(tr("Bewegungsmelder: aus", "Motion detector: off"))
     }
 
     /** Raster aus Mittelwerten der Helligkeit; Bewegung = genug Felder haben sich deutlich verändert. */
@@ -192,7 +192,7 @@ object Motion {
 
     private fun setMotion(on: Boolean) {
         motion = on
-        if (on) AppLog.i("Bewegungsmelder: Bewegung")
+        if (on) AppLog.i(tr("Bewegungsmelder: Bewegung", "Motion detector: motion"))
         Voice.control(JSONObject().put("refresh", true))   // HA sofort Bescheid geben
     }
 

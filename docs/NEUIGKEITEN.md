@@ -2,6 +2,7 @@
 
 **Deutsch**
 
+- **App durchgehend zweisprachig:** Auch das Protokoll, die Meldungen beim Flashen und alle Fehlermeldungen sind jetzt englisch, wenn das Gerät nicht auf Deutsch steht. In Home Assistant richtet sich HA-Pocket nach der dort eingestellten Sprache.
 - **Home Assistant kommt von selbst wieder:** Stürzt es mehrmals hintereinander ab, bleibt es nicht mehr aus. Die App versucht es weiter, in Abständen von 5 bis 30 Minuten, und meldet das am Gerät. „Start“ versucht es sofort.
 - **Akkuschutz:** Ist die Steckdose am Ladegerät länger als 5 Minuten nicht erreichbar, kommt eine Benachrichtigung in Home Assistant.
 - **Wecker und Timer immer abstellbar:** Klingelt es, während eine andere App offen oder der Bildschirm gesperrt ist, kommt eine Benachrichtigung mit „Stopp“ und „Schlummern“.
@@ -48,6 +49,7 @@
 
 **English**
 
+- **App fully available in English:** the log, the messages while flashing and all error messages are now in English too, unless the device is set to German. In Home Assistant, HA-Pocket follows the language set there.
 - **Home Assistant comes back by itself:** after several crashes in a row it no longer stays off. The app keeps trying every 5 to 30 minutes and tells you on the device. “Start” tries right away.
 - **Battery protection:** if the plug on the charger cannot be reached for more than 5 minutes, Home Assistant shows a notification.
 - **Alarms and timers can always be stopped:** if one rings while another app is open or the screen is locked, a notification with “Stop” and “Snooze” appears.

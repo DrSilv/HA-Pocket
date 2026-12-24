@@ -122,8 +122,8 @@ object WakeWord {
         val app = ctx.applicationContext
         if (running || !enabled(app)) return
         if (!hasMic(app)) {
-            lastError = "Mikrofon nicht erlaubt"
-            AppLog.i("Weckwort: Mikrofon ist nicht erlaubt – in der App einmal freigeben")
+            lastError = tr("Mikrofon nicht erlaubt", "Microphone not allowed")
+            AppLog.i(tr("Weckwort: Mikrofon ist nicht erlaubt – in der App einmal freigeben", "Wake word: microphone is not allowed – grant it once in the app"))
             return
         }
         stopping = false
@@ -131,7 +131,7 @@ object WakeWord {
         thread = Thread({
             try { listen(app) } catch (e: Throwable) {
                 lastError = e.message ?: e.javaClass.simpleName
-                AppLog.e("Weckwort: Fehler", e)
+                AppLog.e(tr("Weckwort: Fehler", "Wake word: error"), e)
             } finally { running = false }
         }, "wakeword").apply { isDaemon = true; start() }
     }
@@ -151,13 +151,13 @@ object WakeWord {
         val cutoff = cutoff(ctx).takeIf { it > 0f } ?: micro.optDouble("probability_cutoff", 0.97).toFloat()
         val window = micro.optInt("sliding_window_size", micro.optInt("sliding_window_average_size", 5)).coerceAtLeast(1)
         val step = micro.optInt("feature_step_size", 10)
-        if (step != 10) throw IllegalStateException("„$label“ ist für $step ms Schrittweite gebaut – hier geht nur 10 ms (microWakeWord 2)")
+        if (step != 10) throw IllegalStateException(tr("„$label“ ist für $step ms Schrittweite gebaut – hier geht nur 10 ms (microWakeWord 2)", "“$label” is built for a step size of $step ms – only 10 ms works here (microWakeWord 2)"))
 
-        val bytes = modelFile(ctx, name, "tflite") ?: throw IllegalStateException("Weckwort „$label“ nicht gefunden")
+        val bytes = modelFile(ctx, name, "tflite") ?: throw IllegalStateException(tr("Weckwort „$label“ nicht gefunden", "Wake word “$label” not found"))
         val modelBuf = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).apply { put(bytes); rewind() }
         val interp = Interpreter(modelBuf, Interpreter.Options().setNumThreads(1))
         val frontend = MicroFrontend.nativeCreate()
-        if (frontend == 0L) throw IllegalStateException("Ton-Aufbereitung ließ sich nicht starten")
+        if (frontend == 0L) throw IllegalStateException(tr("Ton-Aufbereitung ließ sich nicht starten", "Could not start audio processing"))
 
         val minBuf = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val rec = AudioRecord(
@@ -165,13 +165,13 @@ object WakeWord {
             AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, RATE), // 0,5 s Puffer
         )
         try {
-            if (rec.state != AudioRecord.STATE_INITIALIZED) throw IllegalStateException("Mikrofon ließ sich nicht öffnen")
+            if (rec.state != AudioRecord.STATE_INITIALIZED) throw IllegalStateException(tr("Mikrofon ließ sich nicht öffnen", "Could not open the microphone"))
             interp.allocateTensors()
             val inT = interp.getInputTensor(0)
             val outT = interp.getOutputTensor(0)
             val shape = inT.shape()                               // [1, Schritte, 40]
             val frames = if (shape.size == 3) shape[1] else 1
-            if (shape.last() != FEATURES) throw IllegalStateException("Modell erwartet ${shape.last()} Merkmale statt $FEATURES")
+            if (shape.last() != FEATURES) throw IllegalStateException(tr("Modell erwartet ${shape.last()} Merkmale statt $FEATURES", "Model expects ${shape.last()} features instead of $FEATURES"))
             val inQ = inT.quantizationParams()
             val outQ = outT.quantizationParams()
             val inFloat = inT.dataType() == DataType.FLOAT32
@@ -179,10 +179,10 @@ object WakeWord {
             val output = ByteBuffer.allocateDirect(outT.numBytes()).order(ByteOrder.nativeOrder())
 
             rec.startRecording()
-            if (rec.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IllegalStateException("Mikrofon ist belegt")
+            if (rec.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IllegalStateException(tr("Mikrofon ist belegt", "Microphone is in use"))
             lastError = null
             val gain = gain(ctx)
-            AppLog.i("Weckwort: höre auf „$label“ (Schwelle ${(cutoff * 100).roundToInt()} %, Aufnahme-Art ${source(ctx)}, Verstärkung $gain)")
+            AppLog.i(tr("Weckwort: höre auf „$label“ (Schwelle ${(cutoff * 100).roundToInt()} %, Aufnahme-Art ${source(ctx)}, Verstärkung $gain)", "Wake word: listening for “$label” (threshold ${(cutoff * 100).roundToInt()} %, audio source ${source(ctx)}, gain $gain)"))
 
             val pcm = ShortArray(STEP)
             val feat = FloatArray(FEATURES)
@@ -198,7 +198,7 @@ object WakeWord {
                 var got = 0
                 while (got < STEP && !stopping) {
                     val n = rec.read(pcm, got, STEP - got)
-                    if (n < 0) throw IllegalStateException("Mikrofon liefert nichts mehr (Code $n)")
+                    if (n < 0) throw IllegalStateException(tr("Mikrofon liefert nichts mehr (Code $n)", "Microphone stopped delivering audio (code $n)"))
                     got += n
                 }
                 if (stopping) break
@@ -257,13 +257,13 @@ object WakeWord {
                     quietUntil = now + COOLDOWN_MS
                     recentN = 0
                     lastDetected = now
-                    AppLog.i("Weckwort erkannt: „$label“ (${(p * 100).roundToInt()} %)")
-                    try { onDetected?.invoke(label) } catch (e: Exception) { AppLog.e("Weckwort: Reaktion fehlgeschlagen", e) }
+                    AppLog.i(tr("Weckwort erkannt: „$label“ (${(p * 100).roundToInt()} %)", "Wake word detected: “$label” (${(p * 100).roundToInt()} %)"))
+                    try { onDetected?.invoke(label) } catch (e: Exception) { AppLog.e(tr("Weckwort: Reaktion fehlgeschlagen", "Wake word: reaction failed"), e) }
                 }
                 if (now >= statsAt) {
                     statsAt = now + 15 * 60_000                 // selten: jede Zeile im Protokoll ist ein Schreibvorgang
-                    AppLog.i("Weckwort: höre zu – lautester Ton $peak von 32768, im Mittel ${if (count > 0) sum / count else 0}, " +
-                        "höchste Übereinstimmung ${(best * 100).roundToInt()} %")
+                    AppLog.i(tr("Weckwort: höre zu – lautester Ton $peak von 32768, im Mittel ${if (count > 0) sum / count else 0}, ", "Wake word: listening – loudest sound $peak of 32768, average ${if (count > 0) sum / count else 0}, ") +
+                        tr("höchste Übereinstimmung ${(best * 100).roundToInt()} %", "best match ${(best * 100).roundToInt()} %"))
                     peak = 0; best = 0f; sum = 0; count = 0
                 }
             }
@@ -273,7 +273,7 @@ object WakeWord {
             MicroFrontend.nativeDestroy(frontend)
             level = 0f
             interp.close()
-            AppLog.i("Weckwort: hört nicht mehr zu")
+            AppLog.i(tr("Weckwort: hört nicht mehr zu", "Wake word: no longer listening"))
         }
     }
 

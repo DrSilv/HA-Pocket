@@ -5,7 +5,7 @@
 [Deutsche Fassung](ANLEITUNG.md) · [Back to the overview](../README.en.md) · 🌐 [ha-pocket.de](https://ha-pocket.de/en/)
 
 From installation to your first Zigbee device. Allow about **20 minutes** in total.
-The app's buttons are currently labelled in German; this guide uses the German labels in quotes.
+The app follows your phone's language: German on German devices, English everywhere else.
 
 ---
 
@@ -38,17 +38,17 @@ built-in Linux environment instead (“Home Assistant Container”).
 
 ## 2. First start
 
-1. Open the app. The welcome screen shows the key steps – you can reopen it any time with **“Hilfe”**.
+1. Open the app. The welcome screen shows the key steps – you can reopen it any time with **“Help”**.
 2. **Hold “Start” for 3 seconds.** (Start and stop need a long press on purpose.)
 3. The app downloads Home Assistant (about 660 MB) and sets it up. This takes **4–6 minutes**;
    the log shows the progress. If the download is interrupted, it resumes on the next start.
-4. When the top line says **“Home Assistant läuft”**, tap **“Oberfläche”** (interface).
+4. When the top line says **“Home Assistant is running”**, tap **“Interface”**.
 
 ## 3. Keep the device awake
 
 Android likes to put apps to sleep. For a server that is fatal, so these settings matter:
 
-- **Battery:** button **“Akku”** in the app → “Don't optimise” / “No restrictions”.
+- **Battery:** button **“Battery”** in the app → “Don't optimise” / “No restrictions”.
 - Allow the HA-Pocket **notification** – it keeps the service alive.
 - Allow **autostart** if your vendor has such a switch (Xiaomi, Huawei, Oppo …).
 - Ideally keep the device **on its charger**.
@@ -81,7 +81,7 @@ Without these two switches the system stops the app after a while.
 
 1. Plug the **ESP32-C6 into the phone or tablet with USB-C**. Android asks whether HA-Pocket may
    access the USB device → **allow**.
-2. In the app tap **“ESP”** → **“Flashen”**.
+2. In the app tap **“ESP”** → **“Flash”**.
 3. After about **12 seconds** the log reports that the flash was verified and succeeded.
 4. **Unplug** the ESP and power it from any **USB charger**. Put it where your Zigbee devices are
    within reach – it only has to stay within Bluetooth range of the phone.
@@ -231,15 +231,15 @@ is faster. Saying the wake word interrupts an answer, a tap cancels it.
 
 | Problem | What helps |
 |---|---|
-| “Oberfläche” is greyed out | Home Assistant is still starting. The button unlocks when it is ready. |
+| “Interface” is greyed out | Home Assistant is still starting. The button unlocks when it is ready. |
 | The app stops after a while | Check battery setting and autostart (step 3). |
 | ESP not detected on USB | Try another cable (some only charge), allow USB access, phone without OTG? |
-| No “ESP über Bluetooth verbunden” in the log | Bluetooth on? “Nearby devices” permission granted? ESP powered? |
+| No “ESP connected via Bluetooth” in the log | Bluetooth on? “Nearby devices” permission granted? ESP powered? |
 | Zigbee reacts slowly | Check the channel (see above), move the ESP closer to the devices. |
 | App update says “Signatur passt nicht zur installierten App” (signature mismatch) | Affects Android 12 and older with a version before 0.1.112. Install the new APK by hand once (as in step 1, [download](../../../releases/tag/aktuell)) – settings and Home Assistant are kept. After that, updates from the app work again. |
 | Zigbee is stuck | In Home Assistant, press **“Restart Zigbee2MQTT”** on the device “HA-Pocket”. |
-| I want to report a bug | In the app, tap **“Diagnose teilen”** above the log and paste the text into a [bug report](../../../issues/new/choose). |
+| I want to report a bug | In the app, tap **“Share diagnostics”** above the log and paste the text into a [bug report](../../../issues/new/choose). |
 | Log shows `Permission denied … /proc/net` | Harmless – Android does not allow this without root. |
 
 **Reporting bugs:** please open an [issue](../../../issues) with device, Android version and the
-last lines of the app's log (button “Protokoll”; the text can be selected).
+last lines of the app's log (button “Log”; the text can be selected).

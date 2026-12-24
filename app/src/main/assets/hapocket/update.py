@@ -11,6 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .entity import PocketEntity
+from .lang import tr
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
@@ -77,9 +78,11 @@ class PocketCoreUpdate(PocketUpdate):
         # automatischen Backups); klappt das nicht, wird nicht aktualisiert.
         from .health import async_backup_now
         try:
-            await async_backup_now(self.hass, f"HA-Pocket vor Update {self.latest_version or ''}".strip())
+            await async_backup_now(self.hass, f"{tr(self.hass, 'HA-Pocket vor Update', 'HA-Pocket before update')} {self.latest_version or ''}".strip())
         except Exception as err:  # noqa: BLE001
-            raise HomeAssistantError(f"Backup vor dem Update fehlgeschlagen, Update abgebrochen: {err}") from err
+            raise HomeAssistantError(tr(
+                self.hass, f"Backup vor dem Update fehlgeschlagen, Update abgebrochen: {err}",
+                f"Backup before the update failed, update cancelled: {err}")) from err
         await self.coordinator.async_post("/update")
 
 
@@ -104,7 +107,8 @@ class PocketAppUpdate(PocketUpdate):
         err = self.data.get("app_update_error")
         if err:
             return err
-        return "Nach dem Start bitte am Gerät auf „Installieren“ tippen."
+        return tr(self.hass, "Nach dem Start bitte am Gerät auf „Installieren“ tippen.",
+                  "After starting, please tap “Install” on the device.")
 
     async def _async_start_update(self) -> None:
         # Die App lädt die neue Version, prüft Prüfsumme und Signatur und öffnet den
@@ -137,19 +141,22 @@ class PocketZ2mUpdate(PocketUpdate):
         return self.data.get("z2m_update_error") or self.data.get("z2m_note") or None
 
     async def async_release_notes(self) -> str | None:
-        return (
+        return tr(
+            self.hass,
             "Vor dem Update macht HA-Pocket ein Backup und sichert die Zigbee2MQTT-Daten. "
             "Startet die neue Version nicht, läuft automatisch wieder die alte. "
-            "Das Zigbee-Netz und der Funkstick bleiben unverändert – nichts muss neu angelernt werden.\n\n"
+            "Das Zigbee-Netz und der Funkstick bleiben unverändert – nichts muss neu angelernt werden.",
             "Before the update HA-Pocket makes a backup and saves the Zigbee2MQTT data. "
             "If the new version does not start, the old one runs again automatically. "
-            "The Zigbee network and the radio stay as they are – nothing needs to be paired again."
+            "The Zigbee network and the radio stay as they are – nothing needs to be paired again.",
         )
 
     async def _async_start_update(self) -> None:
         from .health import async_backup_now
         try:
-            await async_backup_now(self.hass, f"HA-Pocket vor Zigbee2MQTT {self.latest_version or ''}".strip())
+            await async_backup_now(self.hass, f"{tr(self.hass, 'HA-Pocket vor Zigbee2MQTT', 'HA-Pocket before Zigbee2MQTT')} {self.latest_version or ''}".strip())
         except Exception as err:  # noqa: BLE001
-            raise HomeAssistantError(f"Backup vor dem Update fehlgeschlagen, Update abgebrochen: {err}") from err
+            raise HomeAssistantError(tr(
+                self.hass, f"Backup vor dem Update fehlgeschlagen, Update abgebrochen: {err}",
+                f"Backup before the update failed, update cancelled: {err}")) from err
         await self.coordinator.async_post("/z2m/update")

@@ -53,7 +53,7 @@ object Screen {
 
     fun turnOff(ctx: Context): Boolean {
         if (!canTurnOff(ctx)) {
-            AppLog.i("Bildschirm: Ausschalten nicht erlaubt – in HA-Pocket „Panel“ öffnen und die Freigabe erteilen")
+            AppLog.i(tr("Bildschirm: Ausschalten nicht erlaubt – in HA-Pocket „Panel“ öffnen und die Freigabe erteilen", "Screen: turning it off is not allowed – open “Panel” in HA-Pocket and grant the permission"))
             return false
         }
         ctx.getSystemService(DevicePolicyManager::class.java).lockNow()

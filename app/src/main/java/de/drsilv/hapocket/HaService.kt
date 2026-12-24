@@ -57,7 +57,7 @@ class HaService : Service() {
         /** Die Installation kam nicht zustande: Home Assistant wieder starten. */
         fun resumeAfterInstall() {
             val s = instance ?: return
-            if (s.paused) { AppLog.i("App-Update nicht installiert – Home Assistant startet wieder"); s.paused = false }
+            if (s.paused) { AppLog.i(tr("App-Update nicht installiert – Home Assistant startet wieder", "App update not installed – Home Assistant is starting again")); s.paused = false }
         }
 
         private const val PAUSE_WAIT_MS = 60_000L
@@ -113,9 +113,9 @@ class HaService : Service() {
             if (!asking) Screen.wakeAnimation()
         }
         WakeWord.start(applicationContext)
-        try { Motion.init(applicationContext) } catch (e: Exception) { AppLog.e("Bewegungsmelder: Start fehlgeschlagen", e) }
-        try { LightSensor.start(applicationContext) } catch (e: Exception) { AppLog.e("Helligkeit: Sensor nicht verfügbar", e) }
-        try { Clock.schedule(applicationContext) } catch (e: Exception) { AppLog.e("Wecker: Planen fehlgeschlagen", e) }
+        try { Motion.init(applicationContext) } catch (e: Exception) { AppLog.e(tr("Bewegungsmelder: Start fehlgeschlagen", "Motion detector: start failed"), e) }
+        try { LightSensor.start(applicationContext) } catch (e: Exception) { AppLog.e(tr("Helligkeit: Sensor nicht verfügbar", "Brightness: sensor not available"), e) }
+        try { Clock.schedule(applicationContext) } catch (e: Exception) { AppLog.e(tr("Wecker: Planen fehlgeschlagen", "Alarm: scheduling failed"), e) }
     }
 
     private var api: LocalApi? = null
@@ -131,7 +131,7 @@ class HaService : Service() {
     private fun requestUpdate() {
         synchronized(this) {
             if (updating || updateRequested) return
-            if (worker?.isAlive != true) { AppLog.i("Update: Home Assistant läuft nicht – bitte zuerst starten"); return }
+            if (worker?.isAlive != true) { AppLog.i(tr("Update: Home Assistant läuft nicht – bitte zuerst starten", "Update: Home Assistant is not running – please start it first")); return }
             updating = true
         }
         updateError = null
@@ -157,10 +157,10 @@ class HaService : Service() {
         val swap = SystemSwap(paths.files)
         try {
             if (swap.fits(android.os.StatFs(paths.files.path).availableBytes)) {
-                AppLog.i("Update: lade die neue Version, Home Assistant läuft solange weiter")
+                AppLog.i(tr("Update: lade die neue Version, Home Assistant läuft solange weiter", "Update: downloading the new version, Home Assistant keeps running meanwhile"))
                 ImageInstaller.forUpdate(paths, swap).also { staged = it }.install()
             } else {
-                AppLog.i("Update: zu wenig Platz für zwei Versionen – die alte wird beim Update ersetzt")
+                AppLog.i(tr("Update: zu wenig Platz für zwei Versionen – die alte wird beim Update ersetzt", "Update: not enough space for two versions – the old one is replaced during the update"))
                 swap.dropNew()
             }
             if (stopping) { updating = false; return }
@@ -172,7 +172,7 @@ class HaService : Service() {
             updating = false
             if (stopping || e is InterruptedException) return
             if (ImageInstaller.isDiskFull(e)) try { swap.dropNew() } catch (_: Exception) {}
-            AppLog.e("Update nicht möglich – Home Assistant läuft mit der bisherigen Version weiter", e)
+            AppLog.e(tr("Update nicht möglich – Home Assistant läuft mit der bisherigen Version weiter", "Update not possible – Home Assistant keeps running with the current version"), e)
             updateError = Requirements.explain(e)
         } finally { staged = null }
     }
@@ -185,7 +185,7 @@ class HaService : Service() {
         while (updateRequested && !stopping && worker?.isAlive == true) {
             haPids().filter { asked.add(it) }.forEach { android.os.Process.sendSignal(it, 15) }
             if (System.currentTimeMillis() > end) {
-                AppLog.i("Update: Home Assistant beendet sich nicht – wird hart beendet")
+                AppLog.i(tr("Update: Home Assistant beendet sich nicht – wird hart beendet", "Update: Home Assistant does not stop – forcing it to quit"))
                 haPids().forEach { android.os.Process.sendSignal(it, 9) }
                 process?.destroy()
                 end = System.currentTimeMillis() + STOP_WAIT_MS
@@ -222,7 +222,7 @@ class HaService : Service() {
             try { inst.install(); return } catch (e: InterruptedException) { throw e } catch (e: Throwable) {
                 if (stopping || !paths.wasSetUp()) throw e
                 val wait = RETRY_S.getOrElse(n++) { 900L }
-                AppLog.e("Einrichtung unterbrochen, neuer Versuch in ${wait}s", e)
+                AppLog.e(tr("Einrichtung unterbrochen, neuer Versuch in ${wait}s", "Setup interrupted, retrying in ${wait}s"), e)
                 AppLog.setStatus(Requirements.explain(e) + tr(" Neuer Versuch in ${wait}s.", " Retrying in ${wait}s."))
                 Thread.sleep(wait * 1000)
             }
@@ -231,7 +231,7 @@ class HaService : Service() {
 
     /** Die neue Version ist nie gestartet: zurück zur vorigen. */
     private fun rollBack(swap: SystemSwap, proot: Proot) {
-        AppLog.e("Die neue Version von Home Assistant startet nicht – zurück zur vorigen")
+        AppLog.e(tr("Die neue Version von Home Assistant startet nicht – zurück zur vorigen", "The new version of Home Assistant does not start – going back to the previous one"))
         stopGuests()
         swap.rollback()
         proot.writeHelperScripts()
@@ -253,13 +253,13 @@ class HaService : Service() {
             }
             proot.writeHelperScripts()
             IntegrationInstaller.install(applicationContext, paths)
-            AppLog.i("Update: fertig")
+            AppLog.i(tr("Update: fertig", "Update: finished"))
         } catch (e: InterruptedException) {
             throw e
         } catch (e: Throwable) {
-            AppLog.e("Update fehlgeschlagen", e)
+            AppLog.e(tr("Update fehlgeschlagen", "Update failed"), e)
             updateError = Requirements.explain(e)
-            try { swap.recover() } catch (e2: Exception) { AppLog.e("Umschalten konnte nicht zu Ende geführt werden", e2) }
+            try { swap.recover() } catch (e2: Exception) { AppLog.e(tr("Umschalten konnte nicht zu Ende geführt werden", "Could not finish switching versions"), e2) }
         } finally {
             updating = false
         }
@@ -296,21 +296,21 @@ class HaService : Service() {
             swap.recover()   // Gerät ging mitten im Umschalten aus
             val inst = ImageInstaller(paths).also { installer = it }
             if (!inst.isInstalled()) {
-                AppLog.i(if (paths.wasSetUp()) "Home Assistant ist nicht vollständig – die Einrichtung wird fortgesetzt"
-                    else "Erster Start – Home Assistant wird eingerichtet. Das dauert eine Weile.")
+                AppLog.i(if (paths.wasSetUp()) tr("Home Assistant ist nicht vollständig – die Einrichtung wird fortgesetzt", "Home Assistant is incomplete – continuing the setup")
+                    else tr("Erster Start – Home Assistant wird eingerichtet. Das dauert eine Weile.", "First start – setting up Home Assistant. This takes a while."))
                 installWithRetry(inst)
             }
             val proot = Proot(paths)
             proot.writeHelperScripts()
-            AppLog.i(paths.sdBackupDir()?.let { "SD-Karte gefunden – Backups möglich unter ${Paths.SD_MOUNT}" }
-                ?: "Keine SD-Karte gefunden")
+            AppLog.i(paths.sdBackupDir()?.let { tr("SD-Karte gefunden – Backups möglich unter ${Paths.SD_MOUNT}", "SD card found – backups possible at ${Paths.SD_MOUNT}") }
+                ?: tr("Keine SD-Karte gefunden", "No SD card found"))
             killLeftovers()
             IntegrationInstaller.install(applicationContext, paths)
             startZigbeeIfEnabled()
             // ESPHome Builder (standardmäßig aus) läuft in seinem eigenen Linux neben Home Assistant
-            try { EspHome.startIfEnabled(applicationContext, paths) } catch (e: Exception) { AppLog.e("ESPHome: Start fehlgeschlagen", e) }
+            try { EspHome.startIfEnabled(applicationContext, paths) } catch (e: Exception) { AppLog.e(tr("ESPHome: Start fehlgeschlagen", "ESPHome: start failed"), e) }
             // Fernzugriff (Tailscale, standardmäßig aus)
-            try { Remote.startIfEnabled(paths) } catch (e: Exception) { AppLog.e("Fernzugriff: Start fehlgeschlagen", e) }
+            try { Remote.startIfEnabled(paths) } catch (e: Exception) { AppLog.e(tr("Fernzugriff: Start fehlgeschlagen", "Remote access: start failed"), e) }
 
             var crashes = 0
             while (!stopping) {
@@ -323,23 +323,23 @@ class HaService : Service() {
                     if (stopping) break
                 }
                 // Nach einem abgebrochenen Update fehlt die Markierung – dann erst fertig einrichten
-                if (!inst.isInstalled()) { AppLog.i("Einrichtung wird fortgesetzt"); installWithRetry(inst); proot.writeHelperScripts() }
+                if (!inst.isInstalled()) { AppLog.i(tr("Einrichtung wird fortgesetzt", "Continuing the setup")); installWithRetry(inst); proot.writeHelperScripts() }
                 AppLog.setStatus(tr("Home Assistant startet…", "Home Assistant is starting…"))
                 val started = System.currentTimeMillis()
                 val code = try { runHa(proot) } catch (e: java.io.InterruptedIOException) { throw e } catch (e: java.io.IOException) {
-                    if (!stopping) AppLog.e("Home Assistant ließ sich nicht starten", e)
+                    if (!stopping) AppLog.e(tr("Home Assistant ließ sich nicht starten", "Home Assistant could not be started"), e)
                     -1
                 }
                 if (stopping) break
                 if (updateRequested) continue
-                if (paused) { AppLog.i("Home Assistant beendet (Code $code), warte auf die Installation der neuen App-Version"); continue }
+                if (paused) { AppLog.i(tr("Home Assistant beendet (Code $code), warte auf die Installation der neuen App-Version", "Home Assistant exited (code $code), waiting for the new app version to be installed")); continue }
                 val ranFor = (System.currentTimeMillis() - started) / 1000
                 if (code == 100) { // HA möchte neu starten (Oberfläche: "Home Assistant neu starten")
-                    AppLog.i("Home Assistant startet auf eigenen Wunsch neu")
+                    AppLog.i(tr("Home Assistant startet auf eigenen Wunsch neu", "Home Assistant requested a restart"))
                     continue
                 }
                 if (code == 0) { // sauber heruntergefahren (Aktion homeassistant.stop) → aus bleiben
-                    AppLog.i("Home Assistant wurde heruntergefahren")
+                    AppLog.i(tr("Home Assistant wurde heruntergefahren", "Home Assistant was shut down"))
                     stopping = true
                     zigbee?.stop()
                     EspHome.stopAll()
@@ -347,7 +347,7 @@ class HaService : Service() {
                     main.post { releaseLocks(); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf() }
                     break
                 }
-                AppLog.e("Home Assistant beendet (Code $code) nach ${ranFor}s")
+                AppLog.e(tr("Home Assistant beendet (Code $code) nach ${ranFor}s", "Home Assistant exited (code $code) after ${ranFor}s"))
                 crashes = if (ranFor > CrashPause.STABLE_S) 0 else crashes + 1
                 if (crashes >= 3 && swap.hasOld()) {
                     rollBack(swap, proot)
@@ -358,16 +358,16 @@ class HaService : Service() {
                 if (crashes >= CrashPause.MANY) {
                     AppLog.setStatus(tr("Home Assistant stürzt immer wieder ab – neuer Versuch in ${wait / 60} min", "Home Assistant keeps crashing – next attempt in ${wait / 60} min"))
                     notifyCrashes()
-                } else AppLog.i("Neustart in ${wait}s")
+                } else AppLog.i(tr("Neustart in ${wait}s", "Restarting in ${wait}s"))
                 waitForRetry(wait)
                 if (!stopping) killLeftovers()   // sonst verweigert HA den Start
             }
         } catch (e: InterruptedException) {
-            AppLog.i("Abgebrochen")
+            AppLog.i(tr("Abgebrochen", "Cancelled"))
         } catch (e: java.io.InterruptedIOException) {
-            AppLog.i("Abgebrochen")
+            AppLog.i(tr("Abgebrochen", "Cancelled"))
         } catch (e: Throwable) {
-            AppLog.e("Fehler im Ablauf", e)
+            AppLog.e(tr("Fehler im Ablauf", "Unexpected error"), e)
             AppLog.setStatus(Requirements.explain(e))
         } finally {
             if (stopping && AppLog.status != St.STOPPED) AppLog.setStatus(St.STOPPED)
@@ -378,7 +378,7 @@ class HaService : Service() {
 
     private fun runHa(proot: Proot): Int {
         val cmd = proot.command(listOf("python3", "-m", "homeassistant", "--config", "/config"))
-        AppLog.i("Starte: python3 -m homeassistant --config /config")
+        AppLog.i(tr("Starte: python3 -m homeassistant --config /config", "Starting: python3 -m homeassistant --config /config"))
         val pb = ProcessBuilder(cmd).redirectErrorStream(true).directory(paths.files)
         pb.environment().putAll(proot.hostEnv())
         val p = pb.start()
@@ -401,7 +401,7 @@ class HaService : Service() {
                         if (p.isAlive && !stopping) {
                             AppLog.setStatus(St.RUNNING)
                             // Die Version läuft: eine nach dem Update aufgehobene vorige wird nicht mehr gebraucht
-                            try { SystemSwap(paths.files).confirm() } catch (e: Exception) { AppLog.e("Vorige Version konnte nicht gelöscht werden", e) }
+                            try { SystemSwap(paths.files).confirm() } catch (e: Exception) { AppLog.e(tr("Vorige Version konnte nicht gelöscht werden", "Could not delete the previous version"), e) }
                             // Erst wenn es auch stabil läuft, ist der Hinweis auf Abstürze erledigt
                             try { Thread.sleep(CrashPause.STABLE_S * 1000) } catch (_: InterruptedException) { return@Thread }
                             if (p.isAlive) clearCrashNote()
@@ -435,7 +435,7 @@ class HaService : Service() {
                 .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
                 .setOnlyAlertOnce(true)
                 .build())
-        } catch (e: Exception) { AppLog.e("Hinweis auf Abstürze nicht möglich", e) }
+        } catch (e: Exception) { AppLog.e(tr("Hinweis auf Abstürze nicht möglich", "Could not show the crash notification"), e) }
     }
 
     private fun clearCrashNote() {
@@ -445,7 +445,7 @@ class HaService : Service() {
     /** Beendet eine übrig gebliebene HA-Instanz (z. B. nach App-Update), sonst verweigert HA den Start. */
     private fun killLeftovers() {
         if (haPids().isEmpty()) return
-        AppLog.i("Alte Home-Assistant-Instanz läuft noch – wird beendet")
+        AppLog.i(tr("Alte Home-Assistant-Instanz läuft noch – wird beendet", "An old Home Assistant instance is still running – stopping it"))
         haPids().forEach { android.os.Process.sendSignal(it, 15) }
         val end = System.currentTimeMillis() + 45_000
         while (haPids().isNotEmpty() && System.currentTimeMillis() < end) Thread.sleep(500)
@@ -464,7 +464,7 @@ class HaService : Service() {
                 // p.destroy() träfe nur proot, das Python dann hart beendet.
                 val pids = haPids()
                 pids.forEach { android.os.Process.sendSignal(it, 15) }
-                AppLog.i("Stopp-Signal an Home Assistant gesendet (${pids.size} Prozess(e))")
+                AppLog.i(tr("Stopp-Signal an Home Assistant gesendet (${pids.size} Prozess(e))", "Stop signal sent to Home Assistant (${pids.size} process(es))"))
                 if (pids.isEmpty() || !p.waitFor(60, java.util.concurrent.TimeUnit.SECONDS)) {
                     p.destroy()
                     if (!p.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly()

@@ -64,7 +64,7 @@ object AppUpdater {
             latestName = j.optString("versionName", "0.1.$latestCode")
             latestSha = j.getString("sha256").lowercase()
             lastError = null
-            if (updateAvailable(ctx)) AppLog.i("App-Update verfügbar: ${installedName(ctx)} → $latestName")
+            if (updateAvailable(ctx)) AppLog.i(tr("App-Update verfügbar: ${installedName(ctx)} → $latestName", "App update available: ${installedName(ctx)} → $latestName"))
             updateAvailable(ctx)
         } catch (e: Exception) {
             lastError = if (e is IOException && e.message?.contains("404") == true)
@@ -79,23 +79,23 @@ object AppUpdater {
         busy = true
         Thread({
             try {
-                if (!check(ctx)) { AppLog.i(lastError ?: "App ist aktuell"); return@Thread }
+                if (!check(ctx)) { AppLog.i(lastError ?: tr("App ist aktuell", "App is up to date")); return@Thread }
                 if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
-                    AppLog.i("Update: bitte „Unbekannte Apps installieren“ für HA-Pocket erlauben")
+                    AppLog.i(tr("Update: bitte „Unbekannte Apps installieren“ für HA-Pocket erlauben", "Update: please allow “Install unknown apps” for HA-Pocket"))
                     notify(ctx, tr("Update: Erlaubnis nötig", "Update: permission needed"), tr("Tippen und „Unbekannte Apps installieren“ für HA-Pocket erlauben.", "Tap and allow “Install unknown apps” for HA-Pocket."),
                         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}")))
                     return@Thread
                 }
-                AppLog.i("Update: lade HA-Pocket $latestName …")
+                AppLog.i(tr("Update: lade HA-Pocket $latestName …", "Update: downloading HA-Pocket $latestName …"))
                 val f = File(ctx.cacheDir, "update.apk")
                 f.writeBytes(httpGet("$BASE/HA-Pocket.apk"))
                 val sha = MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) }
-                if (sha != latestSha) throw IOException("Prüfsumme stimmt nicht – Update verworfen")
-                if (!sameSigner(ctx, f)) throw IOException("Signatur passt nicht zur installierten App – Update verworfen")
-                AppLog.i("Update: geprüft, übergebe an Android")
+                if (sha != latestSha) throw IOException(tr("Prüfsumme stimmt nicht – Update verworfen", "Checksum does not match – update discarded"))
+                if (!sameSigner(ctx, f)) throw IOException(tr("Signatur passt nicht zur installierten App – Update verworfen", "Signature does not match the installed app – update discarded"))
+                AppLog.i(tr("Update: geprüft, übergebe an Android", "Update: verified, handing over to Android"))
                 install(ctx, f)
             } catch (e: Exception) {
-                AppLog.e("Update fehlgeschlagen", e)
+                AppLog.e(tr("Update fehlgeschlagen", "Update failed"), e)
             } finally {
                 busy = false
             }
@@ -115,7 +115,7 @@ object AppUpdater {
             if (code != 200) { c.disconnect(); throw IOException("HTTP $code") }
             return c.inputStream.use { it.readBytes() }.also { c.disconnect() }
         }
-        throw IOException("Zu viele Weiterleitungen")
+        throw IOException(tr("Zu viele Weiterleitungen", "Too many redirects"))
     }
 
     @Suppress("DEPRECATION")
@@ -137,7 +137,7 @@ object AppUpdater {
         // Android selbst: Es installiert ein Update nur mit demselben Schlüssel. Die SHA-256 aus
         // version.json ist zu diesem Zeitpunkt schon geprüft.
         if (theirs.isEmpty()) {
-            AppLog.i("Update: Signatur der neuen APK hier nicht lesbar – Android prüft sie beim Installieren")
+            AppLog.i(tr("Update: Signatur der neuen APK hier nicht lesbar – Android prüft sie beim Installieren", "Update: signature of the new APK cannot be read here – Android checks it during installation"))
             return true
         }
         return mine == theirs
@@ -180,7 +180,7 @@ object AppUpdater {
                 HaService.pauseForInstall()
                 ctx.startActivity(dialog)
             } catch (e: Exception) {
-                AppLog.e("Update: Installations-Dialog konnte nicht geöffnet werden", e)
+                AppLog.e(tr("Update: Installations-Dialog konnte nicht geöffnet werden", "Update: could not open the installation dialog"), e)
                 HaService.resumeAfterInstall()
             } finally {
                 main.postDelayed(giveUp, CONFIRM_WAIT_MS)
@@ -206,9 +206,9 @@ object AppUpdater {
                         Intent(ctx, MainActivity::class.java).putExtra("app_update", true))
                     if (Screen.visible) AppUpdater.confirm(ctx.applicationContext)
                 }
-                PackageInstaller.STATUS_SUCCESS -> AppLog.i("Update installiert")
+                PackageInstaller.STATUS_SUCCESS -> AppLog.i(tr("Update installiert", "Update installed"))
                 else -> {
-                    AppLog.i("Update nicht installiert: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+                    AppLog.i(tr("Update nicht installiert: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}", "Update not installed: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}"))
                     confirmDialog = null
                     ctx.getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
                     main.removeCallbacks(giveUp)
@@ -226,7 +226,7 @@ object AppUpdater {
 
     private fun notify(ctx: Context, title: String, text: String, target: Intent) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "App-Updates", NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, tr("App-Updates", "App updates"), NotificationManager.IMPORTANCE_HIGH))
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0)
         val pi = PendingIntent.getActivity(ctx, NOTIF_ID, target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), flags)
         nm.notify(NOTIF_ID, Notification.Builder(ctx, CHANNEL)

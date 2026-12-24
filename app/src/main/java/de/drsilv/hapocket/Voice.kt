@@ -126,7 +126,7 @@ object Voice {
             set(State.LISTENING)
         }
         raiseVolume(ctx)
-        AppLog.i(if (interrupted) "Sprachassistent: unterbrochen – höre neu zu" else "Sprachassistent: höre zu")
+        AppLog.i(if (interrupted) tr("Sprachassistent: unterbrochen – höre neu zu", "Voice assistant: interrupted – listening again") else tr("Sprachassistent: höre zu", "Voice assistant: listening"))
         Screen.wakeAnimation(MAX_LISTEN_MS + MAX_THINK_MS)
         Screen.voiceText()
         return true
@@ -145,8 +145,8 @@ object Voice {
     fun tick() {
         val age = System.currentTimeMillis() - since
         when (state) {
-            State.LISTENING -> if (age > MAX_LISTEN_MS) { AppLog.i("Sprachassistent: kein Ende der Frage erkannt – höre nicht mehr zu"); thinking() }
-            State.THINKING -> if (age > MAX_THINK_MS) { AppLog.i("Sprachassistent: keine Antwort von Home Assistant"); idle() }
+            State.LISTENING -> if (age > MAX_LISTEN_MS) { AppLog.i(tr("Sprachassistent: kein Ende der Frage erkannt – höre nicht mehr zu", "Voice assistant: end of the question not detected – no longer listening")); thinking() }
+            State.THINKING -> if (age > MAX_THINK_MS) { AppLog.i(tr("Sprachassistent: keine Antwort von Home Assistant", "Voice assistant: no answer from Home Assistant")); idle() }
             State.SPEAKING -> if (age > MAX_SPEAK_MS) cancel()
             State.IDLE -> {}
         }
@@ -157,7 +157,7 @@ object Voice {
         synchronized(lock) {
             if (state != State.LISTENING) return
             frames.offer(frame(3))
-            AppLog.i("Sprachassistent: Frage zu Ende nach ${(System.currentTimeMillis() - since) / 100 / 10.0} s – warte auf die Antwort")
+            AppLog.i(tr("Sprachassistent: Frage zu Ende nach ${(System.currentTimeMillis() - since) / 100 / 10.0} s – warte auf die Antwort", "Voice assistant: question ended after ${(System.currentTimeMillis() - since) / 100 / 10.0} s – waiting for the answer"))
             set(State.THINKING)
         }
         tone(ToneGenerator.TONE_PROP_BEEP, 60)
@@ -175,14 +175,14 @@ object Voice {
 
     /** Was verstanden bzw. geantwortet wurde (von der Erweiterung) – erscheint unter der Animation. */
     fun text(heardText: String?, answerText: String?) {
-        heardText?.let { heard = it.trim(); AppLog.i("Sprachassistent: verstanden (${it.trim().length} Zeichen)") }
+        heardText?.let { heard = it.trim(); AppLog.i(tr("Sprachassistent: verstanden (${it.trim().length} Zeichen)", "Voice assistant: understood (${it.trim().length} characters)")) }
         answerText?.let { answer = it.trim() }
         Screen.voiceText()
     }
 
     /** Etwas ging schief (nichts verstanden, Assistent nicht erreichbar): kurz zeigen, Fehlerton, dann Schluss. */
     fun error(message: String, code: String) {
-        AppLog.i("Sprachassistent: $code")
+        AppLog.i(tr("Sprachassistent: $code", "Voice assistant: $code"))
         val mine = turn
         synchronized(lock) {
             if (state == State.LISTENING) frames.offer(frame(3))
@@ -202,7 +202,7 @@ object Voice {
     /** Abbrechen (Antippen der Animation, Ausschalten): Aufnahme und Wiedergabe sofort beenden. */
     fun cancel() {
         if (state == State.IDLE) return
-        AppLog.i("Sprachassistent: abgebrochen (${state.name.lowercase()}, ${(System.currentTimeMillis() - since) / 1000} s, $sent Ton-Päckchen)")
+        AppLog.i(tr("Sprachassistent: abgebrochen (${state.name.lowercase()}, ${(System.currentTimeMillis() - since) / 1000} s, $sent Ton-Päckchen)", "Voice assistant: cancelled (${state.name.lowercase()}, ${(System.currentTimeMillis() - since) / 1000} s, $sent audio packets)"))
         canceled = true
         if (state != State.SPEAKING) skipPlay = true
         idle()
@@ -236,7 +236,7 @@ object Voice {
             set(State.SPEAKING)
         }
         raiseVolume(ctx)
-        AppLog.i("Sprachassistent: spreche")
+        AppLog.i(tr("Sprachassistent: spreche", "Voice assistant: speaking"))
         Screen.wakeAnimation(MAX_SPEAK_MS)
         try {
             mp.setAudioAttributes(AudioAttributes.Builder()
@@ -244,11 +244,11 @@ object Voice {
             mp.setDataSource(full)
             mp.setOnPreparedListener { try { it.start() } catch (_: Exception) { done.countDown() } }
             mp.setOnCompletionListener { ok = true; done.countDown() }
-            mp.setOnErrorListener { _, what, extra -> AppLog.i("Sprachassistent: Wiedergabe fehlgeschlagen ($what/$extra)"); done.countDown(); true }
+            mp.setOnErrorListener { _, what, extra -> AppLog.i(tr("Sprachassistent: Wiedergabe fehlgeschlagen ($what/$extra)", "Voice assistant: playback failed ($what/$extra)")); done.countDown(); true }
             mp.prepareAsync()
             done.await(MAX_SPEAK_MS, TimeUnit.MILLISECONDS)
         } catch (e: Exception) {
-            AppLog.e("Sprachassistent: Wiedergabe nicht möglich", e)
+            AppLog.e(tr("Sprachassistent: Wiedergabe nicht möglich", "Voice assistant: playback not possible"), e)
         }
         synchronized(lock) {
             if (player === mp) { try { mp.release() } catch (_: Exception) {}; player = null; playDone = null }
@@ -268,7 +268,7 @@ object Voice {
     fun stream(out: OutputStream) {
         val me = Any()
         synchronized(lock) { owner = me; frames.clear(); connected = true }
-        AppLog.i("Sprachassistent: Home Assistant hört mit")
+        AppLog.i(tr("Sprachassistent: Home Assistant hört mit", "Voice assistant: Home Assistant is listening"))
         val alive = frame(0)
         try {
             out.write("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII))
@@ -284,7 +284,7 @@ object Voice {
             var mine = false
             synchronized(lock) { if (owner === me) { owner = null; connected = false; mine = true } }
             if (mine) {
-                AppLog.i("Sprachassistent: Verbindung zu Home Assistant beendet")
+                AppLog.i(tr("Sprachassistent: Verbindung zu Home Assistant beendet", "Voice assistant: connection to Home Assistant closed"))
                 if (state == State.LISTENING || state == State.THINKING) idle()
             }
         }
@@ -297,7 +297,7 @@ object Voice {
 
     /** Nachricht an die Erweiterung (Päckchen-Art 4, JSON), z. B. {"timer_cancel": id}. */
     fun control(msg: JSONObject) {
-        if (!connected) { AppLog.i("Sprachassistent: Home Assistant hört gerade nicht mit – Nachricht verworfen"); return }
+        if (!connected) { AppLog.i(tr("Sprachassistent: Home Assistant hört gerade nicht mit – Nachricht verworfen", "Voice assistant: Home Assistant is not listening right now – message dropped")); return }
         frames.offer(frame(4, msg.toString().toByteArray(Charsets.UTF_8)))
     }
 

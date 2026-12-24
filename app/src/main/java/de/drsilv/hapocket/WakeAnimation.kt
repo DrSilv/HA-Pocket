@@ -48,7 +48,7 @@ object WakeAnimation {
                         val v = VideoView(ctx)
                         v.setVideoURI(Uri.fromFile(file))
                         v.setOnPreparedListener { mp -> mp.isLooping = true; mp.setVolume(0f, 0f); v.start() }
-                        v.setOnErrorListener { _, _, _ -> AppLog.i("Weckwort-Animation: Video lässt sich nicht abspielen"); true }
+                        v.setOnErrorListener { _, _, _ -> AppLog.i(tr("Weckwort-Animation: Video lässt sich nicht abspielen", "Wake word animation: video cannot be played")); true }
                         addView(v, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER))
                     }
                 }
@@ -63,7 +63,7 @@ object WakeAnimation {
                     }
                 }
             } catch (e: Exception) {
-                AppLog.e("Weckwort-Animation: eigene Datei nicht lesbar – zeige die Eclipse", e)
+                AppLog.e(tr("Weckwort-Animation: eigene Datei nicht lesbar – zeige die Eclipse", "Wake word animation: cannot read the custom file – showing Eclipse"), e)
             }
         }
         return EclipseView(ctx)

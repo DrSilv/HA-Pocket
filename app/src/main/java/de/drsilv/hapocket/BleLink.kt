@@ -82,15 +82,15 @@ class BleLink(
         if (closed) return
         val ad = ctx.getSystemService(BluetoothManager::class.java)?.adapter
         if (ad == null || !ad.isEnabled) {
-            AppLog.i("Zigbee: Bluetooth ist aus – bitte am Handy einschalten")
+            AppLog.i(tr("Zigbee: Bluetooth ist aus – bitte am Handy einschalten", "Zigbee: Bluetooth is off – please turn it on on the phone"))
             main.postDelayed({ connect() }, 5000)
             return
         }
-        if (fails % 10 == 0) AppLog.i("Zigbee: verbinde per Bluetooth mit $mac …")
+        if (fails % 10 == 0) AppLog.i(tr("Zigbee: verbinde per Bluetooth mit $mac …", "Zigbee: connecting to $mac via Bluetooth …"))
         try {
             gatt = ad.getRemoteDevice(mac).connectGatt(ctx, false, cb, BluetoothDevice.TRANSPORT_LE)
         } catch (e: Exception) {
-            AppLog.e("Zigbee: Bluetooth-Verbindung nicht möglich", e)
+            AppLog.e(tr("Zigbee: Bluetooth-Verbindung nicht möglich", "Zigbee: Bluetooth connection not possible"), e)
             fails++
             main.postDelayed({ connect() }, 5000)
         }
@@ -154,17 +154,17 @@ class BleLink(
         fun u16(o: Int) = (p[o].toInt() and 0xFF) or ((p[o + 1].toInt() and 0xFF) shl 8)
         if (p.size < 10) return
         val n = p[9].toInt() and 0xFF
-        val sb = StringBuilder("Zigbee-Messung: Bluetooth-Takt %.1f ms, Puffer max %d B, verworfen %d, gleichzeitig offen max %d".format(u16(1) * 1.25, u16(3), u16(5), u16(7)))
+        val sb = StringBuilder(tr("Zigbee-Messung: Bluetooth-Takt %.1f ms, Puffer max %d B, verworfen %d, gleichzeitig offen max %d", "Zigbee stats: Bluetooth interval %.1f ms, buffer max %d B, dropped %d, open at once max %d").format(u16(1) * 1.25, u16(3), u16(5), u16(7)))
         for (i in 0 until n) {
             val o = 10 + i * 11
             if (o + 11 > p.size) break
-            sb.append(" | Ziel …%04x: %d Aufträge, %d Fehler%s, Mittel %d ms, max %d ms".format(
+            sb.append(tr(" | Ziel …%04x: %d Aufträge, %d Fehler%s, Mittel %d ms, max %d ms", " | Target …%04x: %d requests, %d errors%s, average %d ms, max %d ms").format(
                 u16(o), u16(o + 2), u16(o + 4),
                 if (u16(o + 4) > 0) " (Code 0x%02x)".format(p[o + 10].toInt() and 0xFF) else "",
                 u16(o + 6), u16(o + 8)))
         }
         if (n > 0) AppLog.i(sb.toString())
-        AppLog.i("Zigbee-Messung App: %d Pakete zum ESP, Mittel %d ms, max %d ms, ohne Android-Bestätigung %d, beschäftigt %d | %d Pakete vom ESP".format(
+        AppLog.i(tr("Zigbee-Messung App: %d Pakete zum ESP, Mittel %d ms, max %d ms, ohne Android-Bestätigung %d, beschäftigt %d | %d Pakete vom ESP", "Zigbee stats app: %d packets to the ESP, average %d ms, max %d ms, without Android confirmation %d, busy %d | %d packets from the ESP").format(
             wCount, if (wCount > 0) wSumMs / wCount else 0, wMaxMs, wTimeouts, wBusy, rCount))
         wCount = 0; wSumMs = 0; wMaxMs = 0; wTimeouts = 0; wBusy = 0; rCount = 0
     }
@@ -177,7 +177,7 @@ class BleLink(
 
     private val versionTimeout = Runnable {
         if (!verAnswered && ready) {
-            if (fwRev != 1) AppLog.i("Zigbee: ESP meldet keine Version – ältere Firmware (Stand 1), läuft normal weiter")
+            if (fwRev != 1) AppLog.i(tr("Zigbee: ESP meldet keine Version – ältere Firmware (Stand 1), läuft normal weiter", "Zigbee: ESP reports no version – older firmware (revision 1), keeps working normally"))
             fwRev = 1; fwVersion = null
         }
     }
@@ -204,7 +204,7 @@ class BleLink(
         val text = String(p, 3, n, Charsets.US_ASCII)
         main.removeCallbacks(versionTimeout)
         verAnswered = true
-        if (rev != fwRev || text != fwVersion) AppLog.i("Zigbee: ESP-Firmware $text (Stand $rev)")
+        if (rev != fwRev || text != fwVersion) AppLog.i(tr("Zigbee: ESP-Firmware $text (Stand $rev)", "Zigbee: ESP firmware $text (revision $rev)"))
         fwRev = rev; fwVersion = text
     }
 
@@ -216,12 +216,12 @@ class BleLink(
         val up = u32(22)
         espUptime = up
         val why = when (reason) {
-            1 -> "Strom an"; 3 -> "Neustart per Software"; 4 -> "ABSTURZ (Panic)"
-            5 -> "Wachhund (Interrupt)"; 6 -> "Wachhund (Task)"; 7 -> "Wachhund"
-            9 -> "Unterspannung"; 11 -> "USB"; 12 -> "JTAG"; 15 -> "CPU blockiert"
+            1 -> tr("Strom an", "power on"); 3 -> tr("Neustart per Software", "software restart"); 4 -> tr("ABSTURZ (Panic)", "CRASH (panic)")
+            5 -> tr("Wachhund (Interrupt)", "watchdog (interrupt)"); 6 -> tr("Wachhund (Task)", "watchdog (task)"); 7 -> tr("Wachhund", "watchdog")
+            9 -> tr("Unterspannung", "brownout"); 11 -> "USB"; 12 -> "JTAG"; 15 -> tr("CPU blockiert", "CPU lockup")
             else -> "Code $reason"
         }
-        AppLog.i("Zigbee: ESP-Start Nr. $boots, Grund: $why, läuft seit $up s")
+        AppLog.i(tr("Zigbee: ESP-Start Nr. $boots, Grund: $why, läuft seit $up s", "Zigbee: ESP boot no. $boots, reason: $why, running for $up s"))
     }
 
     /** Begrüßung des ESP: mit dem Schlüssel antworten und den Sitzungsschlüssel ableiten. */
@@ -248,7 +248,7 @@ class BleLink(
                 ready = true
                 connected = true
                 synchronized(lock) { lock.notifyAll() }
-                AppLog.i("Zigbee: ESP über Bluetooth verbunden – angemeldet und verschlüsselt (Paketgröße $mtu)")
+                AppLog.i(tr("Zigbee: ESP über Bluetooth verbunden – angemeldet und verschlüsselt (Paketgröße $mtu)", "Zigbee: ESP connected via Bluetooth – authenticated and encrypted (packet size $mtu)"))
                 main.removeCallbacks(statsTick)
                 main.postDelayed(statsTick, 30_000)
                 askVersion()
@@ -270,7 +270,7 @@ class BleLink(
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                 if (!g.requestMtu(247)) g.discoverServices()
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                if (ready) AppLog.i("Zigbee: Bluetooth-Verbindung getrennt (Status $status)")
+                if (ready) AppLog.i(tr("Zigbee: Bluetooth-Verbindung getrennt (Status $status)", "Zigbee: Bluetooth connection lost (status $status)"))
                 retry(g)
             }
         }
@@ -286,7 +286,7 @@ class BleLink(
             val r = s?.getCharacteristic(RX)
             val d = t?.getDescriptor(CCCD)
             if (t == null || r == null || d == null) {
-                AppLog.e("Zigbee: ESP bietet den Bluetooth-Dienst nicht an (alte Firmware?)")
+                AppLog.e(tr("Zigbee: ESP bietet den Bluetooth-Dienst nicht an (alte Firmware?)", "Zigbee: ESP does not offer the Bluetooth service (old firmware?)"))
                 g.disconnect()
                 return
             }
@@ -314,7 +314,7 @@ class BleLink(
             // Jetzt muss der ESP grüßen und unsere Anmeldung bestätigen
             val t = Runnable {
                 if (!ready && gatt === g) {
-                    AppLog.e("Zigbee: Anmeldung am ESP fehlgeschlagen (falscher Schlüssel oder alte Firmware) – ESP neu flashen")
+                    AppLog.e(tr("Zigbee: Anmeldung am ESP fehlgeschlagen (falscher Schlüssel oder alte Firmware) – ESP neu flashen", "Zigbee: ESP authentication failed (wrong key or old firmware) – flash the ESP again"))
                     g.disconnect()
                 }
             }

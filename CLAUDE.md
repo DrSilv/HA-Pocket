@@ -535,7 +535,7 @@ Offene Fehler aus heute:
   `esp_disconnected` (BLE-Zigbee, > 5 min getrennt), `no_offsite_backup`. Texte in translations/*.json unter `issues`.
   Nur das *verbundene* WLAN wird geprüft (Nachbar-WLANs bräuchten Standort-Erlaubnis).
 - **Englisch:** `I18n.kt` – `tr(de, en)` (Deutsch nur bei Gerätesprache de). Status-Vergleiche über `St.RUNNING` /
-  `St.STOPPED`, nie über den Text. Protokollzeilen bleiben deutsch.
+  `St.STOPPED`, nie über den Text. Protokollzeilen seit 24.12. ebenfalls zweisprachig.
 - **Zu prüfen am Gerät:** Knopf „Backup jetzt“, Backup vor Core-Update, Reiter „Backup“ (inkl. OneDrive-Knopf in der
   App-Ansicht), die vier Reparatur-Hinweise erscheinen/verschwinden, App mit Gerätesprache Englisch.
 - **Android-Entwickler-Bestätigung (10.12.2026):** Paketname `de.drsilv.hapocket` in der Play Console (Konto DrSilv, „Identitätsbestätigung
@@ -697,3 +697,12 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - **Akkuschutz (0.24.5):** Steckdose 5 min nicht erreichbar → Benachrichtigung in HA (`switch_unavailable`), Texte deutsch/englisch.
 - **Am Redmi Pad prüfen:** python-Prozess von HA 5× kurz nach dem Start hart beenden (nur dort!) → Status „neuer Versuch in 5 min“, Benachrichtigung,
   „Start“ startet sofort, Hinweis nach 5 min weg. Akkuschutz mit einem Probe-Schalter, der auf „nicht verfügbar“ geht → Hinweis nach 5 min, danach weg.
+
+## 24.12.2026 – Alles zweisprachig (Issue #12, im Chat gebaut, ungetestet am Gerät)
+- Protokoll, Flash-Meldungen und Fehlertexte der App laufen jetzt über `tr(de, en)` (Gerätesprache). **Neue Texte immer mit `tr` anlegen, auch
+  im Protokoll.** Wer Protokolle durchsucht: auf englischen Geräten stehen dort englische Zeilen („ERROR:“ statt „FEHLER:“).
+- Erweiterung 0.24.6: `lang.py` → `tr(hass, de, en)` nach der Sprache von Home Assistant, `AiError(de, en)`. `_LOGGER`-Zeilen bleiben deutsch.
+- `README.en.md`/`GUIDE.en.md` behaupteten noch, die Knöpfe seien deutsch, vermutlich der Anlass für Issue #12.
+- Keine Änderung an Firmware oder Bluetooth-Protokoll.
+- **Am Redmi Pad prüfen (App-Sprache en-US, danach zurück):** Protokoll beim Start, ESP flashen, Zigbee verbindet, „Diagnose teilen“; danach auf Deutsch:
+  Texte wie bisher.

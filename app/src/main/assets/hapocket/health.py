@@ -22,6 +22,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN
+from .lang import tr
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -88,7 +89,7 @@ async def async_backup_now(hass: HomeAssistant, name: str | None = None) -> None
         agents = list(manager.local_backup_agents)[:1]
         include_db = True
     if not agents:
-        raise HomeAssistantError("Kein Speicherort für Backups gefunden")
+        raise HomeAssistantError(tr(hass, "Kein Speicherort für Backups gefunden", "No backup location found"))
     _LOGGER.info("Backup wird erstellt (%s) → %s", name or "manuell", ", ".join(agents))
     await manager.async_create_backup(
         agent_ids=agents,

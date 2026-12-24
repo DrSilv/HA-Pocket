@@ -70,7 +70,7 @@ object WriteMeter {
         if (day != today) {
             // „today“ gehört noch zum letzten gezählten Tag – das muss nicht gestern gewesen sein
             val label = try { SimpleDateFormat("dd.MM.", Locale.ROOT).format(dayFmt.parse(day)!!) } catch (_: Exception) { day }
-            AppLog.i("Speicher: am $label %.0f MB geschrieben".format(todayBytes / MB))
+            AppLog.i(tr("Speicher: am $label %.0f MB geschrieben", "Storage: %.0f MB written on $label").format(todayBytes / MB))
             e.putLong("yesterday", todayBytes)
             todayBytes = 0
         }
