@@ -81,6 +81,13 @@ object Screen {
     fun standbyInfo(ctx: Context): List<String> =
         (prefs(ctx).getString("standby_info", "") ?: "").split('\n').filter { it.isNotBlank() }.take(3)
 
+    /** Home-Assistant-Seite neu laden. false: Die App ist gerade nicht offen (lädt beim Öffnen ohnehin frisch). */
+    fun reloadPage(): Boolean {
+        if (activity == null) return false
+        main.post { activity?.reloadPage() }
+        return true
+    }
+
     fun requestStandby(on: Boolean) { main.post { activity?.setStandby(on) } }
     /** Mikrofon-Erlaubnis fürs Weckwort erfragen (geht nur, wenn die App gerade offen ist). */
     fun askMic() { main.post { activity?.askMic() } }

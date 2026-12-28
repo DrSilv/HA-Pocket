@@ -706,3 +706,11 @@ Danach P1-Punkt 23 (nur geänderte Schichten laden) – nur zusammen mit Test am
 - Keine Änderung an Firmware oder Bluetooth-Protokoll.
 - **Am Redmi Pad prüfen (App-Sprache en-US, danach zurück):** Protokoll beim Start, ESP flashen, Zigbee verbindet, „Diagnose teilen“; danach auf Deutsch:
   Texte wie bisher.
+
+## 28.12.2026 – Knopf „Seite neu laden“ (im Chat gebaut, ungetestet am Gerät)
+- Anlass: Im Panel-Modus ließ sich ein geändertes Dashboard nur durch einen HA-Neustart neu laden.
+- LocalApi `POST /screen/reload` → `Screen.reloadPage()` → `MainActivity.reloadPage()` (Zwischenspeicher leeren, `web.reload()`; Anmeldung bleibt).
+  Ist Zigbee2MQTT/ESPHome offen, bleibt diese Seite stehen. Erweiterung 0.25.0: Knopf `reload_page`. Keine Änderung an Firmware/Bluetooth.
+- **Merke für eigene Karten:** Die Kopfzeile verschwindet erst nach dem Laden (`PANEL_JS`), die Knopfleiste mit dem Panel-Modus. Wer die
+  Bildschirmhöhe misst, muss danach nachmessen.
+- **Am Redmi Pad prüfen (NICHT zuerst Lenovo):** Knopf in HA drücken → Seite lädt neu, gleiches Dashboard, weiter angemeldet, Leisten weg.

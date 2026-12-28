@@ -632,6 +632,19 @@ class MainActivity : Activity() {
         if (ok && !was && onHa) { web.loadUrl(lastHaPage ?: haUrl); loadedSite = haUrl }
     }
 
+    /**
+     * Angezeigte Home-Assistant-Seite frisch laden (Knopf „Seite neu laden“ in Home Assistant), z. B. nach einer
+     * Änderung am Dashboard. Zwischengespeicherte Dateien werden verworfen, die Anmeldung bleibt.
+     */
+    fun reloadPage() {
+        if (!::web.isInitialized) return
+        web.clearCache(true)
+        if (onOtherSite() || !haReady) return   // Zigbee2MQTT/ESPHome offen: HA lädt beim Zurückwechseln ohnehin frisch
+        AppLog.i(tr("Anzeige: Seite wird neu geladen", "Display: reloading the page"))
+        // Die Adresse ändert sich beim Wechsel im Dashboard ohne neues Laden – deshalb die aktuelle neu laden
+        if (web.url?.startsWith(haUrl) == true) web.reload() else { web.loadUrl(lastHaPage ?: haUrl); loadedSite = haUrl }
+    }
+
     private var topViews: List<View> = emptyList()
     private lateinit var panelExit: View
     private var panel = false

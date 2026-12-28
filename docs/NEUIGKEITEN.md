@@ -2,6 +2,7 @@
 
 **Deutsch**
 
+- **Neu: Knopf „Seite neu laden“** in Home Assistant (Gerät „HA-Pocket“): lädt das Dashboard am Gerät frisch, z. B. nach einer Änderung daran. Geht auch im Panel-Modus und aus der Ferne.
 - **App durchgehend zweisprachig:** Auch das Protokoll, die Meldungen beim Flashen und alle Fehlermeldungen sind jetzt englisch, wenn das Gerät nicht auf Deutsch steht. In Home Assistant richtet sich HA-Pocket nach der dort eingestellten Sprache.
 - **Home Assistant kommt von selbst wieder:** Stürzt es mehrmals hintereinander ab, bleibt es nicht mehr aus. Die App versucht es weiter, in Abständen von 5 bis 30 Minuten, und meldet das am Gerät. „Start“ versucht es sofort.
 - **Akkuschutz:** Ist die Steckdose am Ladegerät länger als 5 Minuten nicht erreichbar, kommt eine Benachrichtigung in Home Assistant.
@@ -49,6 +50,7 @@
 
 **English**
 
+- **New: “Reload page” button** in Home Assistant (device “HA-Pocket”): reloads the dashboard shown on the device, e.g. after changing it. Also works in panel mode and remotely.
 - **App fully available in English:** the log, the messages while flashing and all error messages are now in English too, unless the device is set to German. In Home Assistant, HA-Pocket follows the language set there.
 - **Home Assistant comes back by itself:** after several crashes in a row it no longer stays off. The app keeps trying every 5 to 30 minutes and tells you on the device. “Start” tries right away.
 - **Battery protection:** if the plug on the charger cannot be reached for more than 5 minutes, Home Assistant shows a notification.

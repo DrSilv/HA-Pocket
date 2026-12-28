@@ -23,6 +23,7 @@ import java.security.SecureRandom
  *   GET  /status        Zustand als JSON
  *   POST /update        Home Assistant auf die neueste Version bringen
  *   POST /zigbee/restart
+ *   POST /screen/reload Angezeigte Home-Assistant-Seite neu laden
  *   POST /z2m/update    Zigbee2MQTT auf die neueste Version bringen (siehe [Z2mUpdate])
  */
 class LocalApi(
@@ -364,6 +365,7 @@ class LocalApi(
             }
             // Standby im Panel: /standby?on=1|0, /standby/config?auto=1&after=5&style=clock|black,
             // /standby/info?l1=…&l2=…&l3=… (Zeilen unter der Uhr, URL-kodiert)
+            method == "POST" && path == "/screen/reload" -> reply(200, JSONObject().put("ok", Screen.reloadPage()))
             method == "POST" && path == "/standby" -> {
                 Screen.requestStandby(query["on"] == "1")
                 Thread.sleep(150) // der Wechsel läuft im UI-Thread; die Antwort soll ihn schon zeigen

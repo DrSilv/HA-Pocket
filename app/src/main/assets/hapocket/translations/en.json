@@ -111,6 +111,9 @@
       "check_update": {
         "name": "Check for updates"
       },
+      "reload_page": {
+        "name": "Reload page"
+      },
       "restart_zigbee": {
         "name": "Restart Zigbee2MQTT"
       },
